@@ -14,7 +14,7 @@ use colophon_core::assets::{kind_of, sanitize_file_name};
 use colophon_core::geom::{Color, Rect};
 use colophon_core::*;
 use roxmltree::{Document, Node};
-use std::collections::{BTreeMap, HashMap, HashSet};
+use std::collections::{HashMap, HashSet};
 use std::fs::{self, File};
 use std::io::{self, BufReader, Read, Seek};
 use std::path::{Path, PathBuf};
@@ -38,27 +38,7 @@ pub enum Error {
 
 pub type Result<T> = std::result::Result<T, Error>;
 
-#[derive(Debug, Default, Clone)]
-pub struct ImportReport {
-    pub title: String,
-    pub pages: usize,
-    pub objects: usize,
-    pub assets: usize,
-    pub asset_bytes: u64,
-    pub page_size: (f32, f32),
-    /// Object kinds that could not be converted (count per PubCoder type).
-    pub unsupported: BTreeMap<String, usize>,
-    pub warnings: Vec<String>,
-}
-
-impl ImportReport {
-    fn warn(&mut self, msg: impl Into<String>) {
-        let m = msg.into();
-        if !self.warnings.contains(&m) && self.warnings.len() < 200 {
-            self.warnings.push(m);
-        }
-    }
-}
+pub use crate::report::ImportReport;
 
 type Props<'a> = HashMap<&'a str, &'a str>;
 
