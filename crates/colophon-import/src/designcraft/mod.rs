@@ -133,7 +133,7 @@ struct Importer<'d> {
     layer_rank: HashMap<u64, usize>,
     used_ids: HashSet<String>,
     assigned: HashMap<u64, Vec<Vec<&'d Item>>>,
-    master_ids: HashMap<(u64, usize, Vec<u64>), String>,
+    master_ids: HashMap<(u64, usize, Vec<u64>), Option<String>>,
     masters: Vec<Master>,
     object_count: usize,
     svg_count: usize,
@@ -511,7 +511,7 @@ impl<'d> Importer<'d> {
         overridden.dedup();
         let key = (pid, idx, overridden.clone());
         if let Some(id) = self.master_ids.get(&key) {
-            return Some(id.clone());
+            return id.clone();
         }
         let side = if ps.pages.len() > 1 { if idx == 0 { "-a" } else { "-b" } } else { "" };
         let mut id = format!("m{pid}{side}");
@@ -529,13 +529,18 @@ impl<'d> Importer<'d> {
             let cx = PageCtx { page_x, abs: None, id_prefix: format!("{id}-") };
             self.convert_item(it, &IDENTITY, &objects::Inherited::default(), &cx, &mut objects);
         }
+        if objects.is_empty() {
+            // A parent page with nothing on it needs no master.
+            self.master_ids.insert(key, None);
+            return None;
+        }
         let label = ps.parent.as_ref().map(|p| format!("{}-{}", p.prefix, p.name)).unwrap_or_else(|| format!("Parent {pid}"));
         let mut name = if ps.pages.len() > 1 { format!("{label} ({})", if idx == 0 { "first page" } else { "second page" }) } else { label };
         if !overridden.is_empty() {
             name.push_str(" (some items overridden)");
         }
         self.masters.push(Master { id: id.clone(), name, background: None, below: objects, above: vec![] });
-        self.master_ids.insert(key, id.clone());
+        self.master_ids.insert(key, Some(id.clone()));
         Some(id)
     }
 

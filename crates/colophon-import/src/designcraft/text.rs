@@ -527,9 +527,41 @@ impl<'a> TextEngine<'a> {
         let mut cur = 0usize;
         let mut used = 0.0f64;
         let mut estimated = false;
+        // Footnotes take room at the bottom of the column their reference lands in.
+        let mut note_costs: Vec<(usize, f64)> = vec![];
+        if !story.notes.is_empty() {
+            let col_w = geoms.iter().flatten().next().map_or(200.0, FrameGeom::column_width);
+            let mut k = 0usize;
+            for (pos, c) in story.text.char_indices() {
+                if c == FOOTNOTE_REF {
+                    if let Some(n) = story.notes.get(k) {
+                        note_costs.push((pos, self.est_story_height(&n.text, col_w) + 4.0));
+                    }
+                    k += 1;
+                }
+            }
+        }
+        let notes_in = |s: usize, e: usize| note_costs.iter().filter(|(p, _)| *p >= s && *p < e).map(|(_, h)| *h).sum::<f64>();
         for (bi, b) in blocks.iter().enumerate() {
             let mut s = b.start;
             let mut first = true;
+            match b.props.start_paragraph.as_str() {
+                "nextFrame" | "nextPage" | "nextOddPage" | "nextEvenPage" => {
+                    if (used > 0.0 || !frames[cur].is_empty()) && cur + 1 < nframes {
+                        cur += 1;
+                        used = 0.0;
+                    }
+                }
+                "nextColumn" => {
+                    if let Some(Some(g)) = geoms.get(cur) {
+                        if g.columns > 1 && used > 0.0 {
+                            let col_h = g.capacity() / f64::from(g.columns);
+                            used = (used / col_h).ceil() * col_h;
+                        }
+                    }
+                }
+                _ => {}
+            }
             loop {
                 let last_frame = cur + 1 >= nframes;
                 let geom = geoms.get(cur).and_then(Option::as_ref);
@@ -540,7 +572,7 @@ impl<'a> TextEngine<'a> {
                 estimated = true;
                 // Keep a little in hand: text that is cut off is worse than a gap.
                 let cap = geom.capacity() * 0.96;
-                let h = self.block_height(story, b, s, b.end, first, geom);
+                let h = self.block_height(story, b, s, b.end, first, geom) + notes_in(s, b.end);
                 if used + h <= cap {
                     frames[cur].push(Piece { block: bi, start: s, end: b.end, first, last: true });
                     used += h;
@@ -767,6 +799,9 @@ impl<'a> TextEngine<'a> {
         if b.break_after == Some(COLUMN_BREAK) && piece.last {
             parts.push("break-after:column".into());
         }
+        if b.props.start_paragraph == "nextColumn" && piece.first {
+            parts.push("break-before:column".into());
+        }
         let base = css_string(base_css);
         if !base.is_empty() {
             parts.push(base);
@@ -828,7 +863,7 @@ impl<'a> TextEngine<'a> {
     fn render_piece(&self, ctx: &mut Ctx, blocks: &[Block], piece: &Piece, first_in_chunk: bool, trim_last_after: bool, notes: &mut Notes) -> String {
         let b = &blocks[piece.block];
         if let Some(id) = b.table {
-            return self.render_table(ctx.story, id, notes);
+            return self.render_table(ctx.story, id, b.props.start_paragraph == "nextColumn", notes);
         }
         let base_css = self.char_css(&b.base, b.props.auto_leading);
         let style = self.para_css(b, piece, first_in_chunk, trim_last_after, &base_css);
@@ -959,7 +994,7 @@ impl<'a> TextEngine<'a> {
     // Tables
     // -----------------------------------------------------------------------------------------
 
-    fn render_table(&self, story: &Story, id: u64, notes: &mut Notes) -> String {
+    fn render_table(&self, story: &Story, id: u64, break_before: bool, notes: &mut Notes) -> String {
         let Some(t) = story.tables.get(&id.to_string()).and_then(|v| serde_json::from_value::<TableModel>(v.clone()).ok()) else {
             notes.warn(format!("table {id} could not be read and was skipped"));
             return String::new();
@@ -971,7 +1006,11 @@ impl<'a> TextEngine<'a> {
         }
         notes.converted("table");
         let width: f64 = t.columns.iter().map(|c| c.width).sum();
-        let mut html = format!("<table style=\"border-collapse:collapse;table-layout:fixed;width:{};margin:0\"><colgroup>", px(width * s));
+        let mut html = format!(
+            "<table style=\"border-collapse:collapse;table-layout:fixed;width:{};margin:0{}\"><colgroup>",
+            px(width * s),
+            if break_before { ";break-before:column" } else { "" }
+        );
         for c in &t.columns {
             html.push_str(&format!("<col style=\"width:{}\"/>", px(c.width * s)));
         }

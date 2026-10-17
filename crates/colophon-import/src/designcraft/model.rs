@@ -718,6 +718,8 @@ pub struct ParaAttrs {
     pub border_on: Option<bool>,
     pub span_columns: Option<Value>,
     pub keep_with_next: Option<u32>,
+    /// `anywhere`, `nextColumn`, `nextFrame`, `nextPage`, `nextOddPage`, `nextEvenPage`.
+    pub start_paragraph: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -1019,6 +1021,7 @@ pub struct ParaProps {
     pub shading_tint: f32,
     pub border_on: bool,
     pub span_columns: bool,
+    pub start_paragraph: String,
 }
 
 impl Default for ParaProps {
@@ -1049,6 +1052,7 @@ impl Default for ParaProps {
             shading_tint: 0.2,
             border_on: false,
             span_columns: false,
+            start_paragraph: "anywhere".into(),
         }
     }
 }
@@ -1060,7 +1064,8 @@ impl ParaProps {
         }
         set!(
             align, direction, left_indent, right_indent, first_line_indent, space_before, space_after, drop_cap_lines, drop_cap_chars, hyphenate, auto_leading, list_type,
-            list_name, bullet_char, number_style, number_expression, restart_numbers, rule_above, rule_below, shading_on, shading_color, shading_tint, border_on
+            list_name, bullet_char, number_style, number_expression, restart_numbers, rule_above, rule_below, shading_on, shading_color, shading_tint, border_on,
+            start_paragraph
         );
         if let Some(s) = &a.start_at {
             self.start_at = *s;
