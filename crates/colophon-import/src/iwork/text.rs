@@ -54,16 +54,18 @@ pub fn font_family(ps: &str) -> (String, bool, bool) {
     (family, bold, italic)
 }
 
-fn css_stack(family: &str) -> String {
+/// A CSS font stack for a family: the family itself, then common stand-ins, then a generic family
+/// (the fonts of a Keynote deck are often not installed on the reader's device).
+pub fn css_stack(family: &str) -> String {
     let lower = family.to_ascii_lowercase();
-    let generic = if ["times", "georgia", "palatino", "garamond", "serif", "bookman", "cambria", "didot", "baskerville"].iter().any(|k| lower.contains(k)) && !lower.contains("sans") {
-        "serif"
+    let fallback = if ["times", "georgia", "palatino", "garamond", "serif", "bookman", "cambria", "didot", "baskerville"].iter().any(|k| lower.contains(k)) && !lower.contains("sans") {
+        "'Times New Roman',serif"
     } else if ["courier", "mono", "menlo", "consolas"].iter().any(|k| lower.contains(k)) {
-        "monospace"
+        "'Courier New',monospace"
     } else {
-        "sans-serif"
+        "'Helvetica Neue',Helvetica,Arial,sans-serif"
     };
-    format!("'{}',{generic}", family.replace('\'', ""))
+    format!("'{}',{fallback}", family.replace('\'', ""))
 }
 
 /// Entries of an attribute table: `(index, object id)`; the object is `None` for "reset".
@@ -337,9 +339,9 @@ mod tests {
 
     #[test]
     fn stacks_get_a_generic_family() {
-        assert_eq!(css_stack("Times New Roman"), "'Times New Roman',serif");
-        assert_eq!(css_stack("Helvetica Neue"), "'Helvetica Neue',sans-serif");
-        assert_eq!(css_stack("Courier New"), "'Courier New',monospace");
+        assert_eq!(css_stack("Times New Roman"), "'Times New Roman','Times New Roman',serif");
+        assert_eq!(css_stack("Myriad Pro"), "'Myriad Pro','Helvetica Neue',Helvetica,Arial,sans-serif");
+        assert_eq!(css_stack("Courier New"), "'Courier New','Courier New',monospace");
     }
 
     fn table(entries: &[(u32, Option<u64>)]) -> Vec<u8> {

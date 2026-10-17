@@ -14,6 +14,8 @@ mod proto;
 mod shapes;
 mod snappy;
 mod style;
+#[cfg(test)]
+mod tests;
 mod text;
 
 use crate::ImportReport;

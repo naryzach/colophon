@@ -55,6 +55,15 @@ fn suffix_ids(o: &mut Object, suffix: &str) {
 }
 
 pub fn import(src: &Path, dest: &Path, opts: &KeynoteOptions) -> Result<ImportReport> {
+    let existed = dest.exists();
+    let result = convert(src, dest, opts);
+    if result.is_err() && !existed {
+        let _ = std::fs::remove_dir_all(dest);
+    }
+    result
+}
+
+fn convert(src: &Path, dest: &Path, opts: &KeynoteOptions) -> Result<ImportReport> {
     let (doc, pkg) = Doc::load(src)?;
     let stem = src.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "Keynote deck".into());
     let Some(show_id) = doc.ids_of(ty::KN_SHOW).first().copied() else {

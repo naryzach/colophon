@@ -108,33 +108,53 @@ pub fn decompress_iwa(data: &[u8]) -> Result<Vec<u8>, String> {
     Ok(out)
 }
 
+/// Test-only compressor: literals only, enough to wrap fixtures in the `.iwa` framing.
+#[cfg(test)]
+pub fn literal_block(data: &[u8]) -> Vec<u8> {
+    let mut v = vec![];
+    let mut n = data.len();
+    loop {
+        let c = (n & 0x7f) as u8;
+        n >>= 7;
+        if n == 0 {
+            v.push(c);
+            break;
+        }
+        v.push(c | 0x80);
+    }
+    let l = data.len().max(1) - 1;
+    if data.is_empty() {
+        v.push(0);
+        return v;
+    }
+    if l < 60 {
+        v.push((l as u8) << 2);
+    } else if l < 256 {
+        v.push(60 << 2);
+        v.push(l as u8);
+    } else {
+        v.push(61 << 2);
+        v.extend_from_slice(&(l as u16).to_le_bytes());
+    }
+    v.extend_from_slice(data);
+    v
+}
+
+/// Test-only: an archive stream wrapped as an `.iwa` file (chunks of at most 60,000 bytes).
+#[cfg(test)]
+pub fn iwa_file(stream: &[u8]) -> Vec<u8> {
+    let mut out = vec![];
+    for part in stream.chunks(60_000) {
+        let block = literal_block(part);
+        out.extend_from_slice(&[0, block.len() as u8, (block.len() >> 8) as u8, (block.len() >> 16) as u8]);
+        out.extend_from_slice(&block);
+    }
+    out
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    /// Test-only compressor producing literals and one overlapping copy.
-    fn literal_block(data: &[u8]) -> Vec<u8> {
-        let mut v = vec![];
-        let mut n = data.len();
-        loop {
-            let c = (n & 0x7f) as u8;
-            n >>= 7;
-            if n == 0 {
-                v.push(c);
-                break;
-            }
-            v.push(c | 0x80);
-        }
-        let l = data.len() - 1;
-        if l < 60 {
-            v.push((l as u8) << 2);
-        } else {
-            v.push(60 << 2);
-            v.push(l as u8);
-        }
-        v.extend_from_slice(data);
-        v
-    }
 
     #[test]
     fn literals() {

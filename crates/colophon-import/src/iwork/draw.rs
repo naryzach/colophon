@@ -395,7 +395,7 @@ impl<'a> Drawer<'a> {
 
     fn text_object(&mut self, id: u64, t: &TextOut, geo: &Geo, tframe: &super::style::TextFrame) -> Object {
         let mut tb = TextBox::new(t.html.clone());
-        tb.font_family = t.base_font.clone();
+        tb.font_family = t.base_font.as_deref().map(text::css_stack);
         tb.font_size = t.base_size;
         tb.color = t.base_color;
         tb.line_height = t.line_height.filter(|l| (*l - 1.0).abs() > 0.01);
