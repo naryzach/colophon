@@ -331,3 +331,17 @@ fn write_sample_package() {
         std::fs::write(out, zip_of(&sample_files())).unwrap();
     }
 }
+
+#[test]
+fn a_missing_link_falls_back_to_the_previews_the_indd_converter_provides() {
+    let files = sample_files();
+    let bytes = zip_of(&files);
+    let dir = tempfile::tempdir().unwrap();
+    let dest = dir.path().join("out.colophon");
+    let report = import_bytes(bytes, None, "From INDD", vec![(vec!["uI2".to_string()], png(70, 40))], &dest).unwrap();
+    let book = Project::open(&dest).unwrap().book;
+    let imgs: Vec<&str> = book.pages[0].objects.iter().filter_map(|o| if let Kind::Image(i) = &o.kind { Some(i.src.as_str()) } else { None }).collect();
+    assert!(imgs.contains(&"images/lost-figure-preview.png"), "{imgs:?}");
+    assert!(report.warnings.iter().any(|w| w.contains("lost figure.psd") && w.contains("preview")), "{:?}", report.warnings);
+    assert!(!book.pages[0].objects.iter().any(|o| matches!(&o.kind, Kind::Text(t) if t.html.contains("Picture missing"))));
+}

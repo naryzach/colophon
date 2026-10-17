@@ -680,10 +680,19 @@ fn load_picture(st: &mut State, g: Node) -> Result<Pic, String> {
             if let Some(path) = st.assets.get(&uri) {
                 return Ok(Pic { path: path.clone(), aspect });
             }
-            let Some((name, b)) = st.pkg.link_bytes(&uri) else {
-                return Err(format!("linked picture {name_from_uri} was not found (looked in the package, next to it, and at {})", super::package::uri_to_path(&uri)));
-            };
-            (name, b, uri.clone())
+            match st.pkg.link_bytes(&uri) {
+                Some((name, b)) => (name, b, uri.clone()),
+                None => {
+                    // InDesign keeps a low-resolution preview of linked pictures; better than nothing.
+                    let preview = g.attribute("Self").and_then(|id| st.previews.get(id)).and_then(|i| st.preview_data.get(*i)).cloned();
+                    let Some(data) = preview else {
+                        return Err(format!("linked picture {name_from_uri} was not found (looked in the package, next to it, and at {})", super::package::uri_to_path(&uri)));
+                    };
+                    st.warn(format!("linked picture {name_from_uri} was not found; InDesign's stored low-resolution preview was used instead"));
+                    let stem = name_from_uri.rsplit_once('.').map_or(name_from_uri.as_str(), |(s, _)| s);
+                    (format!("{stem}-preview"), data, format!("preview:{uri}"))
+                }
+            }
         }
     };
     if let Some(path) = st.assets.get(&key) {

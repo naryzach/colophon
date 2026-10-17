@@ -129,6 +129,9 @@ pub(crate) struct State {
     /// Buttons: object id and the behaviours to turn into actions.
     pub pending: Vec<(String, Vec<Behavior>)>,
     pub off_page: usize,
+    /// IDML picture Self -> index into `preview_data` (InDesign's stored preview of a linked picture).
+    pub previews: HashMap<String, usize>,
+    pub preview_data: Vec<Vec<u8>>,
 }
 
 impl State {
@@ -195,16 +198,18 @@ fn child<'a, 'b>(n: Node<'a, 'b>, name: &str) -> Option<Node<'a, 'b>> {
 pub fn import(src: &Path, dest: &Path) -> Result<ImportReport> {
     let pkg = Package::open(src)?;
     let stem = src.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "Imported book".into());
-    run(pkg, dest, &stem)
+    run(pkg, dest, &stem, vec![])
 }
 
 /// Imports an IDML package held in memory (the output of the binary `.indd` converter).
 /// `base_dir` is where a `Links` folder next to the original document may be found.
-pub fn import_bytes(bytes: Vec<u8>, base_dir: Option<PathBuf>, name: &str, dest: &Path) -> Result<ImportReport> {
-    run(Package::from_bytes(bytes, base_dir)?, dest, name)
+/// `previews` are InDesign's stored screen previews of linked pictures (the IDML `Self` of each
+/// picture they stand for, and the image file); they are used when a link cannot be found.
+pub fn import_bytes(bytes: Vec<u8>, base_dir: Option<PathBuf>, name: &str, previews: Vec<(Vec<String>, Vec<u8>)>, dest: &Path) -> Result<ImportReport> {
+    run(Package::from_bytes(bytes, base_dir)?, dest, name, previews)
 }
 
-fn run(mut pkg: Package, dest: &Path, name_hint: &str) -> Result<ImportReport> {
+fn run(mut pkg: Package, dest: &Path, name_hint: &str, previews: Vec<(Vec<String>, Vec<u8>)>) -> Result<ImportReport> {
     let dm_text = pkg.text("designmap.xml").ok_or_else(|| Error::Msg("designmap.xml is missing; this is not an IDML package".into()))?;
     let dm_doc = parse_xml("designmap.xml", &dm_text)?;
     let dm = dm_doc.root_element();
@@ -286,6 +291,8 @@ fn run(mut pkg: Package, dest: &Path, name_hint: &str) -> Result<ImportReport> {
         targets: HashMap::new(),
         pending: vec![],
         off_page: 0,
+        previews: previews.iter().enumerate().flat_map(|(i, (ids, _))| ids.iter().map(move |id| (id.clone(), i))).collect(),
+        preview_data: previews.into_iter().map(|(_, d)| d).collect(),
     };
     let result = convert(&mut sh, &mut st, &spread_texts, &master_texts, &story_paths, &sections, name_hint, dm.attribute("Name"), page_size, scale_note, &mut project);
     match result {
