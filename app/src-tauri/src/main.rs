@@ -42,15 +42,13 @@ fn main() {
         .setup(|app| {
             let editor = Arc::new(Editor::with_dialogs(Arc::new(TauriDialogs(app.handle().clone()))));
 
-            // The bundled UI lives in the app's resources; a plain `cargo run` falls back to ui/dist.
-            let ui_dir = app
-                .path()
-                .resource_dir()
-                .ok()
-                .map(|d| d.join("ui"))
-                .filter(|d| d.join("index.html").is_file())
-                .or_else(|| Some(PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../ui/dist"))))
-                .filter(|d| d.join("index.html").is_file());
+            // An installed app serves the UI bundled in its resources. A development build must serve
+            // the freshly built ui/dist instead: Tauri caches a copy of the UI in target/ at build time,
+            // and that copy goes stale (a stale copy once produced a blank window).
+            let workspace_ui = PathBuf::from(concat!(env!("CARGO_MANIFEST_DIR"), "/../../ui/dist"));
+            let bundled_ui = app.path().resource_dir().ok().map(|d| d.join("ui"));
+            let candidates = if cfg!(debug_assertions) { [Some(workspace_ui), bundled_ui] } else { [bundled_ui, Some(workspace_ui)] };
+            let ui_dir = candidates.into_iter().flatten().find(|d| d.join("index.html").is_file());
 
             let srv = server::bind(0)?;
             let port = server::port_of(&srv);

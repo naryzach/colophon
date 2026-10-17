@@ -9,7 +9,7 @@ authors.workspace = true
 colophon-core = { version = "0.1.0", path = "../colophon-core" }
 colophon-epub = { version = "0.1.0", path = "../colophon-epub" }
 percent-encoding = "2.3.2"
-rfd = "0.17.2"
+rfd = { version = "0.17", default-features = false, features = ["xdg-portal"] }  # no `wayland` feature: it needs system headers just to build
 serde.workspace = true
 serde_json.workspace = true
 thiserror.workspace = true
