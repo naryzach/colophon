@@ -294,3 +294,25 @@ export interface Recent {
   path: string;
   title: string;
 }
+export interface ImportReport {
+  title: string;
+  pages: number;
+  objects: number;
+  assets: number;
+  asset_bytes: number;
+  /** Source object kinds with no Colophon equivalent, with how many of each. */
+  unsupported: Record<string, number>;
+  warnings: string[];
+  /** The new project folder, and the file it was made from. */
+  path: string;
+  source: string;
+}
+export interface ImportResult {
+  status: Status;
+  report: ImportReport;
+}
+export interface ImportDefaults {
+  dest_dir: string | null;
+  /** File types the backend can import, without the dot. */
+  extensions: string[];
+}

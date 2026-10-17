@@ -18,7 +18,12 @@ architecture, what is verified and what is not.
 * **Preview** the real exported pages with the real runtime, inside the editor.
 * **Check** the book (broken action targets, missing files, quiz mistakes, missing alt text) and
   **export** EPUB 3 fixed-layout (Apple Books, Thorium and other readers).
-* **Import** a PubCoder project: `colophon import pubcoder book.pubcoder my-book.colophon`.
+* **Import** a PubCoder project, from the editor (**Import a book** on the start screen, or **Import…** in
+  the toolbar of an open book) or from the command line:
+  `colophon import pubcoder book.pubcoder my-book.colophon`. The editor saves the new book under
+  `Documents/Colophon` (or a folder you choose; never next to the original, which may live in a synced
+  folder), opens it, runs the book check and shows an import report: counts, what could not be
+  converted, and warnings. Your original file is never changed.
 
 ## Run it
 
@@ -26,12 +31,12 @@ Prerequisites: Rust (stable), Node 20+.
 
 ```bash
 # the engine and tests
-cargo test                                   # 69 tests
+cargo test                                   # 79 tests
 cargo build -p colophon-cli
 
 # the editor UI (needs the backend running)
 cd ui && npm install
-npm test                                     # geometry unit tests
+npm test                                     # UI unit tests (geometry, formatting)
 npm run build                                # ui/dist
 cd ..
 

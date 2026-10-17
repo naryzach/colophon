@@ -2,8 +2,9 @@
 // gestures into `edit` calls (one undoable step each).
 
 import { ApiError, call, chooseBrowserFiles, upload } from './api';
+import { baseName } from './format';
 import { aabb, unionRects } from './geometry';
-import type { Book, BookProps, Issue, Master, Metadata, Obj, Op, Outcome, Page, Recent, Rendered, Rect, Status, Styles } from './types';
+import type { Book, BookProps, ImportDefaults, ImportReport, ImportResult, Issue, Master, Metadata, Obj, Op, Outcome, Page, Recent, Rendered, Rect, Status, Styles } from './types';
 
 export function domId(id: string): string {
   let s = id.replace(/[^A-Za-z0-9_-]/g, '-');
@@ -54,9 +55,21 @@ class EditorStore {
   tab = $state<'object' | 'page' | 'book'>('object');
   recent = $state<Recent[]>([]);
   busy = $state(false);
+  /** Import: the toolbar's dialog is open / the name of the file being imported / the report to show afterwards. */
+  importOpen = $state(false);
+  importing = $state<string | null>(null);
+  importReport = $state<ImportReport | null>(null);
+  importFile = $state('');
+  importDest = $state('');
+  importDefaults = $state<ImportDefaults | null>(null);
   clipboard: Obj[] = [];
   private pending = new Set<string>();
   private toastTimer: ReturnType<typeof setTimeout> | undefined;
+
+  /** True while an import dialog, progress notice or report is on screen (editor shortcuts stand down). */
+  get modalOpen(): boolean {
+    return this.importOpen || this.importing !== null || this.importReport !== null;
+  }
 
   /** The master being edited, if any. */
   get master(): Master | null {
@@ -129,6 +142,69 @@ class EditorStore {
     });
   }
 
+  // ---------------------------------------------------------------- import
+
+  /** Opens the import dialog. It replaces the open book, so unsaved changes need a yes first. */
+  openImport() {
+    if (this.status.open && this.status.dirty && !confirm('You have unsaved changes. Importing opens the new book and closes this one. Close without saving?')) return;
+    this.importOpen = true;
+    void this.loadImportDefaults();
+  }
+
+  async loadImportDefaults() {
+    if (this.importDefaults) return;
+    try {
+      this.importDefaults = await call<ImportDefaults>('import_defaults');
+    } catch {
+      /* the destination box just has no placeholder */
+    }
+  }
+
+  /** Native chooser for a book to import. Without native dialogs (plain browser) the author types the path. */
+  async chooseBookFile() {
+    try {
+      const [file] = await call<string[]>('pick_files', { filter: 'books', multiple: false, title: 'Choose a book to import' });
+      if (file) this.importFile = file;
+    } catch (e) {
+      if (e instanceof ApiError && /dialogs/.test(e.message)) this.notify('No file dialog is available here. Paste the full path of the book instead.');
+      else this.fail(e);
+    }
+  }
+
+  async chooseImportFolder() {
+    try {
+      const dir = await call<string | null>('pick_folder', { title: 'Where should the imported book be saved?' });
+      if (dir) this.importDest = dir;
+    } catch (e) {
+      if (e instanceof ApiError && /dialogs/.test(e.message)) this.notify('No folder dialog is available here. Paste the full path of the folder instead.');
+      else this.fail(e);
+    }
+  }
+
+  /** Imports `importFile` into a new project, opens it, runs the book check and shows the report. */
+  async importBook() {
+    const file = this.importFile.trim();
+    if (!file) return this.notify('Choose the book to import first', 'error');
+    this.importing = baseName(file.replace(/^"|"$/g, '')) || file;
+    this.busy = true;
+    try {
+      const r = await call<ImportResult>('import_book', { file, dest_dir: this.importDest.trim() || null });
+      this.importOpen = false;
+      this.status = r.status;
+      await this.afterOpen();
+      this.recent = await call<Recent[]>('recent');
+      await this.validate();
+      this.issuesOpen = false;
+      this.importFile = '';
+      this.importReport = r.report;
+    } catch (e) {
+      this.fail(e);
+    } finally {
+      this.importing = null;
+      this.busy = false;
+    }
+  }
+
   async setShowHidden(v: boolean) {
     this.showHidden = v;
     try {
@@ -151,6 +227,8 @@ class EditorStore {
   private async afterOpen() {
     this.pageId = null;
     this.selection = [];
+    this.masterMode = null;
+    this.editingText = null;
     this.preview = false;
     this.zoomMode = 'fit';
     await this.reloadBook();

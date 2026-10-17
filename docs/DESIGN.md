@@ -23,8 +23,8 @@ crates/colophon-core     book model, invertible edit ops, project folder I/O, va
                          XHTML normalizer, default-object factory, demo book
 crates/colophon-epub     renderer (object -> XHTML, shared by export AND editor canvas),
                          vanilla JS/CSS runtime, EPUB 3 fixed-layout packager
-crates/colophon-editor   editing session (undo/redo), JSON command layer, native dialogs,
-                         local HTTP server (loopback only, Host/Origin checked)
+crates/colophon-editor   editing session (undo/redo), JSON command layer (incl. `import_book`), native
+                         dialogs, local HTTP server (loopback only, Host/Origin checked)
 crates/colophon-cli      `colophon new|demo|info|check|build|serve`
 crates/colophon-import   importers (PubCoder today)
 ui/                      editor UI (Svelte 5 + TypeScript + Vite), talks to colophon-editor over HTTP
@@ -47,7 +47,7 @@ Key decisions:
 
 ## Status (2026-10-16)
 
-Built and tested: 69 Rust tests, 9 UI geometry tests, clean `svelte-check`, production UI build.
+Built and tested: 79 Rust tests, 12 UI unit tests, `svelte-check` without errors, production UI build.
 
 | Piece | State |
 |---|---|
@@ -56,6 +56,7 @@ Built and tested: 69 Rust tests, 9 UI geometry tests, clean `svelte-check`, prod
 | Editor backend (session, JSON commands, loopback server, dialogs) | done, tested (incl. CSRF/DNS-rebinding and path-traversal tests) |
 | Editor UI | working: pages, canvas (select/move/resize/rotate/snap/marquee), in-place rich text, inspector for every object kind, actions/behavior editor, quiz and gallery editors, masters, issues panel, preview, export, undo/redo, show-hidden toggle. Verified interactively in the browser pane |
 | Desktop shell (Tauri v2) | builds; smoke-tested (window opens, embedded server serves UI and API). Not yet: installers, file associations, native menus, close-with-unsaved-changes prompt |
+| Import in the editor | **Import a book** on the start screen and **Import…** in the toolbar (`import_book` command; the importer is picked by file extension). Tested: command with a tiny built `.pubcoder`, destination naming, errors, no session lock during the import; UI verified in the browser pane with a 41 MB PubCoder book (progress, report, error toast, unsaved-changes confirm, typed-path fallback). Not exercised: the native "Choose…" dialogs (code path exists; rfd and Tauri filters use the new `books` group) |
 | PubCoder importer | done; imports the full Neuroanatomy Lab Manual (86 pages, 3,021 objects, 270 assets) in ~5 s with 0 validation errors; exports to 397 MB (PubCoder's own export: 439 MB) |
 
 Verified vs not:
@@ -71,6 +72,19 @@ Known gaps / next steps:
 4. **Export**: image pipeline (downscale, recompress, thumbnails), reflowable EPUB, PDF/web export, EPUBCheck integration.
 5. **Distribution**: Tauri bundles/installers, signing, auto-update; CI for Windows/macOS/Linux.
 6. **macOS/Linux**: native dialogs run through the Tauri dialog plugin in the desktop app, but `colophon serve` uses `rfd` from server threads, which macOS requires on the main thread.
+
+## Import in the editor
+
+`import_book {file, dest_dir?}` picks the importer by file extension (`importer_for` in
+`crates/colophon-editor/src/import.rs`; a new format is one `match` arm there plus its extension in
+`Filter::Books`), runs it **without the session lock** (a 560 MB book takes seconds, and the editor
+must stay responsive) into a hidden staging folder, then renames that to
+`<dest_dir>/<book title>.colophon` (`-2`, `-3`… when taken) and opens it. A failed import leaves
+nothing behind. `dest_dir` defaults to `Documents/Colophon` under the home folder, never the
+source's folder (sources often sit in OneDrive, and a book can be hundreds of MB). The command returns
+`{status, report}`; the report is built by hand from the importer's `ImportReport` fields (title,
+pages, objects, assets, asset_bytes, unsupported, warnings) plus `path` and `source`. The UI runs the
+book check after a successful import and shows the report in a dialog.
 
 ## PubCoder format notes (for the importer)
 

@@ -7,6 +7,7 @@
   import Canvas from './lib/Canvas.svelte';
   import Inspector from './lib/Inspector.svelte';
   import StatusBar from './lib/StatusBar.svelte';
+  import ImportDialogs from './lib/ImportDialogs.svelte';
 
   onMount(() => void ed.init());
 
@@ -28,7 +29,7 @@
   }
 
   function onKey(e: KeyboardEvent) {
-    if (!ed.status.open || typing(e.target) || ed.editingText) return;
+    if (!ed.status.open || typing(e.target) || ed.editingText || ed.modalOpen) return;
     const mod = e.ctrlKey || e.metaKey;
     const k = e.key.toLowerCase();
     if (mod && k === 's') return void (e.preventDefault(), ed.save());
@@ -65,19 +66,24 @@
 
 <svelte:window onkeydown={onKey} onbeforeunload={beforeUnload} />
 
-{#if !ed.status.open}
-  <Welcome />
-{:else}
-  <div class="app">
-    <Toolbar />
-    <div class="main">
-      <PagesPanel />
-      <Canvas />
-      <Inspector />
+<!-- `inert` keeps keyboard focus inside an open dialog. -->
+<div class="shell" inert={ed.modalOpen}>
+  {#if !ed.status.open}
+    <Welcome />
+  {:else}
+    <div class="app">
+      <Toolbar />
+      <div class="main">
+        <PagesPanel />
+        <Canvas />
+        <Inspector />
+      </div>
+      <StatusBar />
     </div>
-    <StatusBar />
-  </div>
-{/if}
+  {/if}
+</div>
+
+<ImportDialogs />
 
 {#if ed.toast}
   <div class="toast" class:error={ed.toast.kind === 'error'} role="status">{ed.toast.text}</div>
@@ -85,10 +91,11 @@
 {#if ed.busy}<div class="busy" aria-hidden="true"></div>{/if}
 
 <style>
+  .shell { height: 100%; }
   .app { display: flex; flex-direction: column; height: 100%; }
   .main { flex: 1; min-height: 0; display: flex; }
   .toast {
-    position: fixed; left: 50%; bottom: 44px; z-index: 100; max-width: min(640px, 90vw); transform: translateX(-50%); padding: 9px 16px;
+    position: fixed; left: 50%; bottom: 44px; z-index: 300; max-width: min(640px, 90vw); transform: translateX(-50%); padding: 9px 16px;
     border-radius: 8px; background: var(--text); color: var(--bg); box-shadow: var(--shadow); font-weight: 500;
   }
   .toast.error { background: var(--danger); color: #fff; }

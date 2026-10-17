@@ -71,6 +71,7 @@
     {#if errors}<span class="badge err">{errors}</span>{/if}{#if warnings}<span class="badge warn">{warnings}</span>{/if}
     Check
   </button>
+  <button class="btn imp" onclick={() => ed.openImport()} title="Import a book made in another tool (PubCoder)" aria-label="Import a book"><Icon name="import" size={15} /><span class="lbl">Import…</span></button>
   <button class="btn primary" onclick={() => ed.exportEpub()}><Icon name="export" size={15} /> Export EPUB</button>
 </header>
 
@@ -81,6 +82,13 @@
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); flex: none; }
   .group { display: flex; align-items: center; gap: 2px; }
   .group.off { opacity: 0.4; }
+  /* The toolbar is already full on a 1024px window, so Import shows only its icon until there is room for the word. */
+  .imp { padding: 0 8px; }
+  .imp .lbl { display: none; }
+  @media (min-width: 1400px) {
+    .imp { padding: 0 12px; }
+    .imp .lbl { display: inline; }
+  }
   .badge { min-width: 16px; padding: 0 4px; border-radius: 8px; color: #fff; font-size: 11px; font-weight: 700; text-align: center; }
   .badge.err { background: var(--danger); }
   .badge.warn { background: var(--warn); }

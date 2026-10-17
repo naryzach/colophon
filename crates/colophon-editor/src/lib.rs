@@ -3,6 +3,7 @@
 //! Front ends (the Tauri desktop app, the browser editor served by [`server`]) never touch the
 //! book directly; they send commands such as `edit`, `undo`, `render_page`, `export_epub`.
 
+pub mod import;
 pub mod recent;
 pub mod server;
 pub mod session;
@@ -29,6 +30,8 @@ pub enum Filter {
     Images,
     Media,
     Fonts,
+    /// Books made by other tools that Colophon imports.
+    Books,
     Any,
 }
 
@@ -38,7 +41,19 @@ impl Filter {
             Filter::Images => &["png", "jpg", "jpeg", "gif", "webp", "svg", "avif"],
             Filter::Media => &["mp4", "m4v", "webm", "mov", "mp3", "m4a", "aac", "wav", "ogg"],
             Filter::Fonts => &["ttf", "otf", "woff", "woff2"],
+            Filter::Books => &["pubcoder", "ibooks", "iba"],
             Filter::Any => &[],
+        }
+    }
+
+    /// The name a file dialog shows for this group of extensions.
+    pub fn label(self) -> &'static str {
+        match self {
+            Filter::Images => "Images",
+            Filter::Media => "Video and audio",
+            Filter::Fonts => "Fonts",
+            Filter::Books => "Books",
+            Filter::Any => "Files",
         }
     }
 }
@@ -54,7 +69,7 @@ impl Dialogs for NativeDialogs {
     fn pick_files(&self, title: &str, filter: &Filter, multiple: bool) -> Vec<PathBuf> {
         let mut d = rfd::FileDialog::new().set_title(title);
         if !filter.extensions().is_empty() {
-            d = d.add_filter("Files", filter.extensions());
+            d = d.add_filter(filter.label(), filter.extensions());
         }
         if multiple { d.pick_files().unwrap_or_default() } else { d.pick_file().into_iter().collect() }
     }
@@ -200,6 +215,12 @@ impl Editor {
     pub fn call(&self, cmd: &str, a: Value) -> Result<Value, String> {
         if let Some(r) = self.dialog(cmd, &a) {
             return r;
+        }
+        match cmd {
+            "import_defaults" => return Ok(import::defaults()),
+            // Takes the session lock only to open the finished project; the import itself can run for seconds.
+            "import_book" => return self.import_book(a),
+            _ => {}
         }
         let mut s = self.lock();
         match cmd {

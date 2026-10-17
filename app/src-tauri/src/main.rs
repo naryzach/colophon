@@ -25,7 +25,7 @@ impl Dialogs for TauriDialogs {
     fn pick_files(&self, title: &str, filter: &Filter, multiple: bool) -> Vec<PathBuf> {
         let mut d = self.0.dialog().file().set_title(title);
         if !filter.extensions().is_empty() {
-            d = d.add_filter("Files", filter.extensions());
+            d = d.add_filter(filter.label(), filter.extensions());
         }
         let picked = if multiple { d.blocking_pick_files().unwrap_or_default() } else { d.blocking_pick_file().into_iter().collect() };
         picked.into_iter().filter_map(|p| p.into_path().ok()).collect()

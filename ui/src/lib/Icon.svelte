@@ -15,6 +15,7 @@
     redo: 'M15 14l5-5-5-5M20 9H10a6 6 0 0 0 0 12h3',
     save: 'M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6',
     export: 'M12 15V3M7.5 7.5L12 3l4.5 4.5M5 12v8h14v-8',
+    import: 'M12 3v12M7.5 10.5L12 15l4.5-4.5M5 12v8h14v-8',
     plus: 'M12 5v14M5 12h14',
     minus: 'M5 12h14',
     trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6',

@@ -2,6 +2,7 @@
   import { call } from './api';
   import { ed } from './store.svelte';
   import Icon from './Icon.svelte';
+  import ImportForm from './ImportForm.svelte';
 
   let title = $state('My Book');
   let folder = $state('');
@@ -70,6 +71,11 @@
         </ul>
       {/if}
     </section>
+
+    <section class="import">
+      <h2>Import a book</h2>
+      <ImportForm />
+    </section>
   </div>
 </div>
 
@@ -81,6 +87,7 @@
   .hero p { margin: 0; color: var(--muted); font-size: 15px; }
   .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 20px; width: min(860px, 100%); }
   section { padding: 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); box-shadow: var(--shadow); display: flex; flex-direction: column; gap: 12px; }
+  section.import { grid-column: 1 / -1; }
   h2 { margin: 0; font-size: 16px; }
   h3 { margin: 8px 0 0; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
   .actions { display: flex; gap: 8px; flex-wrap: wrap; }
