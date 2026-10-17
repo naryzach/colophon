@@ -509,6 +509,8 @@ dependencies = [
  "colophon-core",
  "roxmltree",
  "rusqlite",
+ "serde",
+ "serde_json",
  "tempfile",
  "thiserror 2.0.21",
  "zip",

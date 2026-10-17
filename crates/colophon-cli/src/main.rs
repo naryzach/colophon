@@ -67,6 +67,12 @@ enum ImportFrom {
         /// Project folder to create (e.g. my-book.colophon)
         dest: PathBuf,
     },
+    /// A DesignCraft document (.designcraft)
+    Designcraft {
+        file: PathBuf,
+        /// Project folder to create (e.g. my-book.colophon)
+        dest: PathBuf,
+    },
 }
 
 fn main() -> Result<()> {
@@ -80,6 +86,7 @@ fn main() -> Result<()> {
             println!("Created showcase project {} ({} pages)", p.root.display(), p.book.pages.len());
         }
         Cmd::Import { from: ImportFrom::Pubcoder { file, dest } } => import_pubcoder(&file, &dest)?,
+        Cmd::Import { from: ImportFrom::Designcraft { file, dest } } => import_designcraft(&file, &dest)?,
         Cmd::Info { project } => info(&project)?,
         Cmd::Check { project } => {
             let p = Project::open(&project)?;
@@ -185,6 +192,30 @@ fn serve(project: Option<PathBuf>, port: u16, ui: Option<PathBuf>, dev: bool) ->
 fn import_pubcoder(file: &Path, dest: &Path) -> Result<()> {
     println!("Importing {} ...", file.display());
     let r = colophon_import::import_pubcoder(file, dest).with_context(|| format!("could not import {}", file.display()))?;
+    println!("\"{}\"", r.title);
+    println!("  page size : {} x {}", r.page_size.0, r.page_size.1);
+    println!("  pages     : {}", r.pages);
+    println!("  objects   : {}", r.objects);
+    println!("  assets    : {} ({:.1} MB copied)", r.assets, r.asset_bytes as f64 / 1_048_576.0);
+    if !r.unsupported.is_empty() {
+        println!("  not converted:");
+        for (k, n) in &r.unsupported {
+            println!("    {k} x{n}");
+        }
+    }
+    for w in &r.warnings {
+        println!("warning: {w}");
+    }
+    println!();
+    let p = Project::open(dest)?;
+    report_issues(&p);
+    println!("Created {}", dest.display());
+    Ok(())
+}
+
+fn import_designcraft(file: &Path, dest: &Path) -> Result<()> {
+    println!("Importing {} ...", file.display());
+    let r = colophon_import::import_designcraft(file, dest).with_context(|| format!("could not import {}", file.display()))?;
     println!("\"{}\"", r.title);
     println!("  page size : {} x {}", r.page_size.0, r.page_size.1);
     println!("  pages     : {}", r.pages);

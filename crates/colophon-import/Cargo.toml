@@ -9,6 +9,8 @@ authors.workspace = true
 colophon-core = { version = "0.1.0", path = "../colophon-core" }
 roxmltree = "0.21.1"
 rusqlite = { version = "0.40.2", features = ["bundled"] }
+serde.workspace = true
+serde_json.workspace = true
 tempfile = "3.27.0"
 thiserror.workspace = true
 zip.workspace = true
