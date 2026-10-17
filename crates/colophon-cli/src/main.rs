@@ -119,6 +119,24 @@ enum ImportFrom {
         #[arg(long)]
         width: Option<f32>,
     },
+    /// A PDF document: every page becomes a page of the book
+    Pdf {
+        file: PathBuf,
+        /// Project folder to create (e.g. my-book.colophon)
+        dest: PathBuf,
+        /// "image": a picture of each page with invisible text on top; "text": editable text boxes, images and shapes
+        #[arg(long, default_value = "image", value_parser = ["image", "text"])]
+        mode: String,
+        /// Password of an encrypted PDF
+        #[arg(long)]
+        password: Option<String>,
+        /// Image mode: pixels drawn per page pixel
+        #[arg(long, default_value_t = 2.0)]
+        scale: f32,
+        /// Width of a book page in px (default: the PDF page width at 96 dpi)
+        #[arg(long)]
+        page_width: Option<f32>,
+    },
 }
 
 fn main() -> Result<()> {
@@ -138,6 +156,7 @@ fn main() -> Result<()> {
         Cmd::Import { from: ImportFrom::Keynote { file, dest, deck, key } } => import_keynote(&file, &dest, deck, key)?,
         Cmd::Import { from: ImportFrom::Pages { file, dest } } => import_pages(&file, &dest)?,
         Cmd::Import { from: ImportFrom::Pptx { file, dest, deck, key, width } } => import_pptx(&file, &dest, colophon_import::PptxOptions { deck, key, width })?,
+        Cmd::Import { from: ImportFrom::Pdf { file, dest, mode, password, scale, page_width } } => import_pdf(&file, &dest, &mode, password, scale, page_width)?,
         Cmd::Info { project } => info(&project)?,
         Cmd::Check { project } => {
             let p = Project::open(&project)?;
@@ -319,6 +338,31 @@ fn import_pptx(file: &Path, dest: &Path, opts: colophon_import::PptxOptions) -> 
     println!("  pages     : {}", r.pages);
     println!("  objects   : {}", r.objects);
     println!("  assets    : {} ({:.1} MB copied)", r.assets, r.asset_bytes as f64 / 1_048_576.0);
+    if !r.unsupported.is_empty() {
+        println!("  not converted:");
+        for (k, n) in &r.unsupported {
+            println!("    {k} x{n}");
+        }
+    }
+    for w in &r.warnings {
+        println!("warning: {w}");
+    }
+    println!();
+    let p = Project::open(dest)?;
+    report_issues(&p);
+    println!("Created {}", dest.display());
+    Ok(())
+}
+
+fn import_pdf(file: &Path, dest: &Path, mode: &str, password: Option<String>, scale: f32, page_width: Option<f32>) -> Result<()> {
+    let opts = colophon_import::PdfOptions { mode: mode.parse().map_err(|e: String| anyhow::anyhow!(e))?, password, scale, page_width, ..Default::default() };
+    println!("Importing {} ({mode} mode) ...", file.display());
+    let r = colophon_import::import_pdf_with(file, dest, &opts).with_context(|| format!("could not import {}", file.display()))?;
+    println!("\"{}\"", r.title);
+    println!("  page size : {} x {}", r.page_size.0, r.page_size.1);
+    println!("  pages     : {}", r.pages);
+    println!("  objects   : {}", r.objects);
+    println!("  assets    : {} ({:.1} MB written)", r.assets, r.asset_bytes as f64 / 1_048_576.0);
     if !r.unsupported.is_empty() {
         println!("  not converted:");
         for (k, n) in &r.unsupported {
