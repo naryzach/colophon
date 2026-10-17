@@ -79,6 +79,12 @@ enum ImportFrom {
         /// Project folder to create (e.g. my-book.colophon)
         dest: PathBuf,
     },
+    /// A DesignCraft document (.designcraft)
+    Designcraft {
+        file: PathBuf,
+        /// Project folder to create (e.g. my-book.colophon)
+        dest: PathBuf,
+    },
 }
 
 fn main() -> Result<()> {
@@ -94,6 +100,7 @@ fn main() -> Result<()> {
         Cmd::Import { from: ImportFrom::Pubcoder { file, dest } } => import_with("PubCoder", &file, &dest, colophon_import::import_pubcoder)?,
         Cmd::Import { from: ImportFrom::Ibooks { file, dest } } => import_with("iBooks Author", &file, &dest, colophon_import::import_ibooks)?,
         Cmd::Import { from: ImportFrom::Idml { file, dest } } => import_with("InDesign IDML", &file, &dest, colophon_import::import_idml)?,
+        Cmd::Import { from: ImportFrom::Designcraft { file, dest } } => import_with("DesignCraft", &file, &dest, colophon_import::import_designcraft)?,
         Cmd::Info { project } => info(&project)?,
         Cmd::Check { project } => {
             let p = Project::open(&project)?;
