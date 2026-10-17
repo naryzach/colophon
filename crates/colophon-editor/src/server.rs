@@ -198,25 +198,25 @@ fn serve_file(rq: Request, base: &Path, rel: &str) {
     let head_only = *rq.method() == Method::Head;
 
     // Range support: video seeking needs it.
-    if let Some((start, end)) = header_value(&rq, "Range").and_then(|r| parse_range(&r, len)) {
-        if f.seek(SeekFrom::Start(start)).is_ok() {
-            let n = end - start + 1;
-            let body: Box<dyn Read + Send> = if head_only { Box::new(std::io::empty()) } else { Box::new(f.take(n)) };
-            let r = Response::new(
-                StatusCode(206),
-                vec![
-                    header("Content-Type", &mime),
-                    header("Content-Range", &format!("bytes {start}-{end}/{len}")),
-                    header("Accept-Ranges", "bytes"),
-                    header("Cache-Control", "no-store"),
-                ],
-                body,
-                Some(if head_only { 0 } else { n as usize }),
-                None,
-            );
-            let _ = rq.respond(r);
-            return;
-        }
+    if let Some((start, end)) = header_value(&rq, "Range").and_then(|r| parse_range(&r, len))
+        && f.seek(SeekFrom::Start(start)).is_ok()
+    {
+        let n = end - start + 1;
+        let body: Box<dyn Read + Send> = if head_only { Box::new(std::io::empty()) } else { Box::new(f.take(n)) };
+        let r = Response::new(
+            StatusCode(206),
+            vec![
+                header("Content-Type", &mime),
+                header("Content-Range", &format!("bytes {start}-{end}/{len}")),
+                header("Accept-Ranges", "bytes"),
+                header("Cache-Control", "no-store"),
+            ],
+            body,
+            Some(if head_only { 0 } else { n as usize }),
+            None,
+        );
+        let _ = rq.respond(r);
+        return;
     }
     let body: Box<dyn Read + Send> = if head_only { Box::new(std::io::empty()) } else { Box::new(f) };
     let r = Response::new(

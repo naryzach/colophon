@@ -8,15 +8,16 @@ authors.workspace = true
 [dependencies]
 colophon-core = { version = "0.1.0", path = "../colophon-core" }
 colophon-epub = { version = "0.1.0", path = "../colophon-epub" }
+colophon-export = { version = "0.1.0", path = "../colophon-export" }
 colophon-import = { version = "0.1.0", path = "../colophon-import" }
 percent-encoding = "2.3.2"
 rfd = { version = "0.17", default-features = false, features = ["xdg-portal"] }  # no `wayland` feature: it needs system headers just to build
 serde.workspace = true
 serde_json.workspace = true
+tempfile = "3.27.0"
 thiserror.workspace = true
 tiny_http = "0.12.0"
 
 [dev-dependencies]
 rusqlite = { version = "0.40.2", features = ["bundled"] }  # builds the tiny .pubcoder fixture
-tempfile = "3.27.0"
 zip.workspace = true

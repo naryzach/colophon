@@ -29,12 +29,21 @@
 
   const errors = $derived(ed.issues.filter((i) => i.severity === 'error').length);
   const warnings = $derived(ed.issues.filter((i) => i.severity === 'warning').length);
+  let exportMenuOpen = $state(false);
 </script>
+
+<svelte:window onclick={(e) => {
+  const t = e.target as HTMLElement;
+  if (!t.closest('.export-dropdown')) exportMenuOpen = false;
+}} />
 
 <header>
   <div class="title">
     <button class="icon-btn" onclick={() => ed.closeProject()} title="Close book"><Icon name="book" /></button>
     <strong>{ed.status.title || 'Untitled'}</strong>
+    {#if ed.status.backing_file}
+      <span class="badge pubcoder-badge" title={`Editing in-place: ${ed.status.backing_file}`}>PubCoder</span>
+    {/if}
     {#if ed.status.dirty}<span class="dot" title="Unsaved changes"></span>{/if}
   </div>
 
@@ -71,18 +80,30 @@
     {#if errors}<span class="badge err">{errors}</span>{/if}{#if warnings}<span class="badge warn">{warnings}</span>{/if}
     Check
   </button>
-  <button class="btn imp" onclick={() => ed.openImport()} title="Import a book made in another tool (PubCoder)" aria-label="Import a book"><Icon name="import" size={15} /><span class="lbl">Import…</span></button>
-  <button class="btn primary" onclick={() => ed.exportEpub()}><Icon name="export" size={15} /> Export EPUB</button>
+  <button class="btn imp" onclick={() => ed.openImport()} title="Import a book made in another tool" aria-label="Import a book"><Icon name="import" size={15} /><span class="lbl">Import…</span></button>
+
+  <div class="export-dropdown">
+    <button class="btn primary" onclick={(e) => { e.stopPropagation(); exportMenuOpen = !exportMenuOpen; }} title="Export options">
+      <Icon name="export" size={15} /> Export ▾
+    </button>
+    {#if exportMenuOpen}
+      <div class="export-menu">
+        <button class="menu-item" onclick={() => { exportMenuOpen = false; ed.exportEpub(); }}><Icon name="export" size={14} /> EPUB 3 (.epub)</button>
+        <button class="menu-item" onclick={() => { exportMenuOpen = false; ed.exportPubcoder(); }}><Icon name="book" size={14} /> PubCoder (.pubcoder)</button>
+        <button class="menu-item" onclick={() => { exportMenuOpen = false; ed.exportWeb(); }}><Icon name="play" size={14} /> Web Publication (HTML)</button>
+        <button class="menu-item" onclick={() => { exportMenuOpen = false; ed.exportPdf(); }}><Icon name="rect" size={14} /> PDF Document (.pdf)</button>
+      </div>
+    {/if}
+  </div>
 </header>
 
 <style>
-  header { display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 12px; border-bottom: 1px solid var(--line); background: var(--panel); }
-  .title { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 240px; margin-right: 8px; }
+  header { display: flex; align-items: center; gap: 6px; height: 48px; padding: 0 12px; border-bottom: 1px solid var(--line); background: var(--panel); position: relative; }
+  .title { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 260px; margin-right: 8px; }
   .title strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); flex: none; }
   .group { display: flex; align-items: center; gap: 2px; }
   .group.off { opacity: 0.4; }
-  /* The toolbar is already full on a 1024px window, so Import shows only its icon until there is room for the word. */
   .imp { padding: 0 8px; }
   .imp .lbl { display: none; }
   @media (min-width: 1400px) {
@@ -92,4 +113,40 @@
   .badge { min-width: 16px; padding: 0 4px; border-radius: 8px; color: #fff; font-size: 11px; font-weight: 700; text-align: center; }
   .badge.err { background: var(--danger); }
   .badge.warn { background: var(--warn); }
+  .pubcoder-badge { background: #6366f1; padding: 2px 6px; border-radius: 6px; font-size: 10px; font-weight: 600; text-transform: uppercase; }
+  .export-dropdown { position: relative; display: inline-flex; }
+  .export-menu {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    min-width: 200px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    padding: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    z-index: 1000;
+  }
+  .menu-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 8px 12px;
+    border: none;
+    background: transparent;
+    border-radius: 6px;
+    color: var(--fg);
+    font-size: 13px;
+    cursor: pointer;
+    text-align: left;
+    width: 100%;
+    transition: background 0.15s ease;
+  }
+  .menu-item:hover {
+    background: var(--panel-2);
+    color: var(--accent);
+  }
 </style>

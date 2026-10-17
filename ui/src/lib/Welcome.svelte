@@ -31,6 +31,17 @@
     if (p) await ed.openProject(p);
   }
 
+  async function openPubcoderFile() {
+    try {
+      const files = await call<string[] | null>('pick_files', { title: 'Open PubCoder Project', filter: 'books', multiple: false });
+      if (files && files.length > 0) {
+        await ed.openProject(files[0]);
+      }
+    } catch (e) {
+      ed.fail(e);
+    }
+  }
+
   async function showcase() {
     const base = folder.trim() || (await pickFolder());
     if (!base) return;
@@ -59,8 +70,11 @@
 
     <section>
       <h2>Open</h2>
-      <label class="field"><span>A book folder (it contains book.json)</span><input type="text" bind:value={openPath} placeholder="Choose with the button, or paste a path" onkeydown={(e) => e.key === 'Enter' && openBook()} /></label>
-      <div class="actions"><button class="btn primary" onclick={openBook}><Icon name="folder" size={16} /> Open book…</button></div>
+      <label class="field"><span>A book folder or .pubcoder file</span><input type="text" bind:value={openPath} placeholder="Choose with the button, or paste a path" onkeydown={(e) => e.key === 'Enter' && openBook()} /></label>
+      <div class="actions">
+        <button class="btn primary" onclick={openBook}><Icon name="folder" size={16} /> Open folder…</button>
+        <button class="btn" onclick={openPubcoderFile} title="Open a .pubcoder file directly to edit in-place"><Icon name="book" size={16} /> Open .pubcoder…</button>
+      </div>
 
       {#if ed.recent.length}
         <h3>Recent</h3>

@@ -599,6 +599,57 @@ class EditorStore {
       this.notify(`Exported ${rep.pages} pages and ${rep.assets} files to ${rep.out}` + (rep.warnings.length ? ` (${rep.warnings.length} warnings)` : ''));
     });
   }
+
+  async exportPubcoder() {
+    await this.run(async () => {
+      const name = (this.status.title || 'book').replace(/[^\w\- ]+/g, '').trim() || 'book';
+      let out: string | null = null;
+      try {
+        out = await call<string | null>('pick_save', { title: 'Export PubCoder Package', name: `${name}.pubcoder`, ext: 'pubcoder' });
+        if (out === null) return;
+      } catch (e) {
+        if (!(e instanceof ApiError) || !/dialogs/.test(e.message)) throw e;
+        out = prompt('Save the PubCoder package as (full path):', `${this.status.root ?? '.'}/../${name}.pubcoder`);
+        if (!out) return;
+      }
+      await call<{ out: string }>('export_pubcoder', { out });
+      this.notify(`Exported PubCoder package to ${out}`);
+    });
+  }
+
+  async exportWeb() {
+    await this.run(async () => {
+      const name = (this.status.title || 'book').replace(/[^\w\- ]+/g, '').trim() || 'book';
+      let out: string | null = null;
+      try {
+        out = await call<string | null>('pick_save', { title: 'Export Standalone Web Publication', name: `${name}-web`, ext: 'html' });
+        if (out === null) return;
+      } catch (e) {
+        if (!(e instanceof ApiError) || !/dialogs/.test(e.message)) throw e;
+        out = prompt('Save the Web publication folder as (full path):', `${this.status.root ?? '.'}/../${name}-web`);
+        if (!out) return;
+      }
+      const rep = await call<{ pages: number; assets: number; warnings: string[]; out: string }>('export_web', { out });
+      this.notify(`Exported standalone Web player with ${rep.pages} pages to ${rep.out}`);
+    });
+  }
+
+  async exportPdf() {
+    await this.run(async () => {
+      const name = (this.status.title || 'book').replace(/[^\w\- ]+/g, '').trim() || 'book';
+      let out: string | null = null;
+      try {
+        out = await call<string | null>('pick_save', { title: 'Export PDF Document', name: `${name}.pdf`, ext: 'pdf' });
+        if (out === null) return;
+      } catch (e) {
+        if (!(e instanceof ApiError) || !/dialogs/.test(e.message)) throw e;
+        out = prompt('Save the PDF as (full path):', `${this.status.root ?? '.'}/../${name}.pdf`);
+        if (!out) return;
+      }
+      await call<{ out: string }>('export_pdf', { out });
+      this.notify(`Exported PDF document to ${out}`);
+    });
+  }
 }
 
 export const ed = new EditorStore();

@@ -244,6 +244,7 @@ export interface PageStub {
 export interface Status {
   open: boolean;
   root: string | null;
+  backing_file?: string | null;
   title: string;
   dirty: boolean;
   can_undo: boolean;

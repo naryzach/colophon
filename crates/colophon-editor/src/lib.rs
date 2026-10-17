@@ -336,6 +336,24 @@ impl Editor {
                 let rep = colophon_epub::export_epub(&p.book, &p.assets_dir(), &a.out, &Default::default()).map_err(|e| e.to_string())?;
                 Ok(json!({"pages": rep.pages, "assets": rep.assets, "asset_bytes": rep.asset_bytes, "warnings": rep.warnings, "out": a.out}))
             }
+            "export_pubcoder" => {
+                let a: OutArgs = args(a)?;
+                let p = s.project()?;
+                colophon_export::export_pubcoder(&p.book, &p.assets_dir(), &a.out).map_err(|e| e.to_string())?;
+                Ok(json!({"out": a.out}))
+            }
+            "export_web" => {
+                let a: OutArgs = args(a)?;
+                let p = s.project()?;
+                let rep = colophon_export::export_web(&p.book, &p.assets_dir(), &a.out).map_err(|e| e.to_string())?;
+                Ok(json!({"pages": rep.pages, "assets": rep.assets, "asset_bytes": rep.asset_bytes, "warnings": rep.warnings, "out": a.out}))
+            }
+            "export_pdf" => {
+                let a: OutArgs = args(a)?;
+                let p = s.project()?;
+                colophon_export::export_pdf(&p.book, &p.assets_dir(), &a.out).map_err(|e| e.to_string())?;
+                Ok(json!({"out": a.out}))
+            }
             "preview_build" => {
                 let dir = std::env::temp_dir().join(format!("colophon-preview-{}", std::process::id()));
                 let _ = std::fs::remove_dir_all(&dir);

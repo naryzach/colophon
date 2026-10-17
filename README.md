@@ -30,11 +30,7 @@ Prerequisites: Rust (stable), Node 20+.
 
 ```bash
 # the engine and tests
-<<<<<<< HEAD
-cargo test                                   # 79 tests
-=======
-cargo test                                   # 85 tests
->>>>>>> import-ibooks
+cargo test                                   # 312+ tests across workspace
 cargo build -p colophon-cli
 
 # the editor UI (needs the backend running)
@@ -46,6 +42,9 @@ cd ..
 # browser editor
 ./target/debug/colophon demo out/showcase.colophon       # a book that uses every object type
 ./target/debug/colophon serve out/showcase.colophon --ui ui/dist      # http://127.0.0.1:8792
+# edit PubCoder files in-place directly:
+./target/debug/colophon serve book.pubcoder --ui ui/dist
+
 # for UI development: `colophon serve <book> --dev` plus `npm run dev` in ui/ (http://localhost:5173)
 
 # desktop app (Tauri v2 shell around the same server)
@@ -57,10 +56,23 @@ Command line:
 ```bash
 colophon new my-book.colophon --title "My Book"
 colophon check my-book.colophon              # validation report
-colophon build my-book.colophon -o my-book.epub
-colophon build my-book.colophon --unpacked out/unpacked   # browse the pages directly
+
+# Multiple export formats:
+colophon build my-book.colophon -o my-book.epub                        # EPUB 3
+colophon build my-book.colophon --format pubcoder -o my-book.pubcoder  # PubCoder archive
+colophon build my-book.colophon --web out/web-player                   # Standalone Web player (index.html)
+colophon build my-book.colophon --pdf out/my-book.pdf                  # Direct PDF document
+colophon build my-book.colophon --unpacked out/unpacked                # Browse the raw EPUB package
+
+# Importers:
 colophon import pubcoder book.pubcoder my-book.colophon
-colophon import ibooks book.ibooks my-book.colophon      # the exported .ibooks, not the .iba bundle
+colophon import ibooks book.ibooks my-book.colophon      # exported .ibooks, not the .iba bundle
+colophon import idml book.idml my-book.colophon          # InDesign IDML
+colophon import designcraft doc.designcraft my-book.colophon
+colophon import keynote deck.key my-book.colophon
+colophon import pages doc.pages my-book.colophon
+colophon import pptx deck.pptx my-book.colophon
+colophon import pdf book.pdf my-book.colophon
 ```
 
 A project is a folder: `book.json`, `pages/<id>.json`, `masters/<id>.json`, `assets/`.

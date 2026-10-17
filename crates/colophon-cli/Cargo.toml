@@ -11,9 +11,13 @@ clap = { version = "4.6.7", features = ["derive"] }
 colophon-core = { version = "0.1.0", path = "../colophon-core" }
 colophon-editor = { version = "0.1.0", path = "../colophon-editor" }
 colophon-epub = { version = "0.1.0", path = "../colophon-epub" }
+colophon-export = { version = "0.1.0", path = "../colophon-export" }
 colophon-import = { version = "0.1.0", path = "../colophon-import" }
 serde_json.workspace = true
 
 [[bin]]
 name = "colophon"
 path = "src/main.rs"
+
+[dev-dependencies]
+tempfile = "3.27.0"

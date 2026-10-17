@@ -44,15 +44,24 @@ enum Cmd {
         #[arg(long)]
         dev: bool,
     },
-    /// Export a project as EPUB 3
+    /// Export a project (EPUB 3, PubCoder, standalone Web publication, or PDF)
     Build {
         project: PathBuf,
-        /// Output .epub file (default: <project name>.epub)
+        /// Export format: epub (default), pubcoder, web (or html), pdf
+        #[arg(short, long, default_value = "epub")]
+        format: String,
+        /// Output file or directory (default: based on format and project name)
         #[arg(short, long)]
         out: Option<PathBuf>,
         /// Write an unpacked package to this folder instead of an .epub
         #[arg(long)]
         unpacked: Option<PathBuf>,
+        /// Export as standalone web player (shorthand for --format web)
+        #[arg(long)]
+        web: Option<PathBuf>,
+        /// Export as PDF (shorthand for --format pdf)
+        #[arg(long)]
+        pdf: Option<PathBuf>,
         /// Export even if validation reports errors
         #[arg(long)]
         force: bool,
@@ -165,7 +174,7 @@ fn main() -> Result<()> {
                 std::process::exit(1);
             }
         }
-        Cmd::Build { project, out, unpacked, force } => build(&project, out, unpacked, force)?,
+        Cmd::Build { project, format, out, unpacked, web, pdf, force } => build(&project, &format, out, unpacked, web, pdf, force)?,
         Cmd::Serve { project, port, ui, dev } => serve(project, port, ui, dev)?,
     }
     Ok(())
@@ -213,31 +222,85 @@ fn report_issues(p: &Project) -> usize {
     errors
 }
 
-fn build(project: &Path, out: Option<PathBuf>, unpacked: Option<PathBuf>, force: bool) -> Result<()> {
+fn build(
+    project: &Path,
+    format: &str,
+    out: Option<PathBuf>,
+    unpacked: Option<PathBuf>,
+    web: Option<PathBuf>,
+    pdf: Option<PathBuf>,
+    force: bool,
+) -> Result<()> {
     let p = Project::open(project)?;
     let errors = report_issues(&p);
     if errors > 0 && !force {
         bail!("{errors} validation error(s); fix them or pass --force");
     }
-    let opts = ExportOptions::default();
-    let report = if let Some(dir) = unpacked {
+    let stem = project
+        .file_stem()
+        .map(|s| s.to_string_lossy().to_string())
+        .unwrap_or_else(|| "book".into());
+
+    if let Some(dir) = unpacked {
+        let opts = ExportOptions::default();
         let r = export_dir(&p.book, &p.assets_dir(), &dir, &opts).context("export failed")?;
         println!("Wrote unpacked package to {}", dir.display());
-        r
-    } else {
-        let out = out.unwrap_or_else(|| {
-            let stem = project.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "book".into());
-            PathBuf::from(format!("{stem}.epub"))
-        });
-        let r = export_epub(&p.book, &p.assets_dir(), &out, &opts).context("export failed")?;
-        let size = std::fs::metadata(&out).map(|m| m.len()).unwrap_or(0);
-        println!("Wrote {} ({:.1} MB)", out.display(), size as f64 / 1_048_576.0);
-        r
-    };
-    println!("{} pages, {} assets ({:.1} MB of media)", report.pages, report.assets, report.asset_bytes as f64 / 1_048_576.0);
-    for w in &report.warnings {
-        println!("warning: {w}");
+        println!("{} pages, {} assets ({:.1} MB of media)", r.pages, r.assets, r.asset_bytes as f64 / 1_048_576.0);
+        for w in &r.warnings {
+            println!("warning: {w}");
+        }
+        return Ok(());
     }
+
+    let effective_format = if web.is_some() {
+        "web"
+    } else if pdf.is_some() {
+        "pdf"
+    } else {
+        format
+    };
+
+    match effective_format.to_lowercase().as_str() {
+        "epub" => {
+            let out = out.unwrap_or_else(|| PathBuf::from(format!("{stem}.epub")));
+            let opts = ExportOptions::default();
+            let r = export_epub(&p.book, &p.assets_dir(), &out, &opts).context("export failed")?;
+            let size = std::fs::metadata(&out).map(|m| m.len()).unwrap_or(0);
+            println!("Wrote {} ({:.1} MB)", out.display(), size as f64 / 1_048_576.0);
+            println!("{} pages, {} assets ({:.1} MB of media)", r.pages, r.assets, r.asset_bytes as f64 / 1_048_576.0);
+            for w in &r.warnings {
+                println!("warning: {w}");
+            }
+        }
+        "pubcoder" => {
+            let out = out.unwrap_or_else(|| PathBuf::from(format!("{stem}.pubcoder")));
+            colophon_export::export_pubcoder(&p.book, &p.assets_dir(), &out).context("pubcoder export failed")?;
+            let size = std::fs::metadata(&out).map(|m| m.len()).unwrap_or(0);
+            println!("Wrote PubCoder package {} ({:.1} MB)", out.display(), size as f64 / 1_048_576.0);
+            println!("{} pages, {} masters", p.book.pages.len(), p.book.masters.len());
+        }
+        "web" | "html" => {
+            let out = web.or(out).unwrap_or_else(|| PathBuf::from(format!("{stem}-web")));
+            let r = colophon_export::export_web(&p.book, &p.assets_dir(), &out).context("web export failed")?;
+            println!("Wrote standalone web publication to {}", out.display());
+            println!("Open {} in your web browser to read", out.join("index.html").display());
+            println!("{} pages, {} assets ({:.1} MB of media)", r.pages, r.assets, r.asset_bytes as f64 / 1_048_576.0);
+            for w in &r.warnings {
+                println!("warning: {w}");
+            }
+        }
+        "pdf" => {
+            let out = pdf.or(out).unwrap_or_else(|| PathBuf::from(format!("{stem}.pdf")));
+            colophon_export::export_pdf(&p.book, &p.assets_dir(), &out).context("pdf export failed")?;
+            let size = std::fs::metadata(&out).map(|m| m.len()).unwrap_or(0);
+            println!("Wrote PDF document {} ({:.1} MB)", out.display(), size as f64 / 1_048_576.0);
+            println!("{} pages", p.book.pages.len());
+        }
+        other => {
+            bail!("unknown export format {other:?}; supported formats are epub, pubcoder, web, pdf");
+        }
+    }
+
     Ok(())
 }
 

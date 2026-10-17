@@ -23,6 +23,8 @@ pub struct Session {
     /// Draw objects that start hidden (ghosted) so they can be selected and edited.
     pub show_hidden: bool,
     pub preview_dir: Option<PathBuf>,
+    pub backing_file: Option<PathBuf>,
+    pub temp_dir: Option<tempfile::TempDir>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -37,6 +39,7 @@ pub struct PageStub {
 pub struct Status {
     pub open: bool,
     pub root: Option<String>,
+    pub backing_file: Option<String>,
     pub title: String,
     pub dirty: bool,
     pub can_undo: bool,
@@ -118,9 +121,29 @@ impl Session {
         self.undo.clear();
         self.redo.clear();
         self.dirty = false;
+        self.backing_file = None;
+        self.temp_dir = None;
     }
 
     pub fn open(&mut self, path: &Path) -> Res<()> {
+        let is_pubcoder = path.is_file()
+            && path
+                .extension()
+                .and_then(|e| e.to_str())
+                .map(|e| e.eq_ignore_ascii_case("pubcoder"))
+                .unwrap_or(false);
+
+        if is_pubcoder {
+            let temp = tempfile::tempdir().map_err(|e| e.to_string())?;
+            let project_dir = temp.path().join("book.colophon");
+            colophon_import::import_pubcoder(path, &project_dir).map_err(|e| e.to_string())?;
+            let p = Project::open(&project_dir).map_err(|e| e.to_string())?;
+            self.reset(Some(p));
+            self.backing_file = Some(path.to_path_buf());
+            self.temp_dir = Some(temp);
+            return Ok(());
+        }
+
         let p = Project::open(path).map_err(|e| e.to_string())?;
         self.reset(Some(p));
         Ok(())
@@ -143,7 +166,11 @@ impl Session {
     }
 
     pub fn save(&mut self) -> Res<()> {
-        self.project.as_mut().ok_or_else(|| "no project is open".to_string())?.save().map_err(|e| e.to_string())?;
+        let p = self.project.as_mut().ok_or_else(|| "no project is open".to_string())?;
+        p.save().map_err(|e| e.to_string())?;
+        if let Some(backing) = &self.backing_file {
+            colophon_export::export_pubcoder(&p.book, &p.assets_dir(), backing).map_err(|e| e.to_string())?;
+        }
         self.dirty = false;
         Ok(())
     }
@@ -153,6 +180,7 @@ impl Session {
             None => Status {
                 open: false,
                 root: None,
+                backing_file: None,
                 title: String::new(),
                 dirty: false,
                 can_undo: false,
@@ -166,7 +194,8 @@ impl Session {
             },
             Some(p) => Status {
                 open: true,
-                root: Some(p.root.to_string_lossy().to_string()),
+                root: Some(self.backing_file.as_ref().unwrap_or(&p.root).to_string_lossy().to_string()),
+                backing_file: self.backing_file.as_ref().map(|b| b.to_string_lossy().to_string()),
                 title: p.book.meta.title.clone(),
                 dirty: self.dirty,
                 can_undo: !self.undo.is_empty(),
@@ -339,5 +368,39 @@ mod tests {
         assert!(r.html.contains("http://x.test/assets/images/slice-1.svg"), "{}", r.html);
         assert!(r.style.contains("width:1024px"));
         assert!(!r.html.contains("data-on-tap"), "the canvas is not interactive");
+    }
+
+    #[test]
+    fn inplace_pubcoder_editing() {
+        let d = tempfile::tempdir().unwrap();
+        let pubcoder_file = d.path().join("test_book.pubcoder");
+
+        // 1. Create a sample PubCoder file
+        let mut book = Book::new("Original PubCoder Title");
+        let p1 = book.blank_page("Original Page");
+        book.pages.push(p1);
+        colophon_export::export_pubcoder(&book, d.path(), &pubcoder_file).unwrap();
+
+        // 2. Open it via session
+        let mut s = Session::new();
+        s.open(&pubcoder_file).unwrap();
+        assert_eq!(s.status().title, "Original PubCoder Title");
+        assert_eq!(s.status().backing_file.as_deref(), Some(pubcoder_file.to_str().unwrap()));
+        assert!(!s.status().dirty);
+
+        // 3. Edit a page title
+        let mut page = s.book().unwrap().pages[0].clone();
+        page.title = "Modified Page In Place".into();
+        s.edit("Rename page", vec![Op::SetPage { page }]).unwrap();
+        assert!(s.status().dirty);
+
+        // 4. Save (persists back into test_book.pubcoder)
+        s.save().unwrap();
+        assert!(!s.status().dirty);
+
+        // 5. Reopen the .pubcoder file directly in a fresh session and verify edits persisted
+        let mut s2 = Session::new();
+        s2.open(&pubcoder_file).unwrap();
+        assert_eq!(s2.book().unwrap().pages[0].title, "Modified Page In Place");
     }
 }
