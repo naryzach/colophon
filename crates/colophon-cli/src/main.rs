@@ -67,6 +67,12 @@ enum ImportFrom {
         /// Project folder to create (e.g. my-book.colophon)
         dest: PathBuf,
     },
+    /// An InDesign IDML file (.idml; in InDesign: File > Save As... or Export > InDesign Markup)
+    Idml {
+        file: PathBuf,
+        /// Project folder to create (e.g. my-book.colophon)
+        dest: PathBuf,
+    },
 }
 
 fn main() -> Result<()> {
@@ -79,7 +85,8 @@ fn main() -> Result<()> {
             let p = colophon_core::demo::create(&dir)?;
             println!("Created showcase project {} ({} pages)", p.root.display(), p.book.pages.len());
         }
-        Cmd::Import { from: ImportFrom::Pubcoder { file, dest } } => import_pubcoder(&file, &dest)?,
+        Cmd::Import { from: ImportFrom::Pubcoder { file, dest } } => import_with("PubCoder", &file, &dest, colophon_import::import_pubcoder)?,
+        Cmd::Import { from: ImportFrom::Idml { file, dest } } => import_with("InDesign IDML", &file, &dest, colophon_import::import_idml)?,
         Cmd::Info { project } => info(&project)?,
         Cmd::Check { project } => {
             let p = Project::open(&project)?;
@@ -182,9 +189,15 @@ fn serve(project: Option<PathBuf>, port: u16, ui: Option<PathBuf>, dev: bool) ->
     Ok(())
 }
 
-fn import_pubcoder(file: &Path, dest: &Path) -> Result<()> {
-    println!("Importing {} ...", file.display());
-    let r = colophon_import::import_pubcoder(file, dest).with_context(|| format!("could not import {}", file.display()))?;
+/// Runs an importer, prints its report, then validates the new project the way `check` does.
+fn import_with<E: std::error::Error + Send + Sync + 'static>(
+    what: &str,
+    file: &Path,
+    dest: &Path,
+    run: impl FnOnce(&Path, &Path) -> std::result::Result<colophon_import::ImportReport, E>,
+) -> Result<()> {
+    println!("Importing {what} book {} ...", file.display());
+    let r = run(file, dest).with_context(|| format!("could not import {}", file.display()))?;
     println!("\"{}\"", r.title);
     println!("  page size : {} x {}", r.page_size.0, r.page_size.1);
     println!("  pages     : {}", r.pages);
