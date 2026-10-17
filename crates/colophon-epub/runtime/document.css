@@ -1,0 +1,3 @@
+/* Rules for a page document (not applied inside the editor). */
+html, body { margin: 0; padding: 0; background: #fff; }
+body { overflow: hidden; -webkit-text-size-adjust: none; text-size-adjust: none; }

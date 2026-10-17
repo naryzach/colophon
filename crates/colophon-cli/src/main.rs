@@ -1,0 +1,207 @@
+use anyhow::{Context, Result, bail};
+use clap::{Parser, Subcommand};
+use colophon_core::{Project, Severity, validate};
+use colophon_epub::{ExportOptions, export_dir, export_epub};
+use std::path::{Path, PathBuf};
+
+#[derive(Parser)]
+#[command(name = "colophon", version, about = "Colophon: author interactive fixed-layout books and export them as EPUB 3")]
+struct Cli {
+    #[command(subcommand)]
+    command: Cmd,
+}
+
+#[derive(Subcommand)]
+enum Cmd {
+    /// Create an empty project
+    New {
+        /// Project folder to create (e.g. my-book.colophon)
+        dir: PathBuf,
+        #[arg(long, default_value = "Untitled Book")]
+        title: String,
+    },
+    /// Create the showcase project (every object type and action)
+    Demo { dir: PathBuf },
+    /// Bring a book in from another tool
+    Import {
+        #[command(subcommand)]
+        from: ImportFrom,
+    },
+    /// Print a summary of a project
+    Info { project: PathBuf },
+    /// Validate a project: broken links, missing assets, quiz mistakes, accessibility
+    Check { project: PathBuf },
+    /// Run the browser editor (a local web server; the desktop app embeds the same editor)
+    Serve {
+        /// Project to open on start
+        project: Option<PathBuf>,
+        #[arg(long, default_value_t = 8792)]
+        port: u16,
+        /// Folder containing the built editor UI (ui/dist)
+        #[arg(long)]
+        ui: Option<PathBuf>,
+        /// Allow the Vite dev server (localhost:5173) to call the API
+        #[arg(long)]
+        dev: bool,
+    },
+    /// Export a project as EPUB 3
+    Build {
+        project: PathBuf,
+        /// Output .epub file (default: <project name>.epub)
+        #[arg(short, long)]
+        out: Option<PathBuf>,
+        /// Write an unpacked package to this folder instead of an .epub
+        #[arg(long)]
+        unpacked: Option<PathBuf>,
+        /// Export even if validation reports errors
+        #[arg(long)]
+        force: bool,
+    },
+}
+
+#[derive(Subcommand)]
+enum ImportFrom {
+    /// A PubCoder project (.pubcoder)
+    Pubcoder {
+        file: PathBuf,
+        /// Project folder to create (e.g. my-book.colophon)
+        dest: PathBuf,
+    },
+}
+
+fn main() -> Result<()> {
+    match Cli::parse().command {
+        Cmd::New { dir, title } => {
+            let p = Project::create(&dir, &title)?;
+            println!("Created {} ({} page)", p.root.display(), p.book.pages.len());
+        }
+        Cmd::Demo { dir } => {
+            let p = colophon_core::demo::create(&dir)?;
+            println!("Created showcase project {} ({} pages)", p.root.display(), p.book.pages.len());
+        }
+        Cmd::Import { from: ImportFrom::Pubcoder { file, dest } } => import_pubcoder(&file, &dest)?,
+        Cmd::Info { project } => info(&project)?,
+        Cmd::Check { project } => {
+            let p = Project::open(&project)?;
+            let errors = report_issues(&p);
+            if errors > 0 {
+                std::process::exit(1);
+            }
+        }
+        Cmd::Build { project, out, unpacked, force } => build(&project, out, unpacked, force)?,
+        Cmd::Serve { project, port, ui, dev } => serve(project, port, ui, dev)?,
+    }
+    Ok(())
+}
+
+fn info(project: &Path) -> Result<()> {
+    let p = Project::open(project)?;
+    let b = &p.book;
+    let mut objects = 0usize;
+    for pg in &b.pages {
+        colophon_core::walk_all(&pg.objects, &mut |_| objects += 1);
+    }
+    println!("{}", b.meta.title);
+    println!("  authors   : {}", b.meta.authors.join(", "));
+    println!("  page size : {} x {}", b.page_size.w, b.page_size.h);
+    println!("  pages     : {}", b.pages.len());
+    println!("  objects   : {objects}");
+    println!("  masters   : {}", b.masters.len());
+    Ok(())
+}
+
+/// Prints validation results and returns the number of errors.
+fn report_issues(p: &Project) -> usize {
+    let issues = validate(&p.book, Some(&p.assets_dir()));
+    let mut errors = 0;
+    for i in &issues {
+        let tag = match i.severity {
+            Severity::Error => {
+                errors += 1;
+                "error  "
+            }
+            Severity::Warning => "warning",
+            Severity::Info => "info   ",
+        };
+        let place = match (&i.page, &i.object) {
+            (Some(pg), Some(o)) => format!("{pg}/{o}"),
+            (Some(pg), None) => pg.clone(),
+            (None, Some(o)) => format!("master/{o}"),
+            (None, None) => "book".into(),
+        };
+        println!("{tag} [{}] {place}: {}", i.code, i.message);
+    }
+    let warnings = issues.iter().filter(|i| i.severity == Severity::Warning).count();
+    println!("{errors} error(s), {warnings} warning(s), {} note(s)", issues.len() - errors - warnings);
+    errors
+}
+
+fn build(project: &Path, out: Option<PathBuf>, unpacked: Option<PathBuf>, force: bool) -> Result<()> {
+    let p = Project::open(project)?;
+    let errors = report_issues(&p);
+    if errors > 0 && !force {
+        bail!("{errors} validation error(s); fix them or pass --force");
+    }
+    let opts = ExportOptions::default();
+    let report = if let Some(dir) = unpacked {
+        let r = export_dir(&p.book, &p.assets_dir(), &dir, &opts).context("export failed")?;
+        println!("Wrote unpacked package to {}", dir.display());
+        r
+    } else {
+        let out = out.unwrap_or_else(|| {
+            let stem = project.file_stem().map(|s| s.to_string_lossy().to_string()).unwrap_or_else(|| "book".into());
+            PathBuf::from(format!("{stem}.epub"))
+        });
+        let r = export_epub(&p.book, &p.assets_dir(), &out, &opts).context("export failed")?;
+        let size = std::fs::metadata(&out).map(|m| m.len()).unwrap_or(0);
+        println!("Wrote {} ({:.1} MB)", out.display(), size as f64 / 1_048_576.0);
+        r
+    };
+    println!("{} pages, {} assets ({:.1} MB of media)", report.pages, report.assets, report.asset_bytes as f64 / 1_048_576.0);
+    for w in &report.warnings {
+        println!("warning: {w}");
+    }
+    Ok(())
+}
+
+fn serve(project: Option<PathBuf>, port: u16, ui: Option<PathBuf>, dev: bool) -> Result<()> {
+    use colophon_editor::{Editor, server};
+    let editor = std::sync::Arc::new(Editor::with_dialogs(std::sync::Arc::new(colophon_editor::NativeDialogs)));
+    if let Some(p) = project {
+        editor.call("open_project", serde_json::json!({ "path": p })).map_err(|e| anyhow::anyhow!(e))?;
+        println!("Opened {}", p.display());
+    }
+    let srv = server::bind(port).with_context(|| format!("could not listen on 127.0.0.1:{port}"))?;
+    let port = server::port_of(&srv);
+    let mut cfg = server::ServerConfig { ui_dir: ui, ..Default::default() };
+    if dev {
+        cfg.allow_origins = vec!["http://localhost:5173".into(), "http://127.0.0.1:5173".into()];
+    }
+    println!("Colophon editor API on http://127.0.0.1:{port}  (Ctrl+C to stop)");
+    server::serve(srv, editor, cfg, 8);
+    Ok(())
+}
+
+fn import_pubcoder(file: &Path, dest: &Path) -> Result<()> {
+    println!("Importing {} ...", file.display());
+    let r = colophon_import::import_pubcoder(file, dest).with_context(|| format!("could not import {}", file.display()))?;
+    println!("\"{}\"", r.title);
+    println!("  page size : {} x {}", r.page_size.0, r.page_size.1);
+    println!("  pages     : {}", r.pages);
+    println!("  objects   : {}", r.objects);
+    println!("  assets    : {} ({:.1} MB copied)", r.assets, r.asset_bytes as f64 / 1_048_576.0);
+    if !r.unsupported.is_empty() {
+        println!("  not converted:");
+        for (k, n) in &r.unsupported {
+            println!("    {k} x{n}");
+        }
+    }
+    for w in &r.warnings {
+        println!("warning: {w}");
+    }
+    println!();
+    let p = Project::open(dest)?;
+    report_issues(&p);
+    println!("Created {}", dest.display());
+    Ok(())
+}

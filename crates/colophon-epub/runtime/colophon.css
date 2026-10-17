@@ -1,0 +1,121 @@
+/* Colophon runtime stylesheet. Book-specific rules live in book.css, which loads after this file. */
+
+.cl-page {
+  position: relative; overflow: hidden; box-sizing: border-box;
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; font-size: 20px; line-height: 1.3;
+  color: #1a1a1a; background: #fff; -webkit-tap-highlight-color: transparent;
+}
+/* `clip` (unlike `hidden`) can never be scrolled, even by focus or script; `hidden` is the fallback. */
+.cl-obj { position: absolute; box-sizing: border-box; overflow: hidden; overflow: clip; margin: 0; }
+.cl-obj:focus-visible { outline: 2px solid #1a73e8; outline-offset: 2px; }
+.cl-link { color: inherit; text-decoration: none; }
+.cl-hide { display: none !important; }
+.cl-ghost { opacity: .35 !important; }
+[role="button"], .cl-button { cursor: pointer; }
+.cl-group { overflow: visible; }
+
+/* ---- text ---- */
+.cl-text { display: flex; flex-direction: column; }
+.cl-va-middle { justify-content: center; }
+.cl-va-bottom { justify-content: flex-end; }
+.cl-text-in { box-sizing: border-box; width: 100%; }
+.cl-text-in > :first-child { margin-top: 0; }
+.cl-text-in p { margin: 0 0 .6em; }
+.cl-text-in h1, .cl-text-in h2, .cl-text-in h3, .cl-text-in h4 { margin: 0 0 .4em; line-height: 1.15; }
+.cl-text-in ul, .cl-text-in ol { margin: 0 0 .6em; padding-left: 1.4em; }
+.cl-scroll { overflow: auto; -webkit-overflow-scrolling: touch; }
+.cl-nosel { -webkit-user-select: none; user-select: none; }
+
+/* ---- image / shape / media ---- */
+.cl-image img { display: block; width: 100%; height: 100%; transform-origin: 50% 50%; }
+.cl-magnify { cursor: zoom-in; }
+.cl-media video, .cl-media audio { display: block; width: 100%; height: 100%; }
+.cl-media video { background: #000; }
+
+/* ---- button ---- */
+.cl-button {
+  display: flex; align-items: center; justify-content: center; text-align: center;
+  background: #fff; border: 1px solid #bfbfbf; border-radius: 8px; font-size: 17px;
+  -webkit-user-select: none; user-select: none;
+}
+.cl-button:active { filter: brightness(.93); }
+
+/* ---- gallery ---- */
+.cl-gallery {
+  display: flex; flex-direction: column; background: #fcfcfc; border: 1px solid #bfbfbf; border-radius: 8px;
+  color: var(--cl-text, #444);
+}
+.cl-g-title { flex: 0 0 auto; padding: 8px 12px; font-size: 1.3em; font-weight: 600; text-align: center; }
+.cl-g-stage { position: relative; flex: 1 1 auto; min-height: 0; touch-action: pan-y; }
+.cl-g-slide { display: none; position: absolute; top: 0; right: 0; bottom: 0; left: 0; margin: 0; flex-direction: column; }
+.cl-g-slide.cl-on { display: flex; }
+.cl-g-slide img { flex: 1 1 auto; min-height: 0; width: 100%; object-fit: contain; cursor: zoom-in; }
+.cl-g-slide figcaption { flex: 0 0 auto; padding: 6px 12px 8px; font-size: .7em; line-height: 1.3; max-height: 32%; overflow: auto; }
+.cl-g-slide figcaption p { margin: 0; }
+.cl-g-prev, .cl-g-next {
+  position: absolute; top: 50%; transform: translateY(-50%); z-index: 2; width: 36px; height: 56px; padding: 0;
+  border: 0; border-radius: 6px; background: rgba(0, 0, 0, .38); color: #fff; font-size: 30px; line-height: 1; cursor: pointer;
+}
+.cl-g-prev { left: 6px; }
+.cl-g-next { right: 6px; }
+.cl-g-thumbs { flex: 0 0 auto; display: flex; gap: 6px; padding: 6px; overflow-x: auto; background: rgba(0, 0, 0, .04); }
+.cl-g-thumb {
+  flex: 0 0 auto; width: 56px; height: 42px; padding: 0; border: 2px solid transparent; border-radius: 4px;
+  background: none; opacity: .6; cursor: pointer;
+}
+.cl-g-thumb.cl-on { border-color: var(--cl-accent, #01a4bd); opacity: 1; }
+.cl-g-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+/* ---- quiz ---- */
+.cl-quiz {
+  display: flex; flex-direction: column; padding: 16px; background: #fcfcfc; border: 1px solid #bfbfbf;
+  border-radius: 10px; color: var(--cl-text, #222); overflow: auto;
+}
+.cl-q-title { flex: 0 0 auto; margin-bottom: 10px; font-size: 1.2em; font-weight: 600; }
+.cl-q { flex: 1 1 auto; min-height: 0; margin-bottom: 14px; }
+.cl-q-paged .cl-q { display: none; margin-bottom: 0; }
+.cl-q-paged .cl-q.cl-on { display: block; }
+.cl-q-text p { margin: 0 0 .5em; font-weight: 600; }
+.cl-q-answers { list-style: none; margin: 8px 0; padding: 0; }
+.cl-a { margin: 6px 0; border: 1px solid #d0d0d0; border-radius: 8px; background: #fff; }
+.cl-a label { display: flex; align-items: flex-start; gap: 10px; padding: 8px 10px; cursor: pointer; }
+.cl-a input { flex: 0 0 auto; margin: .3em 0 0; accent-color: var(--cl-accent, #01a4bd); }
+.cl-a-text p { margin: 0; }
+.cl-a.cl-right { background: #e6f4ea; border-color: #1e8e3e; }
+.cl-a.cl-wrong { background: #fce8e6; border-color: #d93025; }
+.cl-a.cl-missed { border: 2px dashed #1e8e3e; }
+.cl-a-fb, .cl-q-expl { display: none; font-size: .85em; }
+.cl-a-fb { padding: 0 12px 8px 36px; }
+.cl-a-fb p, .cl-q-expl p { margin: 0 0 .4em; }
+.cl-q-expl { margin-top: 8px; padding: 8px 12px; border-left: 4px solid var(--cl-accent, #01a4bd); background: rgba(1, 164, 189, .08); border-radius: 4px; }
+.cl-checked .cl-a.cl-show .cl-a-fb, .cl-checked .cl-q-expl { display: block; }
+.cl-q-bar { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.cl-q-bar button {
+  padding: 6px 14px; border: 1px solid #bfbfbf; border-radius: 6px; background: #fff; color: inherit;
+  font: inherit; font-size: .85em; cursor: pointer;
+}
+.cl-q-bar button:disabled { opacity: .45; cursor: default; }
+.cl-q-check { margin-left: auto; background: var(--cl-accent, #01a4bd) !important; border-color: var(--cl-accent, #01a4bd) !important; color: #fff !important; }
+.cl-q-pos { font-size: .85em; }
+.cl-q-result { flex: 0 0 auto; min-height: 1.3em; margin-top: 6px; font-weight: 600; }
+
+/* ---- pan & zoom ---- */
+.cl-panzoom { background: #f4f4f4; touch-action: none; cursor: grab; }
+.cl-panzoom.cl-dragging { cursor: grabbing; }
+.cl-panzoom img { position: absolute; left: 0; top: 0; max-width: none; transform-origin: 0 0; -webkit-user-select: none; user-select: none; -webkit-user-drag: none; }
+.cl-pz-ctl { position: absolute; right: 8px; bottom: 8px; display: flex; gap: 6px; }
+.cl-pz-ctl button {
+  width: 34px; height: 34px; padding: 0; border: 1px solid #bfbfbf; border-radius: 6px; background: rgba(255, 255, 255, .92);
+  font-size: 20px; line-height: 1; cursor: pointer;
+}
+
+/* ---- lightbox ---- */
+.cl-lightbox {
+  position: absolute; top: 0; right: 0; bottom: 0; left: 0; z-index: 9999; display: flex; align-items: center; justify-content: center;
+  background: rgba(0, 0, 0, .9);
+}
+.cl-lightbox img { max-width: 96%; max-height: 96%; object-fit: contain; }
+.cl-lb-close {
+  position: absolute; top: 12px; right: 16px; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 20px;
+  background: rgba(255, 255, 255, .2); color: #fff; font-size: 26px; line-height: 1; cursor: pointer;
+}

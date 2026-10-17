@@ -1,0 +1,16 @@
+[package]
+name = "colophon-epub"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+colophon-core = { version = "0.1.0", path = "../colophon-core" }
+serde_json.workspace = true
+thiserror.workspace = true
+zip.workspace = true
+
+[dev-dependencies]
+roxmltree = "0.21.1"
+tempfile = "3.27.0"

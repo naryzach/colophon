@@ -1,0 +1,11 @@
+/target
+/out
+node_modules
+dist
+*.epub
+.DS_Store
+Thumbs.db
+
+# Tauri-generated schemas (rebuilt on every build)
+app/src-tauri/gen/
+app/src-tauri/target/
