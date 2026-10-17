@@ -17,6 +17,13 @@ type ImportFn = fn(&Path, &Path) -> Result<ImportReport, String>;
 fn importer_for(ext: &str) -> Option<ImportFn> {
     match ext {
         "pubcoder" => Some(|src, dest| colophon_import::import_pubcoder(src, dest).map_err(|e| e.to_string())),
+        "ibooks" | "iba" => Some(|src, dest| colophon_import::import_ibooks(src, dest).map_err(|e| e.to_string())),
+        "idml" => Some(|src, dest| colophon_import::import_idml(src, dest).map_err(|e| e.to_string())),
+        "designcraft" => Some(|src, dest| colophon_import::import_designcraft(src, dest).map_err(|e| e.to_string())),
+        "key" => Some(|src, dest| colophon_import::import_keynote(src, dest).map_err(|e| e.to_string())),
+        "pages" => Some(|src, dest| colophon_import::import_pages(src, dest).map_err(|e| e.to_string())),
+        "pptx" => Some(|src, dest| colophon_import::import_pptx(src, dest).map_err(|e| e.to_string())),
+        "pdf" => Some(|src, dest| colophon_import::import_pdf(src, dest).map_err(|e| e.to_string())),
         _ => None,
     }
 }
@@ -209,7 +216,7 @@ mod tests {
     #[test]
     fn defaults_list_only_formats_with_an_importer() {
         let d = defaults();
-        assert_eq!(d["extensions"], json!(["pubcoder"]));
+        assert_eq!(d["extensions"], json!(["pubcoder", "ibooks", "iba", "idml", "designcraft", "key", "pages", "pptx", "pdf"]));
         let e = Editor::new();
         assert_eq!(e.call("import_defaults", Value::Null).unwrap()["extensions"], d["extensions"]);
     }
@@ -239,7 +246,7 @@ mod tests {
         let picked = e.call("pick_files", json!({"filter": "books", "multiple": false, "title": "Choose a book"})).unwrap();
         assert_eq!(picked, json!(["a.pubcoder"]));
         assert_eq!(*stub.0.lock().unwrap(), vec![(Filter::Books, false)]);
-        for ext in ["pubcoder", "ibooks", "iba"] {
+        for ext in ["pubcoder", "ibooks", "iba", "idml", "designcraft", "key", "pages", "pptx", "pdf"] {
             assert!(Filter::Books.extensions().contains(&ext));
         }
         // Without native dialogs the UI falls back to a typed path and recognises this message.
