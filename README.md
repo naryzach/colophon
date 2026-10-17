@@ -4,8 +4,8 @@ An open-source, cross-platform authoring suite for interactive fixed-layout book
 cleaner, friendlier successor to iBooks Author and PubCoder, written in Rust with a web-tech editor UI.
 
 **Status: early but working.** You can open a book, edit it visually, preview it, and export a valid
-EPUB 3. You can import an existing PubCoder project. See [docs/DESIGN.md](docs/DESIGN.md) for the
-architecture, what is verified and what is not.
+EPUB 3. You can import an existing PubCoder project or an iBooks Author book. See
+[docs/DESIGN.md](docs/DESIGN.md) for the architecture, what is verified and what is not.
 
 ## What you can do today
 
@@ -18,12 +18,11 @@ architecture, what is verified and what is not.
 * **Preview** the real exported pages with the real runtime, inside the editor.
 * **Check** the book (broken action targets, missing files, quiz mistakes, missing alt text) and
   **export** EPUB 3 fixed-layout (Apple Books, Thorium and other readers).
-* **Import** a PubCoder project, from the editor (**Import a book** on the start screen, or **Import…** in
-  the toolbar of an open book) or from the command line:
-  `colophon import pubcoder book.pubcoder my-book.colophon`. The editor saves the new book under
-  `Documents/Colophon` (or a folder you choose; never next to the original, which may live in a synced
-  folder), opens it, runs the book check and shows an import report: counts, what could not be
-  converted, and warnings. Your original file is never changed.
+* **Import** books into Colophon, from the editor (**Import a book** on the start screen, or **Import…** in
+  the toolbar of an open book) or from the command line: PubCoder (`.pubcoder`), iBooks Author (`.ibooks`),
+  InDesign (`.idml`), DesignCraft (`.designcraft`), Keynote/Pages (`.key`, `.pages`), PowerPoint (`.pptx`),
+  and PDF (`.pdf`). The editor imports the book into `Documents/Colophon` (or a chosen folder), opens it,
+  runs validation, and presents a detailed report of converted elements, warnings, and unsupported features.
 
 ## Run it
 
@@ -31,7 +30,11 @@ Prerequisites: Rust (stable), Node 20+.
 
 ```bash
 # the engine and tests
+<<<<<<< HEAD
 cargo test                                   # 79 tests
+=======
+cargo test                                   # 85 tests
+>>>>>>> import-ibooks
 cargo build -p colophon-cli
 
 # the editor UI (needs the backend running)
@@ -57,6 +60,7 @@ colophon check my-book.colophon              # validation report
 colophon build my-book.colophon -o my-book.epub
 colophon build my-book.colophon --unpacked out/unpacked   # browse the pages directly
 colophon import pubcoder book.pubcoder my-book.colophon
+colophon import ibooks book.ibooks my-book.colophon      # the exported .ibooks, not the .iba bundle
 ```
 
 A project is a folder: `book.json`, `pages/<id>.json`, `masters/<id>.json`, `assets/`.

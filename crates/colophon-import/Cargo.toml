@@ -7,8 +7,13 @@ authors.workspace = true
 
 [dependencies]
 colophon-core = { version = "0.1.0", path = "../colophon-core" }
+# Pure-Rust PDF rasteriser (no system library): draws the slide textures of Keynote (.kpf) widgets.
+hayro = "0.8.0"
+# Pure-Rust JPEG encoder for the rendered slides.
+jpeg-encoder = "0.7.1"
 roxmltree = "0.21.1"
 rusqlite = { version = "0.40.2", features = ["bundled"] }
+serde_json.workspace = true
 tempfile = "3.27.0"
 thiserror.workspace = true
 zip.workspace = true
