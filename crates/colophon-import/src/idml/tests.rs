@@ -7,8 +7,8 @@ use colophon_core::{Kind, Project};
 use std::io::Write;
 use tempfile::TempDir;
 
-const NS: &str = "http://ns.adobe.com/AdobeInDesign/idml/1.0/packaging";
-const XML: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>";
+pub(crate) const NS: &str = "http://ns.adobe.com/AdobeInDesign/idml/1.0/packaging";
+pub(crate) const XML: &str = "<?xml version=\"1.0\" encoding=\"UTF-8\" standalone=\"yes\"?>";
 
 // ---------------------------------------------------------------------------------------
 // Builders
@@ -91,16 +91,16 @@ pub(crate) fn zip_of(files: &[(&str, String)]) -> Vec<u8> {
 }
 
 /// Four-anchor rectangle path (top-left, bottom-left, bottom-right, top-right).
-fn path(l: f64, t: f64, r: f64, b: f64) -> String {
+pub(crate) fn path(l: f64, t: f64, r: f64, b: f64) -> String {
     let pt = |x: f64, y: f64| format!("<PathPointType Anchor=\"{x} {y}\" LeftDirection=\"{x} {y}\" RightDirection=\"{x} {y}\"/>");
     format!("<Properties><PathGeometry><GeometryPathType PathOpen=\"false\"><PathPointArray>{}{}{}{}</PathPointArray></GeometryPathType></PathGeometry></Properties>", pt(l, t), pt(l, b), pt(r, b), pt(r, t))
 }
 
-fn item(tag: &str, id: &str, attrs: &str, geometry: &str, children: &str) -> String {
+pub(crate) fn item(tag: &str, id: &str, attrs: &str, geometry: &str, children: &str) -> String {
     format!("<{tag} Self=\"{id}\" ItemLayer=\"uL1\" Visible=\"true\" Locked=\"false\" {attrs}>{geometry}{children}</{tag}>")
 }
 
-fn spread_xml(root: &str, id: &str, attrs: &str, pages: &[(&str, &str, &str, &str)], items: &str) -> String {
+pub(crate) fn spread_xml(root: &str, id: &str, attrs: &str, pages: &[(&str, &str, &str, &str)], items: &str) -> String {
     let pages: String = pages
         .iter()
         .map(|(self_id, name, transform, master)| format!("<Page Self=\"{self_id}\" GeometricBounds=\"0 0 400 300\" ItemTransform=\"{transform}\" Name=\"{name}\" AppliedMaster=\"{master}\" OverrideList=\"\"/>"))
@@ -108,15 +108,15 @@ fn spread_xml(root: &str, id: &str, attrs: &str, pages: &[(&str, &str, &str, &st
     format!("{XML}<idPkg:{root} xmlns:idPkg=\"{NS}\" DOMVersion=\"10.0\"><{root} Self=\"{id}\" {attrs}>{pages}{items}</{root}></idPkg:{root}>")
 }
 
-fn story_xml(id: &str, body: &str) -> String {
+pub(crate) fn story_xml(id: &str, body: &str) -> String {
     format!("{XML}<idPkg:Story xmlns:idPkg=\"{NS}\" DOMVersion=\"10.0\"><Story Self=\"{id}\" AppliedTOCStyle=\"n\" TrackChanges=\"false\" StoryTitle=\"$ID/\"><StoryPreference OpticalMarginAlignment=\"false\"/>{body}</Story></idPkg:Story>")
 }
 
-fn psr(style: &str, content: &str) -> String {
+pub(crate) fn psr(style: &str, content: &str) -> String {
     format!("<ParagraphStyleRange AppliedParagraphStyle=\"ParagraphStyle/{style}\"><CharacterStyleRange AppliedCharacterStyle=\"CharacterStyle/$ID/[No character style]\">{content}</CharacterStyleRange></ParagraphStyleRange>")
 }
 
-const GRAPHIC: &str = r##"<idPkg:Graphic xmlns:idPkg="http://ns.adobe.com/AdobeInDesign/idml/1.0/packaging" DOMVersion="10.0">
+const GRAPHIC_XML: &str = r##"<idPkg:Graphic xmlns:idPkg="http://ns.adobe.com/AdobeInDesign/idml/1.0/packaging" DOMVersion="10.0">
 <Color Self="Color/Black" Name="Black" Model="Process" Space="CMYK" ColorValue="0 0 0 100"/>
 <Color Self="Color/Paper" Name="Paper" Model="Process" Space="CMYK" ColorValue="0 0 0 0"/>
 <Color Self="Color/u1" Name="Red" Model="Process" Space="CMYK" ColorValue="0 100 100 0"/>
@@ -127,7 +127,7 @@ const GRAPHIC: &str = r##"<idPkg:Graphic xmlns:idPkg="http://ns.adobe.com/AdobeI
 <Swatch Self="Swatch/None" Name="None"/>
 </idPkg:Graphic>"##;
 
-const STYLES: &str = r##"<idPkg:Styles xmlns:idPkg="http://ns.adobe.com/AdobeInDesign/idml/1.0/packaging" DOMVersion="10.0">
+const STYLES_XML: &str = r##"<idPkg:Styles xmlns:idPkg="http://ns.adobe.com/AdobeInDesign/idml/1.0/packaging" DOMVersion="10.0">
 <RootCharacterStyleGroup Self="u65">
  <CharacterStyle Self="CharacterStyle/$ID/[No character style]" Name="$ID/[No character style]"/>
  <CharacterStyle Self="CharacterStyle/Emphasis" Name="Emphasis" FontStyle="Italic"/>
@@ -148,6 +148,14 @@ const STYLES: &str = r##"<idPkg:Styles xmlns:idPkg="http://ns.adobe.com/AdobeInD
 <ObjectStyle Self="ObjectStyle/$ID/[Normal Text Frame]" Name="[Normal Text Frame]" FillColor="Swatch/None" StrokeColor="Swatch/None" StrokeWeight="0"><Properties><BasedOn type="object">ObjectStyle/$ID/[None]</BasedOn></Properties></ObjectStyle>
 </RootObjectStyleGroup>
 </idPkg:Styles>"##;
+
+pub(crate) fn graphic() -> &'static str {
+    GRAPHIC_XML
+}
+
+pub(crate) fn styles() -> &'static str {
+    STYLES_XML
+}
 
 pub(crate) fn designmap(extra: &str, spreads: &[&str], masters: &[&str], stories: &[&str]) -> String {
     let spreads: String = spreads.iter().map(|s| format!("<idPkg:Spread src=\"Spreads/Spread_{s}.xml\"/>")).collect();
@@ -260,8 +268,8 @@ pub(crate) fn sample_files() -> Vec<(&'static str, String)> {
     .concat();
     vec![
         ("designmap.xml", designmap(&extra, &["uSp1", "uSp2"], &["uM1"], &["uS1", "uS2", "uS3", "uSL", "uSR"])),
-        ("Resources/Graphic.xml", format!("{XML}{GRAPHIC}")),
-        ("Resources/Styles.xml", format!("{XML}{STYLES}")),
+        ("Resources/Graphic.xml", format!("{XML}{GRAPHIC_XML}")),
+        ("Resources/Styles.xml", format!("{XML}{STYLES_XML}")),
         ("Spreads/Spread_uSp1.xml", spread1),
         ("Spreads/Spread_uSp2.xml", spread2),
         ("MasterSpreads/MasterSpread_uM1.xml", master),
@@ -289,18 +297,18 @@ pub(crate) fn import_files(files: &[(&str, String)]) -> Imported {
     Imported { _dir: dir, project, report }
 }
 
-fn text_of(o: &Object) -> &str {
+pub(crate) fn text_of(o: &Object) -> &str {
     match &o.kind {
         Kind::Text(t) => &t.html,
         _ => panic!("{} is not text", o.id),
     }
 }
 
-fn near(a: f32, b: f32) -> bool {
+pub(crate) fn near(a: f32, b: f32) -> bool {
     (a - b).abs() < 0.6
 }
 
-fn find(objs: &[Object], pred: impl Fn(&Object) -> bool) -> &Object {
+pub(crate) fn find(objs: &[Object], pred: impl Fn(&Object) -> bool) -> &Object {
     objs.iter().find(|o| pred(o)).unwrap_or_else(|| panic!("no matching object in {:?}", objs.iter().map(|o| (&o.id, o.kind.label())).collect::<Vec<_>>()))
 }
 

@@ -21,6 +21,8 @@ mod text;
 
 #[cfg(test)]
 mod tests;
+#[cfg(test)]
+mod tests_more;
 
 use crate::ImportReport;
 use color::Swatches;

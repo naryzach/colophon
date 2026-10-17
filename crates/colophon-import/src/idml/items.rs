@@ -86,7 +86,13 @@ pub(crate) fn walk_items(sh: &Shared, st: &mut State, parent: Node, ctx: &Ctx, v
         }
         let c = ctx.enter(sh, n);
         match name {
-            "Group" => walk_items(sh, st, n, &c, visit),
+            "Group" => {
+                if let (Some(id), Some(tag)) = (n.attribute("Self"), c.tags.last()) {
+                    // Buttons that show or hide a group address it through its tag.
+                    st.targets.entry(id.to_string()).or_insert_with(|| Target::Tag(tag.clone()));
+                }
+                walk_items(sh, st, n, &c, visit)
+            }
             "MultiStateObject" => {
                 // Only the first state is kept.
                 st.report.unsupported.entry("multi-state object (kept first state)".into()).and_modify(|n| *n += 1).or_insert(1);
@@ -620,6 +626,9 @@ fn text_frame(sh: &Shared, st: &mut State, n: Node, ctx: &Ctx, p: &Props, kids: 
     o.appearance.radius = corner_radius(sh, st, p) as f32;
     if let Some(s) = &stroke {
         o.appearance.border = Some(Border { color: s.color, width: s.width as f32, style: s.style });
+        if o.appearance.radius > 0.0 {
+            o.appearance.radius += grow as f32;
+        }
         o.frame = Rect::new(o.frame.x - grow as f32, o.frame.y - grow as f32, o.frame.w + 2.0 * grow as f32, o.frame.h + 2.0 * grow as f32);
     }
     effects(sh, st, kids, ctx, &mut o, false);
