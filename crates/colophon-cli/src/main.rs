@@ -67,6 +67,21 @@ enum ImportFrom {
         /// Project folder to create (e.g. my-book.colophon)
         dest: PathBuf,
     },
+    /// A PowerPoint deck (.pptx): one page per slide, or the whole interactive deck on one page
+    Pptx {
+        file: PathBuf,
+        /// Project folder to create (e.g. my-book.colophon)
+        dest: PathBuf,
+        /// Put the whole deck on one page: slide-jump links show and hide tagged objects
+        #[arg(long)]
+        deck: bool,
+        /// Tag name for the deck (tags are dk-<key> and dk-<key>-sN); default: the file name
+        #[arg(long)]
+        key: Option<String>,
+        /// Scale the page to this width in pixels (slides are 96 px per inch)
+        #[arg(long)]
+        width: Option<f32>,
+    },
 }
 
 fn main() -> Result<()> {
@@ -80,6 +95,7 @@ fn main() -> Result<()> {
             println!("Created showcase project {} ({} pages)", p.root.display(), p.book.pages.len());
         }
         Cmd::Import { from: ImportFrom::Pubcoder { file, dest } } => import_pubcoder(&file, &dest)?,
+        Cmd::Import { from: ImportFrom::Pptx { file, dest, deck, key, width } } => import_pptx(&file, &dest, colophon_import::PptxOptions { deck, key, width })?,
         Cmd::Info { project } => info(&project)?,
         Cmd::Check { project } => {
             let p = Project::open(&project)?;
@@ -185,6 +201,30 @@ fn serve(project: Option<PathBuf>, port: u16, ui: Option<PathBuf>, dev: bool) ->
 fn import_pubcoder(file: &Path, dest: &Path) -> Result<()> {
     println!("Importing {} ...", file.display());
     let r = colophon_import::import_pubcoder(file, dest).with_context(|| format!("could not import {}", file.display()))?;
+    println!("\"{}\"", r.title);
+    println!("  page size : {} x {}", r.page_size.0, r.page_size.1);
+    println!("  pages     : {}", r.pages);
+    println!("  objects   : {}", r.objects);
+    println!("  assets    : {} ({:.1} MB copied)", r.assets, r.asset_bytes as f64 / 1_048_576.0);
+    if !r.unsupported.is_empty() {
+        println!("  not converted:");
+        for (k, n) in &r.unsupported {
+            println!("    {k} x{n}");
+        }
+    }
+    for w in &r.warnings {
+        println!("warning: {w}");
+    }
+    println!();
+    let p = Project::open(dest)?;
+    report_issues(&p);
+    println!("Created {}", dest.display());
+    Ok(())
+}
+
+fn import_pptx(file: &Path, dest: &Path, opts: colophon_import::PptxOptions) -> Result<()> {
+    println!("Importing {} ...", file.display());
+    let r = colophon_import::import_pptx_with(file, dest, &opts).with_context(|| format!("could not import {}", file.display()))?;
     println!("\"{}\"", r.title);
     println!("  page size : {} x {}", r.page_size.0, r.page_size.1);
     println!("  pages     : {}", r.pages);
