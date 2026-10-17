@@ -85,6 +85,25 @@ enum ImportFrom {
         /// Project folder to create (e.g. my-book.colophon)
         dest: PathBuf,
     },
+    /// A Keynote presentation (.key)
+    Keynote {
+        file: PathBuf,
+        /// Project folder to create (e.g. my-deck.colophon)
+        dest: PathBuf,
+        /// Put the whole deck on one page: slide objects tagged dk-<key> / dk-<key>-sN, the first slide
+        /// shown and the others hidden, slide links as hide/show actions (instead of one page per slide)
+        #[arg(long)]
+        deck: bool,
+        /// Deck key for the tags (default: the file name)
+        #[arg(long)]
+        key: Option<String>,
+    },
+    /// A Pages document (.pages)
+    Pages {
+        file: PathBuf,
+        /// Project folder to create (e.g. my-doc.colophon)
+        dest: PathBuf,
+    },
 }
 
 fn main() -> Result<()> {
@@ -101,6 +120,8 @@ fn main() -> Result<()> {
         Cmd::Import { from: ImportFrom::Ibooks { file, dest } } => import_with("iBooks Author", &file, &dest, colophon_import::import_ibooks)?,
         Cmd::Import { from: ImportFrom::Idml { file, dest } } => import_with("InDesign IDML", &file, &dest, colophon_import::import_idml)?,
         Cmd::Import { from: ImportFrom::Designcraft { file, dest } } => import_with("DesignCraft", &file, &dest, colophon_import::import_designcraft)?,
+        Cmd::Import { from: ImportFrom::Keynote { file, dest, deck, key } } => import_keynote(&file, &dest, deck, key)?,
+        Cmd::Import { from: ImportFrom::Pages { file, dest } } => import_pages(&file, &dest)?,
         Cmd::Info { project } => info(&project)?,
         Cmd::Check { project } => {
             let p = Project::open(&project)?;
@@ -223,6 +244,41 @@ fn import_with<E: std::error::Error + Send + Sync + 'static>(
             println!("    {k} x{n}");
         }
     }
+    if !r.unsupported.is_empty() {
+        println!("  not converted:");
+        for (k, n) in &r.unsupported {
+            println!("    {k} x{n}");
+        }
+    }
+    for w in &r.warnings {
+        println!("warning: {w}");
+    }
+    println!();
+    let p = Project::open(dest)?;
+    report_issues(&p);
+    println!("Created {}", dest.display());
+    Ok(())
+}
+
+fn import_keynote(file: &Path, dest: &Path, deck: bool, key: Option<String>) -> Result<()> {
+    println!("Importing {} ...", file.display());
+    let opts = colophon_import::KeynoteOptions { deck, key };
+    let r = colophon_import::import_keynote_with(file, dest, &opts).with_context(|| format!("could not import {}", file.display()))?;
+    finish_iwork_import(&r, dest)
+}
+
+fn import_pages(file: &Path, dest: &Path) -> Result<()> {
+    println!("Importing {} ...", file.display());
+    let r = colophon_import::import_pages(file, dest).with_context(|| format!("could not import {}", file.display()))?;
+    finish_iwork_import(&r, dest)
+}
+
+fn finish_iwork_import(r: &colophon_import::ImportReport, dest: &Path) -> Result<()> {
+    println!("\"{}\"", r.title);
+    println!("  page size : {} x {}", r.page_size.0, r.page_size.1);
+    println!("  pages     : {}", r.pages);
+    println!("  objects   : {}", r.objects);
+    println!("  assets    : {} ({:.1} MB written)", r.assets, r.asset_bytes as f64 / 1_048_576.0);
     if !r.unsupported.is_empty() {
         println!("  not converted:");
         for (k, n) in &r.unsupported {

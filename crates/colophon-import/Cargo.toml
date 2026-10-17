@@ -19,3 +19,6 @@ serde_json.workspace = true
 tempfile = "3.27.0"
 thiserror.workspace = true
 zip.workspace = true
+flate2 = "1"
+png = "0.18"
+tiff = "0.11"

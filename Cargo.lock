@@ -572,15 +572,18 @@ name = "colophon-import"
 version = "0.1.0"
 dependencies = [
  "colophon-core",
+ "flate2",
  "hayro",
  "image",
  "jpeg-encoder",
+ "png 0.18.1",
  "roxmltree",
  "rusqlite",
  "serde",
  "serde_json",
  "tempfile",
  "thiserror 2.0.21",
+ "tiff",
  "zip",
 ]
 
