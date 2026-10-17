@@ -63,7 +63,7 @@ fn tables_become_html_tables_with_spans_widths_and_fills() {
     let body = format!("{}{}", psr("Body", &format!("{table}<Br/>")), psr("Body", "<Content>After the table</Content><Br/>"));
     let im = import_owned(&mini(&frame("uS1", ""), &[("uS1", body)], ""));
     let h = first_text(&im);
-    assert!(h.contains("<table") && h.contains("table-layout:fixed;width:200px"), "{h}");
+    assert!(h.contains("<table") && h.contains("table-layout:fixed;width:200px;margin:0;break-inside:avoid"), "{h}");
     // Columns 60 and 90 pt = 80 and 120 px.
     assert!(h.contains("<col style=\"width:80px\"/><col style=\"width:120px\"/>"), "{h}");
     assert!(h.contains("Nucleus") && h.contains("Function") && h.contains("Spans both columns"), "{h}");
@@ -133,6 +133,19 @@ fn page_items_can_be_hyperlink_sources_either_way_designmap_records_them() {
     let acts: Vec<Vec<&Action>> = objs.iter().map(|o| o.bindings.iter().flat_map(|b| &b.actions).collect()).collect();
     assert!(matches!(acts[0].as_slice(), [Action::OpenUrl { url }] if url == "https://example.org/a"), "{acts:?}");
     assert!(matches!(acts[1].as_slice(), [Action::GoToPage { page }] if page == "p1"), "{acts:?}");
+}
+
+#[test]
+fn paragraph_rules_become_borders_that_hug_the_text() {
+    let body = psr("Kicker", "<Content>FEATURE</Content><Br/>");
+    let mut files = mini(&frame("uS1", ""), &[("uS1", body)], "");
+    for (n, b) in &mut files {
+        if n == "Resources/Styles.xml" {
+            *b = b.replace("</RootParagraphStyleGroup>", "<ParagraphStyle Self=\"ParagraphStyle/Kicker\" Name=\"Kicker\" PointSize=\"9\" RuleBelow=\"true\" RuleBelowLineWeight=\"1.5\" RuleBelowWidth=\"TextWidth\" RuleBelowOffset=\"5\"><Properties><BasedOn type=\"object\">ParagraphStyle/$ID/NormalParagraphStyle</BasedOn><RuleBelowColor type=\"string\">Color/u1</RuleBelowColor></Properties></ParagraphStyle></RootParagraphStyleGroup>");
+        }
+    }
+    let h = first_text(&import_owned(&files));
+    assert!(h.contains("border-bottom:2px solid #ed1c24;padding-bottom:3.07px;width:fit-content;"), "{h}");
 }
 
 #[test]
@@ -222,6 +235,44 @@ fn linked_pictures_are_found_in_the_package_next_to_it_or_at_their_original_path
     assert_eq!(report.assets, 2, "{:?}", report.warnings);
     let srcs: Vec<String> = book.pages[0].objects.iter().filter_map(|o| if let Kind::Image(i) = &o.kind { Some(i.src.clone()) } else { None }).collect();
     assert_eq!(srcs, vec!["images/in-package.png".to_string(), "images/beside.png".to_string()]);
+}
+
+#[test]
+fn placed_movies_become_media_objects_and_missing_ones_a_placeholder() {
+    let movie = |id: &str, uri: &str| {
+        item("Rectangle", id, "ContentType=\"Unassigned\" FillColor=\"Swatch/None\" StrokeColor=\"Swatch/None\" ItemTransform=\"1 0 0 1 0 0\"", &path(10.0, -190.0, 110.0, -115.0), &format!("<Movie Self=\"{id}m\"><Link Self=\"{id}k\" LinkResourceURI=\"{uri}\"/></Movie>"))
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let src = dir.path().join("doc.idml");
+    {
+        use zip::write::{SimpleFileOptions, ZipWriter};
+        let mut zw = ZipWriter::new(std::fs::File::create(&src).unwrap());
+        let opt = SimpleFileOptions::default();
+        for (n, b) in mini(&format!("{}{}", movie("uV", "file:/C:/clips/dissection.mp4"), movie("uW", "file:/C:/clips/gone.mp4")), &[], "") {
+            zw.start_file(n, opt).unwrap();
+            zw.write_all(b.as_bytes()).unwrap();
+        }
+        zw.start_file("Links/dissection.mp4", opt).unwrap();
+        zw.write_all(b"not really a video").unwrap();
+        zw.finish().unwrap();
+    }
+    let dest = dir.path().join("out.colophon");
+    let report = import(&src, &dest).unwrap();
+    let objs = Project::open(&dest).unwrap().book.pages[0].objects.clone();
+    assert!(matches!(&objs[0].kind, Kind::Media(m) if m.src == "media/dissection.mp4" && m.controls));
+    assert!(matches!(&objs[1].kind, Kind::Text(t) if t.html.contains("Media missing")));
+    assert!(report.warnings.iter().any(|w| w.contains("gone.mp4")), "{:?}", report.warnings);
+}
+
+#[test]
+fn tiff_pictures_are_converted_to_png() {
+    let mut tiff = std::io::Cursor::new(Vec::new());
+    image::RgbImage::from_pixel(8, 6, image::Rgb([200, 40, 40])).write_to(&mut tiff, image::ImageFormat::Tiff).unwrap();
+    let pic = item("Rectangle", "uT", "ContentType=\"GraphicType\" FillColor=\"Swatch/None\" StrokeColor=\"Swatch/None\" ItemTransform=\"1 0 0 1 0 0\"", &path(10.0, -190.0, 110.0, -115.0), &format!("<Image Self=\"uTi\" ItemTransform=\"1 0 0 1 10 -190\"><Properties><GraphicBounds Left=\"0\" Top=\"0\" Right=\"8\" Bottom=\"6\"/><Contents><![CDATA[{}]]></Contents></Properties><Link Self=\"uTk\" LinkResourceURI=\"file:/C:/scans/plate%201.tif\"/></Image>", b64(&tiff.into_inner())));
+    let im = import_owned(&mini(&pic, &[], ""));
+    let Kind::Image(i) = &im.project.book.pages[0].objects[0].kind else { panic!("{:?}", im.report.warnings) };
+    assert_eq!(i.src, "images/plate-1.png");
+    assert_eq!(colophon_core::assets::image_size(&im.project.asset_path(&i.src)), Some((8, 6)));
 }
 
 #[test]

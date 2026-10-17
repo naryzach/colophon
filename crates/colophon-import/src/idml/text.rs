@@ -57,6 +57,8 @@ pub struct Para {
     pub left: f64,
     pub right: f64,
     pub first: f64,
+    /// Rules above/below the paragraph, as borders (already `;`-terminated).
+    pub rule_css: String,
     /// Character formatting shared by the whole paragraph (already `;`-terminated).
     pub char_css: String,
     pub inlines: Vec<Inline>,
@@ -425,6 +427,7 @@ impl<'a> Walk<'a> {
             _ => "text-align:left;",
         };
         let first = num(pf, "FirstLineIndent").unwrap_or(0.0) * k;
+        let rule_css = self.rules(pf, &base, size_pt * k, leading, just);
         let (marker, numbered) = self.marker(first, size_pt * k);
         self.numbered = numbered;
         let break_before = match pf.get("StartParagraph").map(String::as_str) {
@@ -441,6 +444,7 @@ impl<'a> Walk<'a> {
             left: num(pf, "LeftIndent").unwrap_or(0.0) * k,
             right: num(pf, "RightIndent").unwrap_or(0.0) * k,
             first,
+            rule_css,
             char_css: css_string(&base, tag != "p"),
             inlines: vec![],
             marker,
@@ -452,6 +456,54 @@ impl<'a> Walk<'a> {
         };
         self.base = base;
         self.cur = Some(para);
+    }
+
+    /// Paragraph rules as CSS borders. The offset is measured from the text, so the part of
+    /// the line box that sits between the text and the border is subtracted.
+    fn rules(&mut self, pf: &Props, base: &Css, size: f64, leading: f64, just: &str) -> String {
+        let k = self.sh.k;
+        let mut out = String::new();
+        let mut text_width = false;
+        for (name, side) in [("RuleAbove", "top"), ("RuleBelow", "bottom")] {
+            let weight = num(pf, &format!("{name}LineWeight")).unwrap_or(1.0) * k;
+            if !flag(pf, name) || weight <= 0.0 {
+                continue;
+            }
+            let tint = num(pf, &format!("{name}Tint"));
+            let color = match pf.get(&format!("{name}Color")) {
+                Some(id) if !id.contains("Text") => match self.sh.swatches.solid(id, tint) {
+                    Some(Some(c)) => Some(c.css()),
+                    Some(None) => continue,
+                    None => base.get("color").cloned(),
+                },
+                _ => base.get("color").cloned(),
+            };
+            let ty = pf.get(&format!("{name}Type")).map_or("", String::as_str);
+            let style = if ty.contains("Dashed") {
+                "dashed"
+            } else if ty.contains("Dotted") {
+                "dotted"
+            } else {
+                "solid"
+            };
+            let offset = num(pf, &format!("{name}Offset")).unwrap_or(0.0) * k;
+            let slack = (leading - size) / 2.0 + 0.2 * size;
+            let pad = if side == "bottom" { offset - slack } else { offset - (leading - size) / 2.0 }.max(0.0);
+            out.push_str(&format!("border-{side}:{}px {style} {};padding-{side}:{}px;", fmt_num(weight as f32), color.unwrap_or_else(|| "#000000".into()), fmt_num(pad as f32)));
+            text_width |= pf.get(&format!("{name}Width")).is_some_and(|w| w == "TextWidth");
+            if num(pf, &format!("{name}LeftIndent")).is_some_and(|v| v != 0.0) || num(pf, &format!("{name}RightIndent")).is_some_and(|v| v != 0.0) {
+                self.st.warn("paragraph rules with their own indents are drawn at the paragraph's width");
+            }
+        }
+        if text_width {
+            out.push_str("width:fit-content;");
+            match just {
+                "CenterAlign" | "CenterJustified" => out.push_str("margin-left:auto;margin-right:auto;"),
+                "RightAlign" | "RightJustified" => out.push_str("margin-left:auto;"),
+                _ => {}
+            }
+        }
+        out
     }
 
     /// Bullet or number for a list paragraph, and the running number when it is numbered.
@@ -627,7 +679,7 @@ fn render_table(sh: &Shared, st: &mut State, t: Node) -> (String, f64) {
     let total_w: f64 = cols.iter().sum::<f64>() * k;
     let total_h: f64 = rows.iter().sum::<f64>() * k;
     let tp = props_of(t);
-    let mut out = format!("<table style=\"border-collapse:collapse;table-layout:fixed;width:{}px;margin:0\"><colgroup>", fmt_num(total_w as f32));
+    let mut out = format!("<table style=\"border-collapse:collapse;table-layout:fixed;width:{}px;margin:0;break-inside:avoid\"><colgroup>", fmt_num(total_w as f32));
     for w in &cols {
         let _ = write!(out, "<col style=\"width:{}px\"/>", fmt_num((*w * k) as f32));
     }
@@ -899,6 +951,7 @@ fn render_para(p: &Para, r: &Resolver, first_in_frame: bool, out: &mut String) {
     if first != 0.0 {
         style.push_str(&format!("text-indent:{}px;", fmt_num(first as f32)));
     }
+    style.push_str(&p.rule_css);
     style.push_str(&p.char_css);
     out.push_str(&format!("<{} style=\"{}\">", p.tag, escape_attr(&style)));
     if let Some((text, width)) = &p.marker {
@@ -1007,6 +1060,7 @@ mod tests {
             left: 0.0,
             right: 0.0,
             first: 0.0,
+            rule_css: String::new(),
             char_css: String::new(),
             inlines: vec![Inline::Text { text: text.to_string(), css: String::new() }],
             marker: None,

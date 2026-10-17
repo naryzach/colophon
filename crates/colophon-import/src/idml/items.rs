@@ -19,6 +19,9 @@ use std::fmt::Write;
 
 pub(crate) const ITEMS: &[&str] = &["Rectangle", "Oval", "Polygon", "GraphicLine", "TextFrame", "Group", "Button", "MultiStateObject"];
 
+/// Page items we know exist but cannot convert.
+const UNSUPPORTED_ITEMS: &[&str] = &["EPSText", "CheckBox", "ComboBox", "ListBox", "RadioButton", "SignatureField", "TextBox", "FormField", "Flex"];
+
 pub(crate) fn is_item(name: &str) -> bool {
     ITEMS.contains(&name)
 }
@@ -82,6 +85,9 @@ pub(crate) fn walk_items(sh: &Shared, st: &mut State, parent: Node, ctx: &Ctx, v
     for n in parent.children().filter(|c| c.is_element()) {
         let name = n.tag_name().name();
         if !is_item(name) {
+            if UNSUPPORTED_ITEMS.contains(&name) {
+                st.unsupported(format!("{name} (interactive form field or similar)"));
+            }
             continue;
         }
         let c = ctx.enter(sh, n);
@@ -475,9 +481,11 @@ pub(crate) fn leaf(sh: &Shared, st: &mut State, n: Node, ctx: &Ctx, out: &mut Ve
             let fr = framed(&ib, &m);
             let stroke = stroke_of(sh, st, &p);
             let (fill, grad) = fill_of(sh, st, &p, Some((&ib, &m, f64::from(fr.rect.w), f64::from(fr.rect.h))));
-            let kind = match graphic {
-                Some(g) => image_kind(sh, st, g, &ib, &m, &fr, f64::from(fr.rect.w), f64::from(fr.rect.h), tag),
-                None => Kind::Shape(ShapeBox { geometry: if tag == "Oval" { ShapeGeometry::Ellipse } else { ShapeGeometry::Rect }, pattern: None }),
+            let media = n.children().find(|c| c.is_element() && matches!(c.tag_name().name(), "Movie" | "Sound"));
+            let kind = match (media, graphic) {
+                (Some(mv), _) => media_kind(st, mv),
+                (None, Some(g)) => image_kind(sh, st, g, &ib, &m, &fr, f64::from(fr.rect.w), f64::from(fr.rect.h), tag),
+                (None, None) => Kind::Shape(ShapeBox { geometry: if tag == "Oval" { ShapeGeometry::Ellipse } else { ShapeGeometry::Rect }, pattern: None }),
             };
             let mut o = common(st, n, ctx, &kids, &fr, kind);
             if matches!(&o.kind, Kind::Text(_)) {
@@ -681,13 +689,32 @@ fn load_picture(st: &mut State, g: Node) -> Result<Pic, String> {
     if let Some(path) = st.assets.get(&key) {
         return Ok(Pic { path: path.clone(), aspect });
     }
-    let ext = sniff_ext(&bytes).map(str::to_string).or_else(|| name.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase())).unwrap_or_default();
+    let mut ext = sniff_ext(&bytes).map(str::to_string).or_else(|| name.rsplit_once('.').map(|(_, e)| e.to_ascii_lowercase())).unwrap_or_default();
+    let mut bytes = bytes;
+    if matches!(ext.as_str(), "tif" | "tiff" | "bmp") {
+        // Web views cannot show TIFF or BMP; re-encode as PNG.
+        match to_png(&bytes) {
+            Some(png) => {
+                st.warn("TIFF and BMP pictures were converted to PNG (colour profiles are not applied)");
+                bytes = png;
+                ext = "png".into();
+            }
+            None => return Err(format!("picture {name} is a {} file that could not be converted (CMYK or unusual TIFFs may need exporting as PNG or JPEG from another tool)", ext.to_ascii_uppercase())),
+        }
+    }
     if !web_ext(&ext) {
         return Err(format!("picture {name} is a {} file, which a book reader cannot show; export it as PNG or JPEG and replace it", if ext.is_empty() { "unknown-format".to_string() } else { ext.to_ascii_uppercase() }));
     }
     let stem = name.rsplit_once('.').map_or(name.as_str(), |(s, _)| s);
     let path = st.add_asset(&key, &format!("{stem}.{ext}"), &bytes).ok_or_else(|| format!("could not store picture {name}"))?;
     Ok(Pic { path, aspect })
+}
+
+fn to_png(bytes: &[u8]) -> Option<Vec<u8>> {
+    let img = image::load_from_memory(bytes).ok()?;
+    let mut out = std::io::Cursor::new(Vec::new());
+    img.write_to(&mut out, image::ImageFormat::Png).ok()?;
+    Some(out.into_inner())
 }
 
 fn fnv(b: &[u8]) -> u64 {
@@ -754,6 +781,33 @@ fn image_kind(sh: &Shared, st: &mut State, g: Node, fib: &Bounds, fm: &Affine, f
     }
 }
 
+/// A placed movie or sound as a media object (or a placeholder when the file is not there).
+fn media_kind(st: &mut State, m: Node) -> Kind {
+    let uri = child(m, "Link").and_then(|l| l.attribute("LinkResourceURI")).unwrap_or("").to_string();
+    let found = if uri.is_empty() { None } else { st.pkg.link_bytes(&uri) };
+    let result = match found {
+        None => Err(format!("linked {} {} was not found", if m.tag_name().name() == "Sound" { "sound" } else { "movie" }, super::package::uri_to_path(&uri).rsplit(['/', '\\']).next().unwrap_or(""))),
+        Some((name, bytes)) => match colophon_core::assets::kind_of(&name) {
+            k @ (colophon_core::assets::AssetKind::Video | colophon_core::assets::AssetKind::Audio) => match st.assets.get(&uri).cloned().or_else(|| st.add_asset(&uri, &name, &bytes)) {
+                Some(path) => Ok((path, k == colophon_core::assets::AssetKind::Audio)),
+                None => Err(format!("could not store {name}")),
+            },
+            _ => Err(format!("{name} is not a format a book reader plays (use MP4 or M4V for video, MP3 or M4A for audio)")),
+        },
+    };
+    match result {
+        Ok((src, audio)) => Kind::Media(Media { media: if audio { MediaKind::Audio } else { MediaKind::Video }, src, poster: None, controls: true, autoplay: false, looping: false, muted: false }),
+        Err(why) => {
+            st.unsupported("movie or sound that could not be placed (placeholder added)");
+            st.warn(why.clone());
+            let label = colophon_core::xhtml::escape_text(&why);
+            let mut t = TextBox::new(format!("<p style=\"margin:0;font:12px sans-serif;color:#b3261e\"><b>Media missing:</b> {label}</p>"));
+            t.padding = 8.0;
+            Kind::Text(t)
+        }
+    }
+}
+
 /// `<img>` for a picture anchored inside text; `None` when the object is not a plain picture frame.
 pub(crate) fn inline_object(sh: &Shared, st: &mut State, n: Node) -> Option<String> {
     let g = n.children().find(|c| c.is_element() && matches!(c.tag_name().name(), "Image" | "EPS" | "PDF" | "PICT" | "WMF" | "ImportedPage"))?;
@@ -806,7 +860,7 @@ fn svg_object(sh: &Shared, st: &mut State, n: Node, ctx: &Ctx, p: &Props, kids: 
             if is_curved(a, b) {
                 let (c1, c2, e) = (t(a.r), t(b.l), t(b.a));
                 let _ = write!(d, "C{} {} {} {} {} {}", fmt_num(c1.0 as f32), fmt_num(c1.1 as f32), fmt_num(c2.0 as f32), fmt_num(c2.1 as f32), fmt_num(e.0 as f32), fmt_num(e.1 as f32));
-            } else {
+            } else if s.open || i + 1 < n {
                 let e = t(b.a);
                 let _ = write!(d, "L{} {}", fmt_num(e.0 as f32), fmt_num(e.1 as f32));
             }
