@@ -65,6 +65,7 @@ export interface TextBox {
   column_gap?: number;
   scrollable?: boolean;
   selectable?: boolean;
+  next_box?: string;
 }
 export interface ImageBox {
   type: 'image';

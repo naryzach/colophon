@@ -31,9 +31,9 @@
     if (p) await ed.openProject(p);
   }
 
-  async function openPubcoderFile() {
+  async function openInPlaceFile() {
     try {
-      const files = await call<string[] | null>('pick_files', { title: 'Open PubCoder Project', filter: 'books', multiple: false });
+      const files = await call<string[] | null>('pick_files', { title: 'Edit Book In Place', filter: 'inplace', multiple: false });
       if (files && files.length > 0) {
         await ed.openProject(files[0]);
       }
@@ -70,10 +70,10 @@
 
     <section>
       <h2>Open</h2>
-      <label class="field"><span>A book folder or .pubcoder file</span><input type="text" bind:value={openPath} placeholder="Choose with the button, or paste a path" onkeydown={(e) => e.key === 'Enter' && openBook()} /></label>
+      <label class="field"><span>A book folder, .pubcoder, or .epub file</span><input type="text" bind:value={openPath} placeholder="Choose with the button, or paste a path" onkeydown={(e) => e.key === 'Enter' && openBook()} /></label>
       <div class="actions">
         <button class="btn primary" onclick={openBook}><Icon name="folder" size={16} /> Open folder…</button>
-        <button class="btn" onclick={openPubcoderFile} title="Open a .pubcoder file directly to edit in-place"><Icon name="book" size={16} /> Open .pubcoder…</button>
+        <button class="btn" onclick={openInPlaceFile} title="Edit a .pubcoder or .epub file directly in place without importing"><Icon name="book" size={16} /> Edit in place…</button>
       </div>
 
       {#if ed.recent.length}

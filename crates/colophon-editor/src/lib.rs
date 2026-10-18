@@ -32,6 +32,8 @@ pub enum Filter {
     Fonts,
     /// Books made by other tools that Colophon imports.
     Books,
+    /// Formats that can be edited in place.
+    InPlace,
     Any,
 }
 
@@ -41,7 +43,8 @@ impl Filter {
             Filter::Images => &["png", "jpg", "jpeg", "gif", "webp", "svg", "avif"],
             Filter::Media => &["mp4", "m4v", "webm", "mov", "mp3", "m4a", "aac", "wav", "ogg"],
             Filter::Fonts => &["ttf", "otf", "woff", "woff2"],
-            Filter::Books => &["pubcoder", "ibooks", "iba", "idml", "designcraft", "key", "pages", "pptx", "pdf"],
+            Filter::Books => &["pubcoder", "epub", "ibooks", "iba", "idml", "indd", "designcraft", "key", "pages", "pptx", "pdf"],
+            Filter::InPlace => &["pubcoder", "epub"],
             Filter::Any => &[],
         }
     }
@@ -52,7 +55,8 @@ impl Filter {
             Filter::Images => "Images",
             Filter::Media => "Video and audio",
             Filter::Fonts => "Fonts",
-            Filter::Books => "Books",
+            Filter::Books => "Books and documents",
+            Filter::InPlace => "Editable books (.pubcoder, .epub)",
             Filter::Any => "Files",
         }
     }

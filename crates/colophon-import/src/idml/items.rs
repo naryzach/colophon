@@ -628,6 +628,7 @@ fn text_frame(sh: &Shared, st: &mut State, n: Node, ctx: &Ctx, p: &Props, kids: 
     };
     tb.columns = cols as u8;
     tb.column_gap = (gutter * sh.k) as f32;
+    tb.next_box = n.attribute("NextTextFrame").filter(|s| *s != "kInvalidRef" && *s != "n").map(String::from);
     let mut o = common(st, n, ctx, kids, &fr, Kind::Text(tb));
     o.appearance.fill = fill;
     o.css.push_str(&grad);

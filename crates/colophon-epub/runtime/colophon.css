@@ -119,3 +119,66 @@
   position: absolute; top: 12px; right: 16px; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 20px;
   background: rgba(255, 255, 255, .2); color: #fff; font-size: 26px; line-height: 1; cursor: pointer;
 }
+
+/* ---- drag & drop quiz ---- */
+.cl-draggable {
+  touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none;
+  transition: transform .2s ease, box-shadow .2s ease, background-color .2s ease, border-color .2s ease;
+  z-index: 10;
+}
+.cl-draggable:hover {
+  filter: brightness(0.98);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .18) !important;
+}
+.cl-draggable.cl-dragging {
+  cursor: grabbing !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .28) !important;
+  transition: none !important;
+  z-index: 1000 !important;
+}
+.cl-draggable.cl-matched {
+  cursor: default;
+  background-color: #e6f4ea !important;
+  border: 2px solid #1e8e3e !important;
+  color: #137333 !important;
+  box-shadow: 0 2px 6px rgba(30, 142, 62, .2) !important;
+}
+.cl-draggable.cl-wrong-drop {
+  border-color: #d93025 !important;
+  animation: cl-shake 0.35s ease;
+}
+@keyframes cl-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-6px); }
+  75% { transform: translateX(6px); }
+}
+.cl-drop-target {
+  box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center;
+  border: 2px dashed var(--cl-accent, #01a4bd) !important;
+  background-color: rgba(1, 164, 189, .08) !important;
+  border-radius: 6px;
+  transition: background-color .2s ease, border-color .2s ease, transform .2s ease;
+  pointer-events: auto;
+}
+.cl-drop-target.cl-drop-hover {
+  background-color: rgba(1, 164, 189, .32) !important;
+  border-color: #017385 !important;
+  border-style: solid !important;
+  transform: scale(1.04);
+}
+.cl-drop-target.cl-target-filled {
+  border: 2px solid #1e8e3e !important;
+  background-color: rgba(30, 142, 62, .12) !important;
+}
+.cl-dd-toast {
+  position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+  background: #1e8e3e; color: #fff; padding: 10px 20px; border-radius: 8px;
+  font-weight: 600; font-size: 16px; box-shadow: 0 4px 16px rgba(0, 0, 0, .25);
+  pointer-events: none; z-index: 9999; animation: cl-toast-in .3s ease;
+}
+@keyframes cl-toast-in {
+  from { opacity: 0; transform: translate(-50%, 12px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+

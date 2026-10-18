@@ -381,11 +381,18 @@ impl Renderer<'_> {
         if o.decorative {
             attrs.push_str(" aria-hidden=\"true\"");
         }
+        if o.class.contains("cl-draggable") || o.class.contains("cl-drop-target") {
+            self.col.runtime = true;
+        }
         let style = self.style(o);
 
         match &o.kind {
             Kind::Text(t) => {
                 let mut c = cls.clone();
+                if let Some(next) = &t.next_box {
+                    let _ = write!(attrs, " data-next-box=\"{}\"", escape_attr(&dom_id(next)));
+                    self.col.runtime = true;
+                }
                 match t.valign {
                     VAlign::Top => {}
                     VAlign::Middle => c.push_str(" cl-va-middle"),

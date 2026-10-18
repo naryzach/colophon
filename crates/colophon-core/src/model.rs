@@ -417,6 +417,9 @@ pub struct TextBox {
     pub scrollable: bool,
     #[serde(default = "yes", skip_serializing_if = "is_true")]
     pub selectable: bool,
+    /// When set, overflowing text flows into this linked text box.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub next_box: Option<String>,
 }
 
 fn one_u8() -> u8 {
@@ -441,6 +444,7 @@ impl TextBox {
             column_gap: 0.0,
             scrollable: false,
             selectable: true,
+            next_box: None,
         }
     }
 }

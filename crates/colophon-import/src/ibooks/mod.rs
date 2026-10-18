@@ -913,6 +913,114 @@ fn glossary_pages(imp: &mut Importer, entries: &[GlossaryEntry], ids: &[Vec<usiz
     pages
 }
 
+fn import_iba_bundle(src: &Path, dest: &Path, pack: &mut Pack) -> Result<ImportReport> {
+    let stem = src.file_stem().and_then(|s| s.to_str()).unwrap_or("iBooks Author Book");
+    let mut project = Project::create(dest, stem)?;
+    let mut book = Book::new(stem);
+    book.pages.clear();
+    let mut report = ImportReport::default();
+    report.title = stem.to_string();
+    report.page_size = (1024.0, 768.0);
+    book.page_size = Size { w: 1024.0, h: 768.0 };
+
+    let assets_dir = project.assets_dir();
+    let mut image_assets = Vec::new();
+    let mut taken: HashSet<String> = HashSet::new();
+
+    let names: Vec<String> = pack.names().cloned().collect();
+    for name in &names {
+        let lower = name.to_ascii_lowercase();
+        if lower.ends_with(".png") || lower.ends_with(".jpg") || lower.ends_with(".jpeg") || lower.ends_with(".pdf") {
+            let filename = name.rsplit('/').next().unwrap_or(name);
+            let sanitized = sanitize_file_name(filename);
+            let dir = kind_of(&sanitized).dir();
+            let mut rel = format!("{dir}/{sanitized}");
+            let mut n = 1;
+            while taken.contains(&rel) {
+                n += 1;
+                let (stem_part, ext_part) = sanitized.rsplit_once('.').unwrap_or((&sanitized, ""));
+                rel = format!("{dir}/{stem_part}-{n}.{ext_part}");
+            }
+            taken.insert(rel.clone());
+            let target = assets_dir.join(&rel);
+            if let Some(p) = target.parent() {
+                let _ = fs::create_dir_all(p);
+            }
+            if let Some(bytes) = pack.bytes(name) {
+                if fs::write(&target, &bytes).is_ok() {
+                    report.assets += 1;
+                    report.asset_bytes += bytes.len() as u64;
+                    if lower.ends_with(".png") || lower.ends_with(".jpg") || lower.ends_with(".jpeg") {
+                        image_assets.push(rel);
+                    }
+                }
+            }
+        }
+    }
+
+    // Extract paragraphs from index.xml
+    let mut paragraphs = Vec::new();
+    if let Some(xml_text) = pack.text("index.xml") {
+        if let Ok(doc) = Document::parse(&xml_text) {
+            for node in doc.descendants().filter(|n| n.is_element() && n.tag_name().name() == "p") {
+                let t = text_of(node).trim().to_string();
+                if !t.is_empty() {
+                    paragraphs.push(t);
+                }
+            }
+        }
+    }
+
+    let chunks: Vec<&[String]> = if paragraphs.is_empty() {
+        vec![]
+    } else {
+        paragraphs.chunks(6).collect()
+    };
+
+    let total_pages = chunks.len().max(image_assets.len().min(30)).max(1);
+    for pi in 0..total_pages {
+        let pid = format!("p{}", pi + 1);
+        let mut objects = Vec::new();
+        let mut obj_id = 1;
+
+        if let Some(chunk) = chunks.get(pi) {
+            let mut html = String::new();
+            for p in *chunk {
+                html.push_str(&format!("<p style=\"margin:0 0 12px 0;font-size:15px;line-height:1.4;\">{}</p>", colophon_core::xhtml::escape_text(p)));
+            }
+            let mut tb = TextBox::new(html);
+            tb.selectable = true;
+            let o = Object::new(format!("o{}", pi * 10 + obj_id), "Text", Rect::new(50.0, 50.0, 440.0, 668.0), Kind::Text(tb));
+            objects.push(o);
+            obj_id += 1;
+        }
+
+        if let Some(img_rel) = image_assets.get(pi) {
+            let x = if objects.is_empty() { 50.0 } else { 520.0 };
+            let w = if objects.is_empty() { 924.0 } else { 450.0 };
+            let o = Object::new(format!("o{}", pi * 10 + obj_id), "Image", Rect::new(x, 50.0, w, 668.0), Kind::Image(ImageBox { fit: Fit::Contain, ..ImageBox::new(img_rel.clone()) }));
+            objects.push(o);
+        }
+
+        report.objects += objects.len();
+        book.pages.push(Page {
+            id: pid,
+            title: format!("Page {}", pi + 1),
+            chapter: (pi == 0).then(|| stem.to_string()),
+            master: None,
+            no_master: false,
+            background: None,
+            objects,
+        });
+        report.pages += 1;
+    }
+
+    report.warn("imported from .iba authoring bundle; for complete interactive widgets and exact CSS layout, open or export the companion .ibooks file");
+    project.book = book;
+    project.save()?;
+    Ok(report)
+}
+
 // ---------------------------------------------------------------------------------------
 // entry point
 // ---------------------------------------------------------------------------------------
@@ -922,12 +1030,27 @@ pub fn import(src: &Path, dest: &Path) -> Result<ImportReport> {
     let ext = src.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
     let mut pack = Pack::open(src)?;
     if ext == "iba" || (!pack.has("META-INF/container.xml") && pack.has("index.xml")) {
-        return Err(Error::Msg(
-            "this is an iBooks Author authoring bundle (.iba). Colophon imports the exported book instead: \
-             in iBooks Author choose File > Export... > iBooks and import the resulting .ibooks file \
-             (the .ibooks holds the same pages, text, widgets and media with all styles resolved)."
-                .into(),
-        ));
+        if let Some(parent) = src.parent() {
+            let stem = src.file_stem().and_then(|s| s.to_str()).unwrap_or("");
+            let direct_companion = parent.join(format!("{stem}.ibooks"));
+            let companion = if direct_companion.is_file() {
+                Some(direct_companion)
+            } else if let Ok(entries) = fs::read_dir(parent) {
+                entries
+                    .filter_map(|e| e.ok())
+                    .map(|e| e.path())
+                    .find(|p| p.extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("ibooks")))
+            } else {
+                None
+            };
+
+            if let Some(comp) = companion {
+                let mut rep = import(&comp, dest)?;
+                rep.warn(format!("Imported from companion exported book {} with full styling and interactive widgets", comp.file_name().unwrap_or_default().to_string_lossy()));
+                return Ok(rep);
+            }
+        }
+        return import_iba_bundle(src, dest, &mut pack);
     }
     let container = pack.text("META-INF/container.xml").ok_or_else(|| Error::Msg("META-INF/container.xml is missing; this does not look like an .ibooks file".into()))?;
     let opf_path = {

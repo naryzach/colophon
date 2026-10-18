@@ -348,8 +348,9 @@ impl Importer {
         self.report.converted("review with drag-the-label questions -> slides");
     }
 
-    /// "Drag the labels to the structures": the picture, a square on each target that reveals its label.
+    /// "Drag the labels to the structures": interactive drag-and-drop quiz with targets, draggable cards, and reset.
     fn associate_question(&mut self, doc: &Doc, q: Node, frame: Rect, out: &mut Vec<Object>) {
+        let qid = self.id("dd");
         // question text
         if let Some(t) = parts(q, "review-title").into_iter().next() {
             let r = geo(t).unwrap_or(Rect::new(26.0, 40.0, frame.w - 52.0, 40.0));
@@ -368,39 +369,66 @@ impl Importer {
         let Some(src) = self.asset_href(attr(img, "src")) else { return };
         let img_rect = Rect::new(frame.x + area.x, frame.y + area.y, area.w, area.h);
         let mut io = self.object("Practice picture", img_rect, Kind::Image(ImageBox { fit: Fit::Fill, ..ImageBox::new(src) }));
-        io.alt = "Practice picture; tap the numbered squares to reveal the labels".into();
+        io.alt = "Practice picture: drag the labels to the corresponding drop targets".into();
         out.push(io);
+
+        let mut max_ans_bottom = img_rect.y;
+        let mut ans_x = img_rect.right() + 16.0;
+
         for (k, label) in q.children().filter(|c| c.is_element() && wtype(*c) == "review-text").enumerate() {
             let text = self.plain_html(doc, label);
             let region = attr(label, "data-review-target-region");
             let pts = super::path_points(region);
             let Some(bb) = super::bbox(&pts) else { continue };
-            let ans = geometry(attr(label, "data-review-answer-geometry")).map(|(w, h, x, y)| Rect::new(x, y, w, h)).unwrap_or(Rect::new(bb.right() + 10.0, bb.y, 120.0, 34.0));
-            let marker_id = self.id("o");
-            let label_id = self.id("o");
-            // label (hidden): tap to hide it again
+            let ans = geometry(attr(label, "data-review-answer-geometry")).map(|(w, h, x, y)| Rect::new(x, y, w, h)).unwrap_or(Rect::new(bb.right() + 10.0, bb.y, 130.0, 36.0));
+            ans_x = img_rect.x + ans.x;
+
+            let match_tag = format!("{qid}-match-{k}");
+
+            // 1. Drop target on the picture
+            let target_rect = Rect::new(img_rect.x + bb.x, img_rect.y + bb.y, bb.w.max(28.0), bb.h.max(28.0));
+            let mut target_obj = Object::new(self.id("o"), format!("Target {}", k + 1), target_rect, Kind::Shape(ShapeBox::default()));
+            target_obj.appearance.fill = Some(Color::rgba(0x01, 0xa4, 0xbd, 30));
+            target_obj.appearance.border = Some(Border { color: Color::rgb(0x01, 0xa4, 0xbd), width: 2.0, style: BorderStyle::Dashed });
+            target_obj.appearance.radius = 6.0;
+            target_obj.class = "cl-drop-target".into();
+            target_obj.tags.push(match_tag.clone());
+            target_obj.alt = format!("Drop target {}", k + 1);
+            out.push(target_obj);
+
+            // 2. Draggable label card
+            let label_rect = Rect::new(img_rect.x + ans.x, img_rect.y + ans.y, ans.w.max(120.0), ans.h.max(32.0));
+            max_ans_bottom = max_ans_bottom.max(label_rect.bottom());
+
             let mut t = TextBox::new(text);
-            t.font_size = Some(16.0);
-            t.color = Some(Color::WHITE);
+            t.font_size = Some(15.0);
+            t.color = Some(Color::rgb(0x22, 0x22, 0x22));
             t.padding = 6.0;
             t.valign = VAlign::Middle;
             t.selectable = false;
-            let mut lo = Object::new(label_id.clone(), format!("Label {}", k + 1), Rect::new(img_rect.x + ans.x, img_rect.y + ans.y, ans.w + 12.0, ans.h.max(30.0)), Kind::Text(t));
-            lo.hidden = true;
-            lo.appearance.fill = Some(Color::rgba(0x33, 0x33, 0x33, 235));
-            lo.appearance.radius = 6.0;
-            lo.bindings.push(Binding { on: Trigger::Tap, actions: vec![Action::Hide { targets: vec![Target::This], effect: fade() }, show(&marker_id)] });
-            // marker: tap to reveal the label
-            let mut m = Object::new(marker_id.clone(), format!("Target {}", k + 1), Rect::new(img_rect.x + bb.x, img_rect.y + bb.y, bb.w.max(16.0), bb.h.max(16.0)), Kind::Shape(ShapeBox::default()));
-            m.appearance.fill = Some(Color::rgba(0xe3, 0x24, 0x00, 45));
-            m.appearance.border = Some(Border { color: Color::rgb(0xe3, 0x24, 0x00), width: 2.0, style: BorderStyle::Solid });
-            m.appearance.radius = 4.0;
-            m.alt = format!("Target {}: tap to reveal its label", k + 1);
-            m.bindings.push(Binding { on: Trigger::Tap, actions: vec![Action::Hide { targets: vec![Target::This], effect: Effect::default() }, show(&label_id)] });
-            out.push(m);
-            out.push(lo);
+
+            let mut drag_obj = Object::new(self.id("o"), format!("Label {}", k + 1), label_rect, Kind::Text(t));
+            drag_obj.appearance.fill = Some(Color::WHITE);
+            drag_obj.appearance.border = Some(Border { color: Color::rgb(0xb0, 0xb0, 0xb0), width: 1.5, style: BorderStyle::Solid });
+            drag_obj.appearance.shadow = Some(Shadow { color: Color::rgba(0, 0, 0, 35), dx: 0.0, dy: 2.0, blur: 6.0, spread: 0.0 });
+            drag_obj.appearance.radius = 6.0;
+            drag_obj.class = "cl-draggable".into();
+            drag_obj.tags.push(match_tag);
+            out.push(drag_obj);
         }
-        self.report.converted("drag-the-label question -> tap-to-reveal labels");
+
+        // 3. Reset button
+        let reset_rect = Rect::new(ans_x, max_ans_bottom + 12.0, 96.0, 30.0);
+        let btn = Button { title: "↺ Reset".into(), font_family: None, font_size: Some(13.0), color: Some(Color::rgb(0x44, 0x44, 0x44)) };
+        let mut reset_obj = Object::new(self.id("o"), "Reset labels".to_string(), reset_rect, Kind::Button(btn));
+        reset_obj.appearance.fill = Some(Color::rgb(0xee, 0xee, 0xee));
+        reset_obj.appearance.border = Some(Border { color: Color::rgb(0xcc, 0xcc, 0xcc), width: 1.0, style: BorderStyle::Solid });
+        reset_obj.appearance.radius = 6.0;
+        reset_obj.class = "cl-dd-reset".into();
+        reset_obj.tags.push(format!("{qid}-reset"));
+        out.push(reset_obj);
+
+        self.report.converted("drag-the-label question -> interactive drag-and-drop quiz");
     }
 
     // -------------------------------------------------------------------------------

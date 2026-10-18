@@ -49,13 +49,42 @@
       return;
     }
     const original = el.innerHTML;
-    el.innerHTML = '';
+    let flowTimer: ReturnType<typeof setTimeout> | undefined;
+    function checkFlow() {
+      if (obj.kind.type !== 'text' || !obj.kind.next_box || !editor) return;
+      const box = el?.closest<HTMLElement>('.cl-obj');
+      const maxH = box?.clientHeight ?? obj.frame.h;
+      const edEl = editor.view.dom;
+      if (edEl.scrollHeight > maxH && edEl.children.length > 1) {
+        const nextId = obj.kind.next_box;
+        const nextObj = ed.page?.objects.find((o) => o.id === nextId);
+        if (nextObj && nextObj.kind.type === 'text') {
+          const lastChild = edEl.lastElementChild;
+          if (lastChild && edEl.children.length > 1) {
+            const overflowHtml = lastChild.outerHTML;
+            lastChild.remove();
+            changed = true;
+            const combinedNext = overflowHtml + (nextObj.kind.html || '');
+            void ed.updateObjects('Text flow', [nextId], (target) => {
+              if (target.kind.type === 'text') {
+                target.kind.html = combinedNext;
+              }
+            });
+          }
+        }
+      }
+    }
+
     editor = new Editor({
       element: el,
       content: obj.kind.html,
       extensions: [StarterKit.configure({ link: { openOnClick: false } }), TextStyleKit, TextAlign.configure({ types: ['heading', 'paragraph'] }), Field, KeepBlockStyle],
       editorProps: { attributes: { class: 'cl-edit', spellcheck: 'true' } },
-      onUpdate: () => (changed = true),
+      onUpdate: () => {
+        changed = true;
+        clearTimeout(flowTimer);
+        flowTimer = setTimeout(checkFlow, 200);
+      },
       onTransaction: () => tick++,
     });
     editor.commands.focus('end');
@@ -89,6 +118,8 @@
     function finish() {
       if (done) return;
       done = true;
+      clearTimeout(flowTimer);
+      checkFlow();
       const html = changed ? editor!.getHTML() : null;
       if (!changed) el!.innerHTML = original;
       onDone(html);

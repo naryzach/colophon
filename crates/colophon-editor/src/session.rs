@@ -126,22 +126,37 @@ impl Session {
     }
 
     pub fn open(&mut self, path: &Path) -> Res<()> {
-        let is_pubcoder = path.is_file()
-            && path
-                .extension()
-                .and_then(|e| e.to_str())
-                .map(|e| e.eq_ignore_ascii_case("pubcoder"))
-                .unwrap_or(false);
+        let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
 
-        if is_pubcoder {
+        if path.is_file() && (ext == "pubcoder" || ext == "epub") {
             let temp = tempfile::tempdir().map_err(|e| e.to_string())?;
             let project_dir = temp.path().join("book.colophon");
-            colophon_import::import_pubcoder(path, &project_dir).map_err(|e| e.to_string())?;
+            if ext == "pubcoder" {
+                colophon_import::import_pubcoder(path, &project_dir).map_err(|e| e.to_string())?;
+            } else {
+                colophon_import::import_epub(path, &project_dir).map_err(|e| e.to_string())?;
+            }
             let p = Project::open(&project_dir).map_err(|e| e.to_string())?;
             self.reset(Some(p));
             self.backing_file = Some(path.to_path_buf());
             self.temp_dir = Some(temp);
             return Ok(());
+        }
+
+        if path.is_file() {
+            match ext.as_str() {
+                "ibooks" | "iba" | "idml" | "designcraft" | "key" | "pages" | "pptx" | "pdf" => {
+                    return Err(format!(
+                        "'{ext}' is an importable format. Use 'Import a book' below to import it into a project, or choose an editable format (.pubcoder, .epub, or a .colophon project folder)."
+                    ));
+                }
+                "indd" => {
+                    return Err(
+                        "InDesign binary documents (.indd) cannot be read directly. In InDesign, choose File > Export > InDesign Markup (IDML) to create an .idml file, which can then be imported.".into()
+                    );
+                }
+                _ => {}
+            }
         }
 
         let p = Project::open(path).map_err(|e| e.to_string())?;
@@ -169,7 +184,12 @@ impl Session {
         let p = self.project.as_mut().ok_or_else(|| "no project is open".to_string())?;
         p.save().map_err(|e| e.to_string())?;
         if let Some(backing) = &self.backing_file {
-            colophon_export::export_pubcoder(&p.book, &p.assets_dir(), backing).map_err(|e| e.to_string())?;
+            let ext = backing.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
+            if ext == "pubcoder" {
+                colophon_export::export_pubcoder(&p.book, &p.assets_dir(), backing).map_err(|e| e.to_string())?;
+            } else if ext == "epub" {
+                colophon_epub::export_epub(&p.book, &p.assets_dir(), backing, &colophon_epub::ExportOptions::default()).map_err(|e| e.to_string())?;
+            }
         }
         self.dirty = false;
         Ok(())

@@ -273,19 +273,24 @@ fn render_object(
         content.transform([cos, sin, -sin, cos, cx * (1.0 - cos) + cy * sin, cy * (1.0 - cos) - cx * sin]);
     }
 
-    // Appearance fill
-    if let Some(fill) = o.appearance.fill {
-        content.set_fill_rgb(fill.r as f32 / 255.0, fill.g as f32 / 255.0, fill.b as f32 / 255.0);
-        content.rect(obj_x, obj_y, obj_w, obj_h);
-        content.fill_nonzero();
-    }
+    let is_ellipse = matches!(&o.kind, Kind::Shape(s) if s.geometry == ShapeGeometry::Ellipse);
+    let radius = o.appearance.radius * SCALE;
 
-    // Appearance border
-    if let Some(border) = &o.appearance.border {
-        content.set_stroke_rgb(border.color.r as f32 / 255.0, border.color.g as f32 / 255.0, border.color.b as f32 / 255.0);
-        content.set_line_width(border.width.max(0.5) * SCALE);
-        content.rect(obj_x, obj_y, obj_w, obj_h);
-        content.stroke();
+    if !is_ellipse {
+        // Appearance fill
+        if let Some(fill) = o.appearance.fill {
+            content.set_fill_rgb(fill.r as f32 / 255.0, fill.g as f32 / 255.0, fill.b as f32 / 255.0);
+            draw_rounded_rect(content, obj_x, obj_y, obj_w, obj_h, radius);
+            content.fill_nonzero();
+        }
+
+        // Appearance border
+        if let Some(border) = &o.appearance.border {
+            content.set_stroke_rgb(border.color.r as f32 / 255.0, border.color.g as f32 / 255.0, border.color.b as f32 / 255.0);
+            content.set_line_width(border.width.max(0.5) * SCALE);
+            draw_rounded_rect(content, obj_x, obj_y, obj_w, obj_h, radius);
+            content.stroke();
+        }
     }
 
     match &o.kind {
@@ -318,20 +323,20 @@ fn render_object(
             }
         }
         Kind::Image(img) => {
-            draw_image(&img.src, obj_x, obj_y, obj_w, obj_h, content, image_cache, page_images);
+            draw_image(&img.src, obj_x, obj_y, obj_w, obj_h, img.fit, content, image_cache, page_images);
         }
         Kind::Gallery(g) => {
             if let Some(first) = g.items.first() {
-                draw_image(&first.src, obj_x, obj_y, obj_w, obj_h, content, image_cache, page_images);
+                draw_image(&first.src, obj_x, obj_y, obj_w, obj_h, Fit::Contain, content, image_cache, page_images);
             }
         }
         Kind::Media(m) => {
             if let Some(poster) = &m.poster {
-                draw_image(poster, obj_x, obj_y, obj_w, obj_h, content, image_cache, page_images);
+                draw_image(poster, obj_x, obj_y, obj_w, obj_h, Fit::Contain, content, image_cache, page_images);
             }
         }
         Kind::PanZoom(pz) => {
-            draw_image(&pz.src, obj_x, obj_y, obj_w, obj_h, content, image_cache, page_images);
+            draw_image(&pz.src, obj_x, obj_y, obj_w, obj_h, Fit::Contain, content, image_cache, page_images);
         }
         Kind::Text(t) => {
             render_text_box(t, o, book, content);
@@ -339,15 +344,39 @@ fn render_object(
         Kind::Button(b) => {
             render_button(b, o, book, content);
         }
+        Kind::Quiz(q) => {
+            render_quiz(q, o, book, content);
+        }
+        Kind::Html(h) => {
+            render_html_embed(h, o, book, content);
+        }
         Kind::Group(g) => {
             for child in &g.children {
                 render_object(child, book, content, image_cache, page_images);
             }
         }
-        _ => {}
     }
 
     content.restore_state();
+}
+
+fn draw_rounded_rect(content: &mut Content, x: f32, y: f32, w: f32, h: f32, r: f32) {
+    let r = r.min(w / 2.0).min(h / 2.0);
+    if r <= 0.001 {
+        content.rect(x, y, w, h);
+        return;
+    }
+    let k = 0.55228475 * r;
+    content.move_to(x + r, y);
+    content.line_to(x + w - r, y);
+    content.cubic_to(x + w - r + k, y, x + w, y + r - k, x + w, y + r);
+    content.line_to(x + w, y + h - r);
+    content.cubic_to(x + w, y + h - r + k, x + w - r + k, y + h, x + w - r, y + h);
+    content.line_to(x + r, y + h);
+    content.cubic_to(x + r - k, y + h, x, y + h - r + k, x, y + h - r);
+    content.line_to(x, y + r);
+    content.cubic_to(x, y + r - k, x + r - k, y, x + r, y);
+    content.close_path();
 }
 
 fn draw_image(
@@ -356,17 +385,38 @@ fn draw_image(
     y: f32,
     w: f32,
     h: f32,
+    fit: Fit,
     content: &mut Content,
     image_cache: &HashMap<String, (Ref, i32, i32)>,
     page_images: &mut Vec<(String, Ref)>,
 ) {
     let clean = src.trim().trim_start_matches('/');
-    if let Some(&(img_ref, _, _)) = image_cache.get(clean) {
+    if let Some(&(img_ref, nw, nh)) = image_cache.get(clean) {
         let name = format!("Im{}", page_images.len() + 1);
         page_images.push((name.clone(), img_ref));
 
+        let (draw_x, draw_y, draw_w, draw_h) = match fit {
+            Fit::Fill => (x, y, w, h),
+            Fit::Contain => {
+                let natural_w = (nw.max(1) as f32) * SCALE;
+                let natural_h = (nh.max(1) as f32) * SCALE;
+                let s = (w / natural_w).min(h / natural_h);
+                let dw = natural_w * s;
+                let dh = natural_h * s;
+                (x + (w - dw) / 2.0, y + (h - dh) / 2.0, dw, dh)
+            }
+            Fit::Cover => {
+                let natural_w = (nw.max(1) as f32) * SCALE;
+                let natural_h = (nh.max(1) as f32) * SCALE;
+                let s = (w / natural_w).max(h / natural_h);
+                let dw = natural_w * s;
+                let dh = natural_h * s;
+                (x + (w - dw) / 2.0, y + (h - dh) / 2.0, dw, dh)
+            }
+        };
+
         content.save_state();
-        content.transform([w, 0.0, 0.0, h, x, y]);
+        content.transform([draw_w, 0.0, 0.0, draw_h, draw_x, draw_y]);
         content.x_object(Name(name.as_bytes()));
         content.restore_state();
     }
@@ -382,7 +432,10 @@ fn render_text_box(t: &TextBox, o: &Object, book: &Book, content: &mut Content) 
     let lh = t.line_height.unwrap_or(fs * 1.25);
     let top_y = (book.page_size.h - o.frame.y) * SCALE;
     let left_x = (o.frame.x + t.padding) * SCALE;
+    let max_w = (o.frame.w - t.padding * 2.0).max(10.0) * SCALE;
     let bottom_limit = (book.page_size.h - (o.frame.y + o.frame.h)) * SCALE;
+
+    let wrapped_lines = wrap_lines(&plain_lines, max_w, fs);
 
     let text_color = t.color.unwrap_or(Color { r: 0, g: 0, b: 0, a: 255 });
 
@@ -402,7 +455,7 @@ fn render_text_box(t: &TextBox, o: &Object, book: &Book, content: &mut Content) 
     content.save_state();
     content.set_fill_rgb(text_color.r as f32 / 255.0, text_color.g as f32 / 255.0, text_color.b as f32 / 255.0);
 
-    for (i, line) in plain_lines.iter().enumerate() {
+    for (i, line) in wrapped_lines.iter().enumerate() {
         let baseline_y = top_y - fs - (i as f32 * lh) - (t.padding * SCALE);
         if baseline_y < bottom_limit - fs {
             break;
@@ -419,6 +472,155 @@ fn render_text_box(t: &TextBox, o: &Object, book: &Book, content: &mut Content) 
     }
 
     content.restore_state();
+}
+
+fn render_quiz(q: &Quiz, o: &Object, book: &Book, content: &mut Content) {
+    let pad = 12.0 * SCALE;
+    let obj_x = o.frame.x * SCALE;
+    let obj_y = (book.page_size.h - (o.frame.y + o.frame.h)) * SCALE;
+    let obj_w = o.frame.w * SCALE;
+
+    content.save_state();
+
+    let fs_title = 15.0 * SCALE;
+    let fs_body = 12.0 * SCALE;
+    let lh = fs_body * 1.35;
+    let mut cur_y = (book.page_size.h - o.frame.y) * SCALE - pad - fs_title;
+    let left_x = obj_x + pad;
+    let max_w = obj_w - (pad * 2.0);
+
+    // Title
+    if !q.title.is_empty() {
+        let title_bytes = sanitize_type1(&q.title);
+        content.set_fill_rgb(0.1, 0.1, 0.1);
+        content.begin_text();
+        content.set_font(Name(b"F2"), fs_title);
+        content.next_line(left_x, cur_y);
+        content.show(Str(&title_bytes));
+        content.end_text();
+        cur_y -= fs_title * 1.5;
+    }
+
+    for (qi, question) in q.questions.iter().enumerate() {
+        if cur_y < obj_y + pad {
+            break;
+        }
+        // Question header
+        let q_plain = html_to_plain_lines(&question.text);
+        let q_text = format!("{}. {}", qi + 1, q_plain.join(" "));
+        let q_lines = wrap_lines(&[q_text], max_w, fs_body);
+
+        content.set_fill_rgb(0.15, 0.15, 0.15);
+        for line in q_lines {
+            if cur_y < obj_y + pad {
+                break;
+            }
+            let bytes = sanitize_type1(&line);
+            content.begin_text();
+            content.set_font(Name(b"F2"), fs_body);
+            content.next_line(left_x, cur_y);
+            content.show(Str(&bytes));
+            content.end_text();
+            cur_y -= lh;
+        }
+        cur_y -= 4.0 * SCALE;
+
+        // Answers
+        for answer in &question.answers {
+            if cur_y < obj_y + pad {
+                break;
+            }
+            let a_plain = html_to_plain_lines(&answer.text).join(" ");
+            let box_mark = if answer.correct { "[x] " } else { "[ ] " };
+            let a_lines = wrap_lines(&[format!("{box_mark}{a_plain}")], max_w - 12.0 * SCALE, fs_body);
+
+            for (ai, line) in a_lines.iter().enumerate() {
+                if cur_y < obj_y + pad {
+                    break;
+                }
+                let bytes = sanitize_type1(line);
+                if answer.correct {
+                    content.set_fill_rgb(0.1, 0.5, 0.2); // Green for correct answer
+                } else {
+                    content.set_fill_rgb(0.3, 0.3, 0.3);
+                }
+                content.begin_text();
+                content.set_font(if answer.correct { Name(b"F2") } else { Name(b"F1") }, fs_body);
+                content.next_line(left_x + if ai == 0 { 8.0 * SCALE } else { 24.0 * SCALE }, cur_y);
+                content.show(Str(&bytes));
+                content.end_text();
+                cur_y -= lh;
+            }
+            cur_y -= 2.0 * SCALE;
+        }
+        cur_y -= 8.0 * SCALE;
+    }
+
+    content.restore_state();
+}
+
+fn render_html_embed(h: &HtmlEmbed, o: &Object, book: &Book, content: &mut Content) {
+    let plain = html_to_plain_lines(&h.html);
+    if plain.is_empty() {
+        return;
+    }
+    let fs = 12.0 * SCALE;
+    let lh = fs * 1.3;
+    let top_y = (book.page_size.h - o.frame.y) * SCALE;
+    let left_x = (o.frame.x + 4.0) * SCALE;
+    let max_w = (o.frame.w - 8.0).max(10.0) * SCALE;
+    let bottom_limit = (book.page_size.h - (o.frame.y + o.frame.h)) * SCALE;
+    let lines = wrap_lines(&plain, max_w, fs);
+
+    content.save_state();
+    content.set_fill_rgb(0.2, 0.2, 0.2);
+
+    for (i, line) in lines.iter().enumerate() {
+        let baseline_y = top_y - fs - (i as f32 * lh);
+        if baseline_y < bottom_limit - fs {
+            break;
+        }
+        let bytes = sanitize_type1(line);
+        if !bytes.is_empty() {
+            content.begin_text();
+            content.set_font(Name(b"F1"), fs);
+            content.next_line(left_x, baseline_y);
+            content.show(Str(&bytes));
+            content.end_text();
+        }
+    }
+    content.restore_state();
+}
+
+fn wrap_lines(lines: &[String], max_w: f32, fs: f32) -> Vec<String> {
+    let char_w = (fs * 0.52).max(1.0);
+    let max_chars = ((max_w / char_w).floor() as usize).max(8);
+    let mut out = Vec::new();
+
+    for line in lines {
+        let p = line.trim();
+        if p.is_empty() {
+            continue;
+        }
+        let words: Vec<&str> = p.split_whitespace().collect();
+        let mut cur = String::new();
+
+        for word in words {
+            if cur.is_empty() {
+                cur.push_str(word);
+            } else if cur.len() + 1 + word.len() <= max_chars {
+                cur.push(' ');
+                cur.push_str(word);
+            } else {
+                out.push(cur);
+                cur = word.to_string();
+            }
+        }
+        if !cur.is_empty() {
+            out.push(cur);
+        }
+    }
+    out
 }
 
 fn render_button(b: &Button, o: &Object, book: &Book, content: &mut Content) {

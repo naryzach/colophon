@@ -42,7 +42,10 @@
     <button class="icon-btn" onclick={() => ed.closeProject()} title="Close book"><Icon name="book" /></button>
     <strong>{ed.status.title || 'Untitled'}</strong>
     {#if ed.status.backing_file}
-      <span class="badge pubcoder-badge" title={`Editing in-place: ${ed.status.backing_file}`}>PubCoder</span>
+      {@const isEpub = ed.status.backing_file.toLowerCase().endsWith('.epub')}
+      <span class="badge" class:pubcoder-badge={!isEpub} class:epub-badge={isEpub} title={`Editing in-place: ${ed.status.backing_file}`}>
+        {isEpub ? 'EPUB' : 'PubCoder'}
+      </span>
     {/if}
     {#if ed.status.dirty}<span class="dot" title="Unsaved changes"></span>{/if}
   </div>
@@ -114,6 +117,7 @@
   .badge.err { background: var(--danger); }
   .badge.warn { background: var(--warn); }
   .pubcoder-badge { background: #6366f1; padding: 2px 6px; border-radius: 6px; font-size: 10px; font-weight: 600; text-transform: uppercase; }
+  .epub-badge { background: #10b981; padding: 2px 6px; border-radius: 6px; font-size: 10px; font-weight: 600; text-transform: uppercase; }
   .export-dropdown { position: relative; display: inline-flex; }
   .export-menu {
     position: absolute;

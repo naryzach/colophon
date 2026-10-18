@@ -76,6 +76,12 @@ enum ImportFrom {
         /// Project folder to create (e.g. my-book.colophon)
         dest: PathBuf,
     },
+    /// An EPUB publication (.epub)
+    Epub {
+        file: PathBuf,
+        /// Project folder to create (e.g. my-book.colophon)
+        dest: PathBuf,
+    },
     /// An iBooks Author book: the exported .ibooks file (an .iba authoring bundle is explained, not read)
     Ibooks {
         file: PathBuf,
@@ -159,6 +165,7 @@ fn main() -> Result<()> {
             println!("Created showcase project {} ({} pages)", p.root.display(), p.book.pages.len());
         }
         Cmd::Import { from: ImportFrom::Pubcoder { file, dest } } => import_with("PubCoder", &file, &dest, colophon_import::import_pubcoder)?,
+        Cmd::Import { from: ImportFrom::Epub { file, dest } } => import_with("EPUB", &file, &dest, colophon_import::import_epub)?,
         Cmd::Import { from: ImportFrom::Ibooks { file, dest } } => import_with("iBooks Author", &file, &dest, colophon_import::import_ibooks)?,
         Cmd::Import { from: ImportFrom::Idml { file, dest } } => import_with("InDesign IDML", &file, &dest, colophon_import::import_idml)?,
         Cmd::Import { from: ImportFrom::Designcraft { file, dest } } => import_with("DesignCraft", &file, &dest, colophon_import::import_designcraft)?,

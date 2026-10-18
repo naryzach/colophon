@@ -46,12 +46,33 @@ fn child<'a, 'b>(n: Node<'a, 'b>, name: &str) -> Option<Node<'a, 'b>> {
     n.children().find(|c| c.is_element() && c.tag_name().name() == name)
 }
 
+fn resolve_val<'a>(p: Node<'a, '_>) -> &'a str {
+    let vals: Vec<Node<'a, '_>> = p.children().filter(|c| c.is_element() && c.tag_name().name() == "val").collect();
+    if vals.is_empty() {
+        return "";
+    }
+    // 1. Prefer val with o="2" (landscape/configured orientation) that has non-empty text
+    if let Some(v) = vals.iter().find(|v| v.attribute("o") == Some("2") && v.text().is_some_and(|t| !t.trim().is_empty())) {
+        return v.text().unwrap_or("");
+    }
+    // 2. If another val has non-empty text (e.g. animation properties set on o="0"), prefer it
+    if let Some(v) = vals.iter().find(|v| v.text().is_some_and(|t| !t.trim().is_empty())) {
+        return v.text().unwrap_or("");
+    }
+    // 3. If o="2" exists (even if empty), use it
+    if let Some(v) = vals.iter().find(|v| v.attribute("o") == Some("2")) {
+        return v.text().unwrap_or("");
+    }
+    // 4. Fall back to the first val
+    vals[0].text().unwrap_or("")
+}
+
 fn props<'a>(n: Node<'a, '_>) -> Props<'a> {
     let mut m = HashMap::new();
     if let Some(sp) = child(n, "SCProperties") {
         for p in sp.children().filter(|c| c.is_element()) {
             if let Some(name) = p.attribute("name") {
-                let v = child(p, "val").and_then(|v| v.text()).unwrap_or("");
+                let v = resolve_val(p);
                 m.entry(name).or_insert(v);
             }
         }

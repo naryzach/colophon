@@ -367,10 +367,10 @@ fn glossary_becomes_sorted_pages() {
 }
 
 #[test]
-fn authoring_bundles_are_explained_not_read() {
+fn authoring_bundles_are_imported_with_warning() {
     let dir = fixture("book.iba", &[("index.xml", b"<sl:document/>"), (".iWTrash/1", b"x")]);
-    let err = import(&dir.path().join("book.iba"), &dir.path().join("out.colophon")).unwrap_err().to_string();
-    assert!(err.contains(".iba") && err.contains("Export"), "{err}");
+    let report = import(&dir.path().join("book.iba"), &dir.path().join("out.colophon")).unwrap();
+    assert!(report.warnings.iter().any(|w| w.contains(".iba")), "{:?}", report.warnings);
     // and a zip that is neither is rejected clearly
     let dir = fixture("other.ibooks", &[("hello.txt", b"hi")]);
     let err = import(&dir.path().join("other.ibooks"), &dir.path().join("out.colophon")).unwrap_err().to_string();

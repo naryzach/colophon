@@ -36,6 +36,7 @@
   const fontNames = $derived([...new Set((ed.book?.fonts ?? []).map((f) => f.family))]);
   const fileName = (p: string) => p.split('/').pop() ?? p;
   const effectiveTags = $derived((o?.tags ?? []).join(', '));
+  const textNeighbors = $derived(o ? (ed.page?.objects.filter((other) => other.id !== o.id && other.kind.type === 'text') ?? []) : []);
 </script>
 
 {#if sel.length === 0}
@@ -133,6 +134,14 @@
         <input id="ff" class="grow" type="text" list="fonts" value={k.font_family ?? ''} placeholder="inherit" onchange={(e) => updKind('text', 'Font', (t) => (t.font_family = family(e.currentTarget.value)))} />
       </div>
       <ColorField label="Text colour" value={k.color} alpha={false} onchange={(v) => updKind('text', 'Text colour', (t) => (t.color = v))} />
+      <div class="row" style="margin-top:8px"><label for="next-box">Flow text to</label>
+        <select id="next-box" class="grow" value={k.next_box ?? ''} onchange={(e) => updKind('text', 'Flow text to box', (t) => (t.next_box = e.currentTarget.value || undefined))}>
+          <option value="">(None)</option>
+          {#each textNeighbors as other}
+            <option value={other.id}>{other.name || 'Text ' + other.id}</option>
+          {/each}
+        </select>
+      </div>
       <label class="check" style="margin-top:8px"><input type="checkbox" checked={!!k.scrollable} onchange={(e) => updKind('text', 'Scrolling', (t) => (t.scrollable = e.currentTarget.checked))} /> Scrolls when the text is longer than the box</label>
     </Section>
   {:else if k.type === 'image'}
