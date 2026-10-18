@@ -61,8 +61,11 @@ pub fn page_xhtml(book: &Book, page: &Page, index: usize, body: &PageHtml) -> St
         escape_attr(&page_style(book, page)),
         body.html
     );
-    if body.collected.runtime {
+    if body.collected.runtime || !book.js.is_empty() {
         s.push_str("<script type=\"text/javascript\" src=\"../js/colophon.js\"></script>\n");
+    }
+    if !book.js.is_empty() {
+        s.push_str("<script type=\"text/javascript\" src=\"../js/book.js\"></script>\n");
     }
     s.push_str("</body>\n</html>\n");
     s
@@ -160,11 +163,15 @@ pub fn package_opf(book: &Book, assets: &[ManifestAsset], scripted: &BTreeSet<St
     s.push_str("</metadata>\n<manifest>\n");
     s.push_str("<item id=\"nav\" href=\"nav.xhtml\" media-type=\"application/xhtml+xml\" properties=\"nav\"/>\n");
     s.push_str("<item id=\"css-colophon\" href=\"css/colophon.css\" media-type=\"text/css\"/>\n<item id=\"css-book\" href=\"css/book.css\" media-type=\"text/css\"/>\n");
-    if uses_runtime {
+    if uses_runtime || !book.js.is_empty() {
         s.push_str("<item id=\"js-colophon\" href=\"js/colophon.js\" media-type=\"text/javascript\"/>\n");
     }
+    if !book.js.is_empty() {
+        s.push_str("<item id=\"js-book\" href=\"js/book.js\" media-type=\"text/javascript\"/>\n");
+    }
     for p in &book.pages {
-        let props = if scripted.contains(&p.id) { " properties=\"scripted\"" } else { "" };
+        let is_scripted = scripted.contains(&p.id) || !book.js.is_empty();
+        let props = if is_scripted { " properties=\"scripted\"" } else { "" };
         let _ = writeln!(s, "<item id=\"p-{0}\" href=\"pages/{0}.xhtml\" media-type=\"application/xhtml+xml\"{props}/>", escape_attr(&p.id));
     }
     for a in assets {

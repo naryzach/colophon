@@ -68,6 +68,7 @@ impl<'a> Msg<'a> {
         Some(Msg { fields })
     }
 
+    #[allow(dead_code)]
     pub fn is_empty(&self) -> bool {
         self.fields.is_empty()
     }
@@ -109,6 +110,7 @@ impl<'a> Msg<'a> {
         }
     }
 
+    #[allow(dead_code)]
     pub fn f64(&self, n: u32) -> Option<f64> {
         match self.get(n)? {
             Val::Fixed64(v) => Some(f64::from_bits(v)),

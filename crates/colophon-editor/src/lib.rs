@@ -33,6 +33,7 @@ pub enum Filter {
     /// Books made by other tools that Colophon imports.
     Books,
     /// Formats that can be edited in place.
+    #[serde(alias = "inplace")]
     InPlace,
     Any,
 }
@@ -44,7 +45,7 @@ impl Filter {
             Filter::Media => &["mp4", "m4v", "webm", "mov", "mp3", "m4a", "aac", "wav", "ogg"],
             Filter::Fonts => &["ttf", "otf", "woff", "woff2"],
             Filter::Books => &["pubcoder", "epub", "ibooks", "iba", "idml", "indd", "designcraft", "key", "pages", "pptx", "pdf"],
-            Filter::InPlace => &["pubcoder", "epub"],
+            Filter::InPlace => &["pubcoder", "epub", "iba", "ibooks"],
             Filter::Any => &[],
         }
     }
@@ -56,7 +57,7 @@ impl Filter {
             Filter::Media => "Video and audio",
             Filter::Fonts => "Fonts",
             Filter::Books => "Books and documents",
-            Filter::InPlace => "Editable books (.pubcoder, .epub)",
+            Filter::InPlace => "Editable books (.pubcoder, .epub, .iba, .ibooks)",
             Filter::Any => "Files",
         }
     }
@@ -357,6 +358,12 @@ impl Editor {
                 let p = s.project()?;
                 colophon_export::export_pdf(&p.book, &p.assets_dir(), &a.out).map_err(|e| e.to_string())?;
                 Ok(json!({"out": a.out}))
+            }
+            "export_ibooks" | "export_iba" => {
+                let a: OutArgs = args(a)?;
+                let p = s.project()?;
+                let rep = colophon_export::export_ibooks(&p.book, &p.assets_dir(), &a.out).map_err(|e| e.to_string())?;
+                Ok(json!({"pages": rep.pages, "assets": rep.assets, "asset_bytes": rep.asset_bytes, "warnings": rep.warnings, "out": a.out}))
             }
             "preview_build" => {
                 let dir = std::env::temp_dir().join(format!("colophon-preview-{}", std::process::id()));

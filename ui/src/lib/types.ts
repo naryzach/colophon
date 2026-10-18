@@ -63,6 +63,10 @@ export interface TextBox {
   letter_spacing?: number;
   columns?: number;
   column_gap?: number;
+  column_rule?: string;
+  text_align?: 'left' | 'center' | 'right' | 'justify';
+  text_indent?: number;
+  hyphens?: boolean;
   scrollable?: boolean;
   selectable?: boolean;
   next_box?: string;
@@ -212,6 +216,7 @@ export interface Book {
   page_size: Size;
   fonts?: FontFace[];
   css?: string;
+  js?: string;
   default_master?: string;
   cover?: string;
   masters?: Master[];
@@ -221,6 +226,7 @@ export interface BookProps {
   page_size: Size;
   fonts: FontFace[];
   css: string;
+  js?: string;
   default_master?: string | null;
   cover?: string | null;
 }

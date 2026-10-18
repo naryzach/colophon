@@ -19,10 +19,13 @@
 .cl-va-middle { justify-content: center; }
 .cl-va-bottom { justify-content: flex-end; }
 .cl-text-in { box-sizing: border-box; width: 100%; }
+.cl-text-in[style*="column-count"] { height: 100%; }
 .cl-text-in > :first-child { margin-top: 0; }
 .cl-text-in p { margin: 0 0 .6em; }
 .cl-text-in h1, .cl-text-in h2, .cl-text-in h3, .cl-text-in h4 { margin: 0 0 .4em; line-height: 1.15; }
 .cl-text-in ul, .cl-text-in ol { margin: 0 0 .6em; padding-left: 1.4em; }
+.cl-text-in blockquote { margin: 0 0 .6em; padding-left: 1em; border-left: 3px solid #ccc; font-style: italic; }
+.cl-text-in s, .cl-text-in del { text-decoration: line-through; }
 .cl-scroll { overflow: auto; -webkit-overflow-scrolling: touch; }
 .cl-nosel { -webkit-user-select: none; user-select: none; }
 

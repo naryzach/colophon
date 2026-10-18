@@ -37,6 +37,27 @@
   const fileName = (p: string) => p.split('/').pop() ?? p;
   const effectiveTags = $derived((o?.tags ?? []).join(', '));
   const textNeighbors = $derived(o ? (ed.page?.objects.filter((other) => other.id !== o.id && other.kind.type === 'text') ?? []) : []);
+  const incomingThread = $derived(o ? ed.findIncomingThread(o.id) : null);
+  const outgoingTarget = $derived(o && o.kind.type === 'text' && o.kind.next_box ? ed.findObject(o.kind.next_box) : null);
+  let textInputEl: HTMLTextAreaElement | undefined = $state();
+
+  function wrapSelection(before: string, after: string) {
+    if (!textInputEl || !o || o.kind.type !== 'text') return;
+    const el = textInputEl;
+    const start = el.selectionStart;
+    const end = el.selectionEnd;
+    const val = el.value;
+    const selected = val.substring(start, end);
+    const rep = selected ? `${before}${selected}${after}` : `${before}Text${after}`;
+    const next = val.substring(0, start) + rep + val.substring(end);
+    el.value = next;
+    updKind('text', 'Format text', (t) => (t.html = next));
+    el.focus();
+    el.setSelectionRange(start + before.length, start + before.length + (selected ? selected.length : 4));
+  }
+
+  const tapScript = $derived(o?.bindings?.find((b) => b.on === 'tap')?.actions?.find((a) => a.do === 'script')?.code ?? '');
+  const loadScript = $derived(o?.bindings?.find((b) => b.on === 'load')?.actions?.find((a) => a.do === 'script')?.code ?? '');
 </script>
 
 {#if sel.length === 0}
@@ -113,9 +134,47 @@
 
   <!-- ---- what the object IS ---- -->
   {#if k.type === 'text'}
-    <Section title="Text">
-      <p class="hint">Double-click the text on the page to edit it. <kbd>Enter</kbd> also starts editing.</p>
-      <div class="row"><label for="va">Align</label>
+    <Section title="Text Content">
+      <div class="row" style="margin-bottom:8px">
+        <button class="btn small primary grow" onclick={() => (ed.editingText = o.id)} title="Enter canvas editing mode">
+          <Icon name="edit" size={14} /> Edit directly on page
+        </button>
+      </div>
+
+      <div class="text-source-box">
+        <div class="text-toolbar">
+          <button type="button" class="tb-btn" onclick={() => wrapSelection('<strong>', '</strong>')} title="Bold"><strong>B</strong></button>
+          <button type="button" class="tb-btn" onclick={() => wrapSelection('<em>', '</em>')} title="Italic"><em>I</em></button>
+          <button type="button" class="tb-btn" onclick={() => wrapSelection('<u>', '</u>')} title="Underline"><u>U</u></button>
+          <button type="button" class="tb-btn" onclick={() => wrapSelection('<s>', '</s>')} title="Strikethrough"><s>S</s></button>
+          <button type="button" class="tb-btn" onclick={() => wrapSelection('<h1>', '</h1>')} title="Heading 1">H1</button>
+          <button type="button" class="tb-btn" onclick={() => wrapSelection('<h2>', '</h2>')} title="Heading 2">H2</button>
+          <button type="button" class="tb-btn" onclick={() => wrapSelection('<p>', '</p>')} title="Paragraph">P</button>
+          <button type="button" class="tb-btn" onclick={() => wrapSelection('<blockquote><p>', '</p></blockquote>')} title="Blockquote">“”</button>
+          <button type="button" class="tb-btn" onclick={() => wrapSelection('<ul><li>', '</li></ul>')} title="Bullet list">• List</button>
+          <div class="spacer"></div>
+          <span class="muted" style="font-size:11px">HTML / Text</span>
+        </div>
+        <textarea
+          bind:this={textInputEl}
+          rows="6"
+          class="text-area-input"
+          value={k.html}
+          placeholder="Type or paste text here..."
+          oninput={(e) => updKind('text', 'Edit text', (t) => (t.html = e.currentTarget.value))}
+        ></textarea>
+      </div>
+    </Section>
+
+    <Section title="Typography & Layout">
+      <div class="row"><label for="ha">Align</label>
+        <div class="seg">
+          {#each [['left', 'Left'], ['center', 'Centre'], ['right', 'Right'], ['justify', 'Justify']] as [v, l]}
+            <button class:on={(k.text_align ?? 'left') === v} onclick={() => updKind('text', 'Text align', (t) => (t.text_align = v as any))}>{l}</button>
+          {/each}
+        </div>
+      </div>
+      <div class="row"><label for="va">V-Align</label>
         <div class="seg">
           {#each ['top', 'middle', 'bottom'] as v}
             <button class:on={(k.valign ?? 'top') === v} onclick={() => updKind('text', 'Vertical align', (t) => (t.valign = v as 'top'))}>{v}</button>
@@ -129,20 +188,85 @@
         <NumField label="Column gap" value={k.column_gap ?? 0} min={0} onchange={(v) => updKind('text', 'Column gap', (t) => (t.column_gap = v))} />
         <NumField label="Line height" value={k.line_height} step={0.1} min={0.5} onchange={(v) => updKind('text', 'Line height', (t) => (t.line_height = v))} />
         <NumField label="Letter space" value={k.letter_spacing} step={0.5} onchange={(v) => updKind('text', 'Letter spacing', (t) => (t.letter_spacing = v))} />
+        <NumField label="Indent px" value={k.text_indent ?? 0} min={0} step={1} onchange={(v) => updKind('text', 'First line indent', (t) => (t.text_indent = v || undefined))} />
       </div>
+      {#if (k.columns ?? 1) > 1}
+        <div class="row" style="margin-top:8px">
+          <label for="crule">Col Divider</label>
+          <select id="crule" class="grow" value={k.column_rule ?? ''} onchange={(e) => updKind('text', 'Column divider', (t) => (t.column_rule = e.currentTarget.value || undefined))}>
+            <option value="">None</option>
+            <option value="1px solid #d0d0d0">Thin solid (1px)</option>
+            <option value="2px solid #a0a0a0">Medium solid (2px)</option>
+            <option value="1px dashed #a0a0a0">Dashed (1px)</option>
+            <option value="1px dotted #a0a0a0">Dotted (1px)</option>
+          </select>
+        </div>
+      {/if}
       <div class="row" style="margin-top:8px"><label for="ff">Font</label>
         <input id="ff" class="grow" type="text" list="fonts" value={k.font_family ?? ''} placeholder="inherit" onchange={(e) => updKind('text', 'Font', (t) => (t.font_family = family(e.currentTarget.value)))} />
       </div>
       <ColorField label="Text colour" value={k.color} alpha={false} onchange={(v) => updKind('text', 'Text colour', (t) => (t.color = v))} />
-      <div class="row" style="margin-top:8px"><label for="next-box">Flow text to</label>
+      <label class="check" style="margin-top:8px"><input type="checkbox" checked={!!k.hyphens} onchange={(e) => updKind('text', 'Hyphenation', (t) => (t.hyphens = e.currentTarget.checked))} /> Auto-hyphenation (hyphens: auto)</label>
+      <label class="check"><input type="checkbox" checked={!!k.scrollable} onchange={(e) => updKind('text', 'Scrolling', (t) => (t.scrollable = e.currentTarget.checked))} /> Scrolls when the text is longer than the box</label>
+    </Section>
+
+    <Section title="Text Flow (Threading)">
+      <p class="hint">Thread text across boxes or pages. Overflow text will flow into the linked box.</p>
+
+      {#if incomingThread}
+        <div class="thread-card incoming">
+          <div class="thread-info">
+            <span class="thread-label">🔗 Linked from:</span>
+            <span class="thread-name" title={incomingThread.obj.name}>{incomingThread.pageTitle}: {incomingThread.obj.name || 'Text ' + incomingThread.obj.id}</span>
+          </div>
+          <div class="thread-btns">
+            <button class="btn tiny" onclick={() => ed.jumpToObject(incomingThread.obj.id)} title="Jump to source box">Jump</button>
+            <button class="btn tiny danger" onclick={() => ed.linkTextBox(incomingThread.obj.id, null)} title="Unlink incoming text flow">Unlink</button>
+          </div>
+        </div>
+      {/if}
+
+      <div class="row" style="margin-top:8px">
+        <label for="next-box">Flows to</label>
         <select id="next-box" class="grow" value={k.next_box ?? ''} onchange={(e) => updKind('text', 'Flow text to box', (t) => (t.next_box = e.currentTarget.value || undefined))}>
-          <option value="">(None)</option>
-          {#each textNeighbors as other}
-            <option value={other.id}>{other.name || 'Text ' + other.id}</option>
+          <option value="">(None - text stops here)</option>
+          {#each (ed.book?.pages ?? []) as pg, pIdx}
+            {@const pageBoxes = pg.objects.filter((other) => other.kind.type === 'text' && other.id !== o.id)}
+            {#if pageBoxes.length > 0}
+              <optgroup label="{pg.id === ed.pageId ? '★ This Page' : `Page ${pIdx + 1}`}: {pg.title || 'Untitled'}">
+                {#each pageBoxes as other}
+                  <option value={other.id}>{other.name || 'Text ' + other.id}</option>
+                {/each}
+              </optgroup>
+            {/if}
           {/each}
         </select>
       </div>
-      <label class="check" style="margin-top:8px"><input type="checkbox" checked={!!k.scrollable} onchange={(e) => updKind('text', 'Scrolling', (t) => (t.scrollable = e.currentTarget.checked))} /> Scrolls when the text is longer than the box</label>
+
+      <div class="thread-actions">
+        <button class="btn small grow" onclick={() => ed.createLinkedBox(o.id, 'next_page')} title="Create a linked text box on the next page (creating the page if needed)">
+          + Link to next page
+        </button>
+        <button class="btn small grow" onclick={() => ed.createLinkedBox(o.id, 'this_page')} title="Create a linked column / box on this page">
+          + Link on this page
+        </button>
+      </div>
+
+      {#if k.next_box}
+        <div class="thread-card outgoing">
+          <div class="thread-info">
+            <span class="thread-label">➔ Flows into:</span>
+            <span class="thread-name">
+              {outgoingTarget ? `${outgoingTarget.page.title}: ${outgoingTarget.obj.name || outgoingTarget.obj.id}` : k.next_box}
+            </span>
+          </div>
+          <div class="thread-btns">
+            <button class="btn tiny" onclick={() => ed.jumpToObject(k.next_box!)} title="Jump to linked target box">Jump</button>
+            <button class="btn tiny" onclick={() => ed.pushOverflow(o.id)} title="Push overflowing paragraphs into linked box">⚡ Split overflow</button>
+            <button class="btn tiny danger" onclick={() => updKind('text', 'Unlink', (t) => delete t.next_box)} title="Remove link">Unlink</button>
+          </div>
+        </div>
+      {/if}
     </Section>
   {:else if k.type === 'image'}
     <Section title="Image">
@@ -254,9 +378,109 @@
     </div>
   </Section>
 
-  <Section title="Advanced" open={false}>
+  <Section title="Advanced & Scripting" open={false}>
     <div class="field"><span>CSS classes</span><input type="text" value={o.class ?? ''} onchange={(e) => upd('CSS classes', (obj) => (obj.class = e.currentTarget.value.trim() || undefined))} /></div>
     <div class="field" style="margin-top:6px"><span>Extra CSS (declarations)</span><textarea rows="3" spellcheck="false" value={o.css ?? ''} placeholder="mix-blend-mode: multiply;" onchange={(e) => upd('CSS', (obj) => (obj.css = e.currentTarget.value.trim() || undefined))}></textarea></div>
+
+    {#if k.type === 'text'}
+      <div class="field" style="margin-top:8px">
+        <span>Raw HTML (source view)</span>
+        <textarea rows="4" spellcheck="false" value={k.html} onchange={(e) => updKind('text', 'Edit HTML source', (t) => (t.html = e.currentTarget.value))} placeholder="<p>Formatted HTML...</p>"></textarea>
+        <p class="hint">Direct HTML editing for rich text: spans, inline styles, tables, or custom classes.</p>
+      </div>
+    {:else if k.type === 'html'}
+      <div class="field" style="margin-top:8px">
+        <span>HTML Content</span>
+        <textarea rows="6" spellcheck="false" value={k.html} onchange={(e) => updKind('html', 'Edit HTML', (h) => (h.html = e.currentTarget.value))}></textarea>
+        <p class="hint">Custom HTML widget markup (supports <code>&lt;script&gt;</code>, <code>&lt;svg&gt;</code>, or <code>&lt;canvas&gt;</code>).</p>
+      </div>
+    {/if}
+
+    <div class="field" style="margin-top:10px">
+      <span>JavaScript (On Tap / Click)</span>
+      <textarea rows="4" spellcheck="false" value={tapScript} placeholder="// Run JS on tap&#10;// `this` is the DOM element, `event` is the click event" onchange={(e) => {
+        const code = e.currentTarget.value.trim();
+        upd('Edit Tap Script', (obj) => {
+          obj.bindings ??= [];
+          let tapBinding = obj.bindings.find((b) => b.on === 'tap');
+          if (!code) {
+            if (tapBinding) {
+              tapBinding.actions = tapBinding.actions.filter((a) => a.do !== 'script');
+              if (!tapBinding.actions.length) {
+                obj.bindings = obj.bindings.filter((b) => b.on !== 'tap');
+              }
+            }
+          } else {
+            if (!tapBinding) {
+              tapBinding = { on: 'tap', actions: [] };
+              obj.bindings.push(tapBinding);
+            }
+            const act = tapBinding.actions.find((a) => a.do === 'script');
+            if (act && act.do === 'script') {
+              act.code = code;
+            } else {
+              tapBinding.actions.push({ do: 'script', code });
+            }
+          }
+          if (!obj.bindings.length) delete obj.bindings;
+        });
+      }}></textarea>
+      <div class="row" style="margin-top:4px;gap:4px">
+        <button class="btn tiny" onclick={() => {
+          upd('Insert Tap Snippet', (obj) => {
+            obj.bindings ??= [];
+            let b = obj.bindings.find((x) => x.on === 'tap');
+            if (!b) { b = { on: 'tap', actions: [] }; obj.bindings.push(b); }
+            const act = b.actions.find((x) => x.do === 'script');
+            const snippet = "this.classList.toggle('cl-hide');";
+            if (act && act.do === 'script') { act.code = (act.code ? act.code + '\n' : '') + snippet; }
+            else { b.actions.push({ do: 'script', code: snippet }); }
+          });
+        }}>+ Toggle hide</button>
+        <button class="btn tiny" onclick={() => {
+          upd('Insert Tap Snippet', (obj) => {
+            obj.bindings ??= [];
+            let b = obj.bindings.find((x) => x.on === 'tap');
+            if (!b) { b = { on: 'tap', actions: [] }; obj.bindings.push(b); }
+            const act = b.actions.find((x) => x.do === 'script');
+            const snippet = "this.style.transform = 'scale(1.1)'; setTimeout(() => this.style.transform = '', 200);";
+            if (act && act.do === 'script') { act.code = (act.code ? act.code + '\n' : '') + snippet; }
+            else { b.actions.push({ do: 'script', code: snippet }); }
+          });
+        }}>+ Pulse anim</button>
+      </div>
+    </div>
+
+    <div class="field" style="margin-top:8px">
+      <span>JavaScript (On Page Load)</span>
+      <textarea rows="4" spellcheck="false" value={loadScript} placeholder="// Run JS when page loads&#10;// `this` is the DOM element" onchange={(e) => {
+        const code = e.currentTarget.value.trim();
+        upd('Edit Load Script', (obj) => {
+          obj.bindings ??= [];
+          let loadBinding = obj.bindings.find((b) => b.on === 'load');
+          if (!code) {
+            if (loadBinding) {
+              loadBinding.actions = loadBinding.actions.filter((a) => a.do !== 'script');
+              if (!loadBinding.actions.length) {
+                obj.bindings = obj.bindings.filter((b) => b.on !== 'load');
+              }
+            }
+          } else {
+            if (!loadBinding) {
+              loadBinding = { on: 'load', actions: [] };
+              obj.bindings.push(loadBinding);
+            }
+            const act = loadBinding.actions.find((a) => a.do === 'script');
+            if (act && act.do === 'script') {
+              act.code = code;
+            } else {
+              loadBinding.actions.push({ do: 'script', code });
+            }
+          }
+          if (!obj.bindings.length) delete obj.bindings;
+        });
+      }}></textarea>
+    </div>
   </Section>
 {/if}
 
@@ -273,4 +497,29 @@
   .preview img { max-width: 100%; max-height: 110px; }
   .file { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   code { font-size: 11px; }
+
+  .text-source-box { border: 1px solid var(--line); border-radius: 6px; overflow: hidden; background: var(--panel-2); }
+  .text-toolbar { display: flex; align-items: center; gap: 3px; padding: 4px 6px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  .tb-btn {
+    display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 22px; padding: 0 4px;
+    border: 1px solid transparent; border-radius: 4px; background: transparent; cursor: pointer; font-size: 11px; font-weight: 600;
+  }
+  .tb-btn:hover { background: var(--panel-2); border-color: var(--line); }
+  .text-area-input {
+    width: 100%; border: 0; background: transparent; padding: 8px; font-family: inherit; font-size: 12px; line-height: 1.4; resize: vertical; outline: none;
+  }
+  .text-area-input:focus { background: var(--panel); }
+
+  .thread-card {
+    display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--line);
+    background: var(--panel-2); font-size: 12px;
+  }
+  .thread-card.incoming { border-left: 3px solid var(--accent); }
+  .thread-card.outgoing { border-left: 3px solid #2b9cd1; }
+  .thread-info { display: flex; flex-direction: column; gap: 2px; }
+  .thread-label { font-size: 11px; font-weight: 700; color: var(--muted); }
+  .thread-name { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .thread-btns { display: flex; align-items: center; gap: 6px; }
+  .thread-actions { display: flex; gap: 6px; margin-top: 4px; }
+  .btn.tiny { height: 20px; padding: 0 6px; font-size: 11px; }
 </style>

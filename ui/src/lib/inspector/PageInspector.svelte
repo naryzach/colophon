@@ -9,6 +9,8 @@
   const masterChoice = $derived(page?.no_master ? '__none' : (page?.master ?? ''));
 
   const set = (label: string, fn: (p: NonNullable<typeof page>) => void) => ed.commitPage(label, fn);
+  const loadObj = $derived(page?.objects.find((o) => o.bindings?.some((b) => b.on === 'load' && b.actions.some((a) => a.do === 'script'))));
+  const pageLoadScript = $derived(loadObj?.bindings?.find((b) => b.on === 'load')?.actions?.find((a) => a.do === 'script')?.code ?? '');
 </script>
 
 {#if page}
@@ -53,6 +55,50 @@
     <div class="row">
       <button class="btn small" onclick={() => ed.duplicatePage(page.id)}>Duplicate page</button>
       <button class="btn small danger" onclick={() => confirm('Delete this page?') && ed.deletePage(page.id)}>Delete page</button>
+    </div>
+  </Section>
+
+  <Section title="Advanced & Scripting" open={false}>
+    <div class="field">
+      <span>Page On-Load JavaScript</span>
+      <textarea rows="5" spellcheck="false" value={pageLoadScript} placeholder={'// JavaScript executed when this page opens\nconsole.log("Page loaded");'} onchange={(e) => {
+        const code = e.currentTarget.value.trim();
+        set('Page load script', (p) => {
+          let target = p.objects.find((o) => o.bindings?.some((b) => b.on === 'load' && b.actions.some((a) => a.do === 'script')));
+          if (!code) {
+            if (target && target.bindings) {
+              const b = target.bindings.find((x) => x.on === 'load');
+              if (b) {
+                b.actions = b.actions.filter((a) => a.do !== 'script');
+                if (!b.actions.length) target.bindings = target.bindings.filter((x) => x.on !== 'load');
+              }
+              if (!target.bindings.length) delete target.bindings;
+            }
+          } else {
+            if (!target) {
+              target = p.objects[0];
+            }
+            if (target) {
+              target.bindings ??= [];
+              let b = target.bindings.find((x) => x.on === 'load');
+              if (!b) {
+                b = { on: 'load', actions: [] };
+                target.bindings.push(b);
+              }
+              const act = b.actions.find((a) => a.do === 'script');
+              if (act && act.do === 'script') {
+                act.code = code;
+              } else {
+                b.actions.push({ do: 'script', code });
+              }
+            }
+          }
+        });
+      }}></textarea>
+      <p class="muted" style="font-size:12px">Runs automatically when readers turn to this page.</p>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <button class="btn small" onclick={() => ed.insert('html')}>+ Insert HTML widget on page</button>
     </div>
   </Section>
 {/if}

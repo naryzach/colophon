@@ -24,6 +24,7 @@ pub struct Styles {
 
 /// Everything needed to read one part (slide, layout or master).
 pub struct PartCtx<'a> {
+    #[allow(dead_code)]
     pub part: &'a str,
     pub rels: &'a Rels,
     pub env: Env<'a>,

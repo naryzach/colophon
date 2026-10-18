@@ -29,6 +29,8 @@ pub struct BookProps {
     #[serde(default)]
     pub css: String,
     #[serde(default)]
+    pub js: String,
+    #[serde(default)]
     pub default_master: Option<String>,
     #[serde(default)]
     pub cover: Option<String>,
@@ -131,6 +133,7 @@ impl Book {
             page_size: self.page_size,
             fonts: self.fonts.clone(),
             css: self.css.clone(),
+            js: self.js.clone(),
             default_master: self.default_master.clone(),
             cover: self.cover.clone(),
         }
@@ -188,6 +191,7 @@ impl Book {
                 self.page_size = props.page_size;
                 self.fonts = props.fonts;
                 self.css = props.css;
+                self.js = props.js;
                 self.default_master = props.default_master;
                 self.cover = props.cover;
                 Ok((Op::SetBookProps { props: old }, Touched { book: true, ..Default::default() }))

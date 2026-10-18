@@ -33,11 +33,13 @@ impl Rels {
         all.first().map(|(_, r)| *r)
     }
 
+    #[allow(dead_code)]
     pub fn has_kind(&self, kind: &str) -> bool {
         self.by_id.values().any(|r| r.kind == kind)
     }
 
     #[cfg(test)]
+    #[allow(dead_code)]
     pub fn insert(&mut self, id: &str, rel: Rel) {
         self.by_id.insert(id.to_string(), rel);
     }

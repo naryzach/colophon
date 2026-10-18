@@ -958,61 +958,114 @@ fn import_iba_bundle(src: &Path, dest: &Path, pack: &mut Pack) -> Result<ImportR
         }
     }
 
-    // Extract paragraphs from index.xml
-    let mut paragraphs = Vec::new();
+    // Check if index.xml has explicit pages with titles (<page> or <sl:page>)
+    let mut explicit_pages: Vec<(String, Vec<String>)> = Vec::new();
+    let mut all_paragraphs = Vec::new();
     if let Some(xml_text) = pack.text("index.xml") {
         if let Ok(doc) = Document::parse(&xml_text) {
-            for node in doc.descendants().filter(|n| n.is_element() && n.tag_name().name() == "p") {
-                let t = text_of(node).trim().to_string();
-                if !t.is_empty() {
-                    paragraphs.push(t);
+            for node in doc.descendants().filter(|n| n.is_element() && (n.tag_name().name() == "page" || n.tag_name().name() == "sl:page")) {
+                let ptitle = node.attribute("title").unwrap_or("").to_string();
+                let mut ps = Vec::new();
+                for pnode in node.descendants().filter(|n| n.is_element() && n.tag_name().name() == "p") {
+                    let t = text_of(pnode).trim().to_string();
+                    if !t.is_empty() {
+                        ps.push(t);
+                    }
+                }
+                explicit_pages.push((ptitle, ps));
+            }
+            if explicit_pages.is_empty() {
+                for node in doc.descendants().filter(|n| n.is_element() && n.tag_name().name() == "p") {
+                    let t = text_of(node).trim().to_string();
+                    if !t.is_empty() {
+                        all_paragraphs.push(t);
+                    }
                 }
             }
         }
     }
 
-    let chunks: Vec<&[String]> = if paragraphs.is_empty() {
-        vec![]
-    } else {
-        paragraphs.chunks(6).collect()
-    };
+    if !explicit_pages.is_empty() {
+        for (pi, (ptitle, ps)) in explicit_pages.into_iter().enumerate() {
+            let pid = format!("p{}", pi + 1);
+            let mut objects = Vec::new();
+            let mut obj_id = 1;
 
-    let total_pages = chunks.len().max(image_assets.len().min(30)).max(1);
-    for pi in 0..total_pages {
-        let pid = format!("p{}", pi + 1);
-        let mut objects = Vec::new();
-        let mut obj_id = 1;
-
-        if let Some(chunk) = chunks.get(pi) {
-            let mut html = String::new();
-            for p in *chunk {
-                html.push_str(&format!("<p style=\"margin:0 0 12px 0;font-size:15px;line-height:1.4;\">{}</p>", colophon_core::xhtml::escape_text(p)));
+            if !ps.is_empty() {
+                let mut html = String::new();
+                for p in &ps {
+                    html.push_str(&format!("<p style=\"margin:0 0 12px 0;font-size:15px;line-height:1.4;\">{}</p>", colophon_core::xhtml::escape_text(p)));
+                }
+                let mut tb = TextBox::new(html);
+                tb.selectable = true;
+                let o = Object::new(format!("o{}", pi * 10 + obj_id), "Text", Rect::new(50.0, 50.0, 440.0, 668.0), Kind::Text(tb));
+                objects.push(o);
+                obj_id += 1;
             }
-            let mut tb = TextBox::new(html);
-            tb.selectable = true;
-            let o = Object::new(format!("o{}", pi * 10 + obj_id), "Text", Rect::new(50.0, 50.0, 440.0, 668.0), Kind::Text(tb));
-            objects.push(o);
-            obj_id += 1;
-        }
 
-        if let Some(img_rel) = image_assets.get(pi) {
-            let x = if objects.is_empty() { 50.0 } else { 520.0 };
-            let w = if objects.is_empty() { 924.0 } else { 450.0 };
-            let o = Object::new(format!("o{}", pi * 10 + obj_id), "Image", Rect::new(x, 50.0, w, 668.0), Kind::Image(ImageBox { fit: Fit::Contain, ..ImageBox::new(img_rel.clone()) }));
-            objects.push(o);
-        }
+            if let Some(img_rel) = image_assets.get(pi) {
+                let x = if objects.is_empty() { 50.0 } else { 520.0 };
+                let w = if objects.is_empty() { 924.0 } else { 450.0 };
+                let o = Object::new(format!("o{}", pi * 10 + obj_id), "Image", Rect::new(x, 50.0, w, 668.0), Kind::Image(ImageBox { fit: Fit::Contain, ..ImageBox::new(img_rel.clone()) }));
+                objects.push(o);
+            }
 
-        report.objects += objects.len();
-        book.pages.push(Page {
-            id: pid,
-            title: format!("Page {}", pi + 1),
-            chapter: (pi == 0).then(|| stem.to_string()),
-            master: None,
-            no_master: false,
-            background: None,
-            objects,
-        });
-        report.pages += 1;
+            report.objects += objects.len();
+            book.pages.push(Page {
+                id: pid,
+                title: if ptitle.is_empty() { format!("Page {}", pi + 1) } else { ptitle },
+                chapter: (pi == 0).then(|| stem.to_string()),
+                master: None,
+                no_master: false,
+                background: None,
+                objects,
+            });
+            report.pages += 1;
+        }
+    } else {
+        let chunks: Vec<&[String]> = if all_paragraphs.is_empty() {
+            vec![]
+        } else {
+            all_paragraphs.chunks(6).collect()
+        };
+
+        let total_pages = chunks.len().max(image_assets.len().min(30)).max(1);
+        for pi in 0..total_pages {
+            let pid = format!("p{}", pi + 1);
+            let mut objects = Vec::new();
+            let mut obj_id = 1;
+
+            if let Some(chunk) = chunks.get(pi) {
+                let mut html = String::new();
+                for p in *chunk {
+                    html.push_str(&format!("<p style=\"margin:0 0 12px 0;font-size:15px;line-height:1.4;\">{}</p>", colophon_core::xhtml::escape_text(p)));
+                }
+                let mut tb = TextBox::new(html);
+                tb.selectable = true;
+                let o = Object::new(format!("o{}", pi * 10 + obj_id), "Text", Rect::new(50.0, 50.0, 440.0, 668.0), Kind::Text(tb));
+                objects.push(o);
+                obj_id += 1;
+            }
+
+            if let Some(img_rel) = image_assets.get(pi) {
+                let x = if objects.is_empty() { 50.0 } else { 520.0 };
+                let w = if objects.is_empty() { 924.0 } else { 450.0 };
+                let o = Object::new(format!("o{}", pi * 10 + obj_id), "Image", Rect::new(x, 50.0, w, 668.0), Kind::Image(ImageBox { fit: Fit::Contain, ..ImageBox::new(img_rel.clone()) }));
+                objects.push(o);
+            }
+
+            report.objects += objects.len();
+            book.pages.push(Page {
+                id: pid,
+                title: format!("Page {}", pi + 1),
+                chapter: (pi == 0).then(|| stem.to_string()),
+                master: None,
+                no_master: false,
+                background: None,
+                objects,
+            });
+            report.pages += 1;
+        }
     }
 
     report.warn("imported from .iba authoring bundle; for complete interactive widgets and exact CSS layout, open or export the companion .ibooks file");

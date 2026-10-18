@@ -58,6 +58,10 @@
 
   // ------------------------------------------------------------------ pointer interaction
 
+  let lastClickTime = 0;
+  let lastClickId: string | null = null;
+  let lastClickPos = { x: 0, y: 0 };
+
   function onPointerDown(e: PointerEvent) {
     if (ed.editingText || e.button !== 0) return;
     const page = ed.page;
@@ -66,6 +70,20 @@
     const hit = hitTest(visible(page.objects), p.x, p.y);
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     if (hit) {
+      const now = Date.now();
+      const dist = Math.hypot(p.x - lastClickPos.x, p.y - lastClickPos.y);
+      const isSecondClickOnText = hit.kind.type === 'text' && lastClickId === hit.id && now - lastClickTime < 450 && dist < 8;
+      lastClickTime = now;
+      lastClickId = hit.id;
+      lastClickPos = p;
+
+      if (isSecondClickOnText) {
+        ed.setSelection([hit.id]);
+        ed.editingText = hit.id;
+        drag = null;
+        return;
+      }
+
       if (e.shiftKey) {
         ed.setSelection(ed.selection.includes(hit.id) ? ed.selection.filter((id) => id !== hit.id) : [...ed.selection, hit.id]);
         if (!ed.selection.includes(hit.id)) return;
@@ -74,6 +92,7 @@
       }
       drag = { kind: 'move', start: p, items: ed.selected.map((o) => ({ id: o.id, frame: { ...o.frame } })), moved: false };
     } else {
+      lastClickId = null;
       const base = e.shiftKey ? [...ed.selection] : [];
       if (!e.shiftKey) ed.selection = [];
       drag = { kind: 'marquee', start: p, base };

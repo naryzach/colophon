@@ -7,8 +7,9 @@ import { aabb, unionRects } from './geometry';
 import type { Book, BookProps, ImportDefaults, ImportReport, ImportResult, Issue, Master, Metadata, Obj, Op, Outcome, Page, Recent, Rendered, Rect, Status, Styles } from './types';
 
 export function domId(id: string): string {
+  if (!id) return '';
   let s = id.replace(/[^A-Za-z0-9_-]/g, '-');
-  if (!/^[A-Za-z]/.test(s)) s = 'o-' + s;
+  if (!/^[A-Za-z_]/.test(s)) s = 'o-' + s;
   return s;
 }
 
@@ -524,6 +525,238 @@ class EditorStore {
     });
   }
 
+  // ---------------------------------------------------------------- text threads & flow
+
+  findObject(id: string): { page: Page; obj: Obj } | null {
+    if (!this.book) return null;
+    for (const p of this.book.pages) {
+      const o = p.objects.find((x) => x.id === id);
+      if (o) return { page: p, obj: o };
+    }
+    for (const m of this.book.masters ?? []) {
+      const o = [...(m.below ?? []), ...(m.above ?? [])].find((x) => x.id === id);
+      if (o) return { page: { id: 'master:' + m.id, title: m.name, background: m.background, objects: [...(m.below ?? []), ...(m.above ?? [])] }, obj: o };
+    }
+    return null;
+  }
+
+  findAllTextObjects(): { pageId: string; pageTitle: string; pageIndex: number; obj: Obj }[] {
+    if (!this.book) return [];
+    const list: { pageId: string; pageTitle: string; pageIndex: number; obj: Obj }[] = [];
+    this.book.pages.forEach((p, idx) => {
+      for (const o of p.objects) {
+        if (o.kind.type === 'text') {
+          list.push({ pageId: p.id, pageTitle: p.title || `Page ${idx + 1}`, pageIndex: idx, obj: o });
+        }
+      }
+    });
+    return list;
+  }
+
+  findIncomingThread(targetId: string): { pageId: string; pageTitle: string; pageIndex: number; obj: Obj } | null {
+    if (!this.book) return null;
+    for (let idx = 0; idx < this.book.pages.length; idx++) {
+      const p = this.book.pages[idx];
+      for (const o of p.objects) {
+        if (o.kind.type === 'text' && o.kind.next_box === targetId) {
+          return { pageId: p.id, pageTitle: p.title || `Page ${idx + 1}`, pageIndex: idx, obj: o };
+        }
+      }
+    }
+    return null;
+  }
+
+  async linkTextBox(fromId: string, toId: string | null) {
+    const loc = this.findObject(fromId);
+    if (!loc) return;
+    if (loc.page.id === this.pageId) {
+      await this.updateObjects('Link text box', [fromId], (o) => {
+        if (o.kind.type === 'text') {
+          if (toId) o.kind.next_box = toId;
+          else delete o.kind.next_box;
+        }
+      });
+    } else {
+      const copy = $state.snapshot(loc.page) as Page;
+      const o = copy.objects.find((x) => x.id === fromId);
+      if (o && o.kind.type === 'text') {
+        if (toId) o.kind.next_box = toId;
+        else delete o.kind.next_box;
+        await this.edit('Link text box', [{ op: 'set_page', page: copy }]);
+      }
+    }
+  }
+
+  async jumpToObject(objId: string) {
+    const loc = this.findObject(objId);
+    if (!loc) return;
+    if (this.pageId !== loc.page.id) {
+      await this.selectPage(loc.page.id);
+    }
+    this.setSelection([loc.obj.id]);
+  }
+
+  async createLinkedBox(sourceId: string, targetMode: 'next_page' | 'this_page') {
+    if (!this.book) return;
+    const loc = this.findObject(sourceId);
+    if (!loc || loc.obj.kind.type !== 'text') return;
+    try {
+      const newObj = await call<Obj>('new_object', { kind: 'text', assets: [] });
+      if (newObj.kind.type === 'text') {
+        const srcKind = loc.obj.kind;
+        newObj.kind.font_family = srcKind.font_family;
+        newObj.kind.font_size = srcKind.font_size;
+        newObj.kind.color = srcKind.color;
+        newObj.kind.line_height = srcKind.line_height;
+        newObj.kind.letter_spacing = srcKind.letter_spacing;
+        newObj.kind.padding = srcKind.padding;
+        newObj.kind.columns = srcKind.columns;
+        newObj.kind.column_gap = srcKind.column_gap;
+        newObj.kind.valign = srcKind.valign;
+        newObj.kind.scrollable = srcKind.scrollable;
+        newObj.name = (loc.obj.name || 'Text') + ' (Cont.)';
+        newObj.kind.html = '';
+      }
+
+      if (targetMode === 'this_page') {
+        const pw = this.book.page_size.w;
+        const ph = this.book.page_size.h;
+        const sf = loc.obj.frame;
+        newObj.frame = { ...sf };
+        if (sf.x + sf.w * 2 + 20 <= pw) {
+          newObj.frame.x = Math.round(sf.x + sf.w + 20);
+        } else if (sf.y + sf.h * 2 + 20 <= ph) {
+          newObj.frame.y = Math.round(sf.y + sf.h + 20);
+        } else {
+          newObj.frame.x = Math.round(Math.min(pw - sf.w, sf.x + 30));
+          newObj.frame.y = Math.round(Math.min(ph - sf.h, sf.y + 30));
+        }
+
+        await this.commitPage('Create linked text box', (p) => {
+          const src = p.objects.find((x) => x.id === sourceId);
+          if (src && src.kind.type === 'text') {
+            src.kind.next_box = newObj.id;
+          }
+          p.objects.push(newObj);
+        });
+        this.setSelection([newObj.id]);
+        this.notify('Created and linked text box on current page');
+      } else {
+        const curIndex = this.book.pages.findIndex((p) => p.id === loc.page.id);
+        newObj.frame = { ...loc.obj.frame };
+
+        if (curIndex >= 0 && curIndex + 1 < this.book.pages.length) {
+          const targetPage = $state.snapshot(this.book.pages[curIndex + 1]) as Page;
+          targetPage.objects.push(newObj);
+
+          const sourcePage = $state.snapshot(loc.page) as Page;
+          const src = sourcePage.objects.find((x) => x.id === sourceId);
+          if (src && src.kind.type === 'text') {
+            src.kind.next_box = newObj.id;
+          }
+
+          await this.edit('Create linked text box on next page', [
+            { op: 'set_page', page: sourcePage },
+            { op: 'set_page', page: targetPage },
+          ]);
+          await this.selectPage(targetPage.id);
+          this.setSelection([newObj.id]);
+          this.notify(`Created linked text box on ${targetPage.title || 'Page ' + (curIndex + 2)}`);
+        } else {
+          const newP = await call<Page>('new_page', { title: `Page ${this.book.pages.length + 1}` });
+          newP.objects.push(newObj);
+
+          const sourcePage = $state.snapshot(loc.page) as Page;
+          const src = sourcePage.objects.find((x) => x.id === sourceId);
+          if (src && src.kind.type === 'text') {
+            src.kind.next_box = newObj.id;
+          }
+
+          const insertIndex = this.book.pages.length;
+          await this.edit('Create linked text box on new page', [
+            { op: 'set_page', page: sourcePage },
+            { op: 'insert_page', index: insertIndex, page: newP },
+          ]);
+          await this.selectPage(newP.id);
+          this.setSelection([newObj.id]);
+          this.notify(`Created new page with linked text box`);
+        }
+      }
+    } catch (e) {
+      this.fail(e);
+    }
+  }
+
+  async pushOverflow(sourceId: string) {
+    const loc = this.findObject(sourceId);
+    if (!loc || loc.obj.kind.type !== 'text' || !loc.obj.kind.next_box) return;
+    const targetLoc = this.findObject(loc.obj.kind.next_box);
+    if (!targetLoc || targetLoc.obj.kind.type !== 'text') {
+      this.notify('Target linked box not found in book', 'error');
+      return;
+    }
+
+    const html = loc.obj.kind.html || '';
+    if (!html.trim()) {
+      this.notify('No text content in source box to flow');
+      return;
+    }
+
+    const parser = new DOMParser();
+    const doc = parser.parseFromString(html, 'text/html');
+    const nodes = Array.from(doc.body.children);
+    if (nodes.length <= 1) {
+      const text = doc.body.textContent || '';
+      const words = text.split(/\s+/).filter(Boolean);
+      if (words.length > 20) {
+        const half = Math.floor(words.length / 2);
+        const keepHtml = `<p>${words.slice(0, half).join(' ')}</p>`;
+        const flowHtml = `<p>${words.slice(half).join(' ')}</p>`;
+        await this.applySplitText(loc, targetLoc, keepHtml, flowHtml);
+        return;
+      }
+      this.notify('Text is too short to split into overflow');
+      return;
+    }
+
+    const splitIndex = Math.max(1, Math.floor(nodes.length / 2));
+    const keepHtml = nodes.slice(0, splitIndex).map((n) => n.outerHTML).join('');
+    const flowHtml = nodes.slice(splitIndex).map((n) => n.outerHTML).join('');
+    await this.applySplitText(loc, targetLoc, keepHtml, flowHtml);
+  }
+
+  private async applySplitText(
+    srcLoc: { page: Page; obj: Obj },
+    tgtLoc: { page: Page; obj: Obj },
+    keepHtml: string,
+    flowHtml: string
+  ) {
+    const existingTargetHtml = tgtLoc.obj.kind.type === 'text' ? (tgtLoc.obj.kind.html || '') : '';
+    const newTargetHtml = existingTargetHtml ? (flowHtml + existingTargetHtml) : flowHtml;
+
+    if (srcLoc.page.id === tgtLoc.page.id) {
+      await this.commitPage('Flow overflow text', (p) => {
+        const s = p.objects.find((x) => x.id === srcLoc.obj.id);
+        const t = p.objects.find((x) => x.id === tgtLoc.obj.id);
+        if (s && s.kind.type === 'text') s.kind.html = keepHtml;
+        if (t && t.kind.type === 'text') t.kind.html = newTargetHtml;
+      });
+    } else {
+      const srcPage = $state.snapshot(srcLoc.page) as Page;
+      const tgtPage = $state.snapshot(tgtLoc.page) as Page;
+      const s = srcPage.objects.find((x) => x.id === srcLoc.obj.id);
+      const t = tgtPage.objects.find((x) => x.id === tgtLoc.obj.id);
+      if (s && s.kind.type === 'text') s.kind.html = keepHtml;
+      if (t && t.kind.type === 'text') t.kind.html = newTargetHtml;
+
+      await this.edit('Flow overflow across pages', [
+        { op: 'set_page', page: srcPage },
+        { op: 'set_page', page: tgtPage },
+      ]);
+    }
+    this.notify(`Pushed overflow to ${tgtLoc.obj.name || 'target box'} on ${tgtLoc.page.title}`);
+  }
+
   // ---------------------------------------------------------------- pages
 
   async addPage() {
@@ -648,6 +881,40 @@ class EditorStore {
       }
       await call<{ out: string }>('export_pdf', { out });
       this.notify(`Exported PDF document to ${out}`);
+    });
+  }
+
+  async exportIbooks() {
+    await this.run(async () => {
+      const name = (this.status.title || 'book').replace(/[^\w\- ]+/g, '').trim() || 'book';
+      let out: string | null = null;
+      try {
+        out = await call<string | null>('pick_save', { title: 'Export Apple iBooks (.ibooks)', name: `${name}.ibooks`, ext: 'ibooks' });
+        if (out === null) return;
+      } catch (e) {
+        if (!(e instanceof ApiError) || !/dialogs/.test(e.message)) throw e;
+        out = prompt('Save the iBooks file as (full path):', `${this.status.root ?? '.'}/../${name}.ibooks`);
+        if (!out) return;
+      }
+      const rep = await call<{ pages: number; assets: number; warnings: string[]; out: string }>('export_ibooks', { out });
+      this.notify(`Exported Apple iBooks publication with ${rep.pages} pages to ${rep.out}` + (rep.warnings?.length ? ` (${rep.warnings.length} warnings)` : ''));
+    });
+  }
+
+  async exportIba() {
+    await this.run(async () => {
+      const name = (this.status.title || 'book').replace(/[^\w\- ]+/g, '').trim() || 'book';
+      let out: string | null = null;
+      try {
+        out = await call<string | null>('pick_save', { title: 'Export iBooks Author (.iba)', name: `${name}.iba`, ext: 'iba' });
+        if (out === null) return;
+      } catch (e) {
+        if (!(e instanceof ApiError) || !/dialogs/.test(e.message)) throw e;
+        out = prompt('Save the iBooks Author file as (full path):', `${this.status.root ?? '.'}/../${name}.iba`);
+        if (!out) return;
+      }
+      const rep = await call<{ pages: number; assets: number; warnings: string[]; out: string }>('export_ibooks', { out });
+      this.notify(`Exported iBooks Author document with ${rep.pages} pages to ${rep.out}` + (rep.warnings?.length ? ` (${rep.warnings.length} warnings)` : ''));
     });
   }
 }

@@ -42,9 +42,10 @@
     <button class="icon-btn" onclick={() => ed.closeProject()} title="Close book"><Icon name="book" /></button>
     <strong>{ed.status.title || 'Untitled'}</strong>
     {#if ed.status.backing_file}
-      {@const isEpub = ed.status.backing_file.toLowerCase().endsWith('.epub')}
-      <span class="badge" class:pubcoder-badge={!isEpub} class:epub-badge={isEpub} title={`Editing in-place: ${ed.status.backing_file}`}>
-        {isEpub ? 'EPUB' : 'PubCoder'}
+      {@const ext = ed.status.backing_file.toLowerCase().split('.').pop() ?? ''}
+      {@const badgeLabel = ext === 'epub' ? 'EPUB' : ext === 'iba' ? 'IBA' : ext === 'ibooks' ? 'iBooks' : 'PubCoder'}
+      <span class="badge badge-{ext}" title={`Editing in-place: ${ed.status.backing_file}`}>
+        {badgeLabel}
       </span>
     {/if}
     {#if ed.status.dirty}<span class="dot" title="Unsaved changes"></span>{/if}
@@ -92,6 +93,8 @@
     {#if exportMenuOpen}
       <div class="export-menu">
         <button class="menu-item" onclick={() => { exportMenuOpen = false; ed.exportEpub(); }}><Icon name="export" size={14} /> EPUB 3 (.epub)</button>
+        <button class="menu-item" onclick={() => { exportMenuOpen = false; ed.exportIbooks(); }}><Icon name="book" size={14} /> Apple Books (.ibooks)</button>
+        <button class="menu-item" onclick={() => { exportMenuOpen = false; ed.exportIba(); }}><Icon name="book" size={14} /> iBooks Author (.iba)</button>
         <button class="menu-item" onclick={() => { exportMenuOpen = false; ed.exportPubcoder(); }}><Icon name="book" size={14} /> PubCoder (.pubcoder)</button>
         <button class="menu-item" onclick={() => { exportMenuOpen = false; ed.exportWeb(); }}><Icon name="play" size={14} /> Web Publication (HTML)</button>
         <button class="menu-item" onclick={() => { exportMenuOpen = false; ed.exportPdf(); }}><Icon name="rect" size={14} /> PDF Document (.pdf)</button>
@@ -116,8 +119,10 @@
   .badge { min-width: 16px; padding: 0 4px; border-radius: 8px; color: #fff; font-size: 11px; font-weight: 700; text-align: center; }
   .badge.err { background: var(--danger); }
   .badge.warn { background: var(--warn); }
-  .pubcoder-badge { background: #6366f1; padding: 2px 6px; border-radius: 6px; font-size: 10px; font-weight: 600; text-transform: uppercase; }
-  .epub-badge { background: #10b981; padding: 2px 6px; border-radius: 6px; font-size: 10px; font-weight: 600; text-transform: uppercase; }
+  .badge-pubcoder { background: #6366f1; padding: 2px 6px; border-radius: 6px; font-size: 10px; font-weight: 600; text-transform: uppercase; }
+  .badge-epub { background: #10b981; padding: 2px 6px; border-radius: 6px; font-size: 10px; font-weight: 600; text-transform: uppercase; }
+  .badge-iba { background: #0284c7; padding: 2px 6px; border-radius: 6px; font-size: 10px; font-weight: 600; text-transform: uppercase; }
+  .badge-ibooks { background: #d97706; padding: 2px 6px; border-radius: 6px; font-size: 10px; font-weight: 600; text-transform: uppercase; }
   .export-dropdown { position: relative; display: inline-flex; }
   .export-menu {
     position: absolute;

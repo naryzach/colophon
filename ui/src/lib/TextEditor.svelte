@@ -6,7 +6,7 @@
   import TextAlign from '@tiptap/extension-text-align';
   import Icon from './Icon.svelte';
   import { domId, ed } from './store.svelte';
-  import type { Obj } from './types';
+  import type { Obj, Page } from './types';
 
   let { host, obj, onDone }: { host: HTMLElement; obj: Obj; onDone: (html: string | null) => void } = $props();
 
@@ -33,7 +33,7 @@
     name: 'keepBlockStyle',
     addGlobalAttributes: () => [
       {
-        types: ['paragraph', 'heading', 'bulletList', 'orderedList', 'listItem'],
+        types: ['paragraph', 'heading', 'bulletList', 'orderedList', 'listItem', 'blockquote'],
         attributes: {
           style: { default: null, parseHTML: (el) => el.getAttribute('style'), renderHTML: (a) => (a.style ? { style: a.style } : {}) },
           class: { default: null, parseHTML: (el) => el.getAttribute('class'), renderHTML: (a) => (a.class ? { class: a.class } : {}) },
@@ -43,33 +43,69 @@
   });
 
   onMount(() => {
-    const el = host.querySelector<HTMLElement>('#' + CSS.escape(domId(obj.id)) + ' .cl-text-in');
+    const el = host.querySelector<HTMLElement>('[data-obj-id="' + CSS.escape(obj.id) + '"] .cl-text-in') ||
+               host.querySelector<HTMLElement>('#' + CSS.escape(domId(obj.id)) + ' .cl-text-in') ||
+               host.querySelector<HTMLElement>('#' + CSS.escape(obj.id) + ' .cl-text-in');
     if (!el || obj.kind.type !== 'text') {
       onDone(null);
       return;
     }
     const original = el.innerHTML;
+    const savedColumnCount = el.style.columnCount;
+    const savedColumnGap = el.style.columnGap;
+    const savedColumnRule = el.style.columnRule;
+    const savedHeight = el.style.height;
+
+    // Multi-column styling on the parent container must be temporarily suspended
+    // so Tiptap's root ProseMirror (.cl-edit) does not get squashed into column 1.
+    if (obj.kind.columns && obj.kind.columns > 1) {
+      el.style.columnCount = 'auto';
+      el.style.columnGap = 'normal';
+      el.style.columnRule = 'none';
+      el.style.height = '100%';
+    }
+    el.innerHTML = '';
+    const box = el.closest<HTMLElement>('.cl-obj');
+
     let flowTimer: ReturnType<typeof setTimeout> | undefined;
     function checkFlow() {
       if (obj.kind.type !== 'text' || !obj.kind.next_box || !editor) return;
-      const box = el?.closest<HTMLElement>('.cl-obj');
       const maxH = box?.clientHeight ?? obj.frame.h;
       const edEl = editor.view.dom;
-      if (edEl.scrollHeight > maxH && edEl.children.length > 1) {
+      const isOverflowing = () => {
+        if (obj.kind.type === 'text' && (obj.kind.columns ?? 1) > 1) {
+          return edEl.scrollWidth > edEl.clientWidth + 5 || edEl.scrollHeight > maxH + 5;
+        }
+        return edEl.scrollHeight > maxH;
+      };
+      if (isOverflowing() && edEl.children.length > 1) {
         const nextId = obj.kind.next_box;
-        const nextObj = ed.page?.objects.find((o) => o.id === nextId);
-        if (nextObj && nextObj.kind.type === 'text') {
-          const lastChild = edEl.lastElementChild;
-          if (lastChild && edEl.children.length > 1) {
-            const overflowHtml = lastChild.outerHTML;
+        const target = ed.findObject(nextId);
+        if (target && target.obj.kind.type === 'text') {
+          const overflowParts: string[] = [];
+          while (isOverflowing() && edEl.children.length > 1) {
+            const lastChild = edEl.lastElementChild;
+            if (!lastChild) break;
+            overflowParts.unshift(lastChild.outerHTML);
             lastChild.remove();
             changed = true;
-            const combinedNext = overflowHtml + (nextObj.kind.html || '');
-            void ed.updateObjects('Text flow', [nextId], (target) => {
-              if (target.kind.type === 'text') {
-                target.kind.html = combinedNext;
+          }
+          if (overflowParts.length) {
+            const addedHtml = overflowParts.join('');
+            const currentTargetHtml = target.obj.kind.html || '';
+            const combinedNext = currentTargetHtml ? (addedHtml + currentTargetHtml) : addedHtml;
+            if (target.page.id === ed.pageId) {
+              void ed.updateObjects('Text flow', [nextId], (t) => {
+                if (t.kind.type === 'text') t.kind.html = combinedNext;
+              });
+            } else {
+              const updatedPage = $state.snapshot(target.page) as Page;
+              const targetObj = updatedPage.objects.find((o) => o.id === nextId);
+              if (targetObj && targetObj.kind.type === 'text') {
+                targetObj.kind.html = combinedNext;
+                void ed.edit('Text flow to next page', [{ op: 'set_page', page: updatedPage }]);
               }
-            });
+            }
           }
         }
       }
@@ -87,6 +123,28 @@
       },
       onTransaction: () => tick++,
     });
+
+    const edEl = editor.view.dom;
+    if (obj.kind.columns && obj.kind.columns > 1) {
+      edEl.style.columnCount = String(obj.kind.columns);
+      edEl.style.columnGap = `${obj.kind.column_gap ?? 20}px`;
+      if (obj.kind.column_rule) {
+        edEl.style.columnRule = obj.kind.column_rule;
+      }
+    }
+    edEl.style.height = '100%';
+    edEl.style.boxSizing = 'border-box';
+    if (obj.kind.text_align) {
+      edEl.style.textAlign = obj.kind.text_align;
+    }
+    if (obj.kind.text_indent) {
+      edEl.style.textIndent = `${obj.kind.text_indent}px`;
+    }
+    if (obj.kind.hyphens) {
+      edEl.style.hyphens = 'auto';
+      (edEl.style as any).webkitHyphens = 'auto';
+    }
+
     editor.commands.focus('end');
 
     const place = () => {
@@ -103,7 +161,7 @@
 
     const outside = (e: PointerEvent) => {
       const t = e.target as Node | null;
-      if (t && (el.contains(t) || bar?.contains(t))) return;
+      if (t && ((box && box.contains(t)) || el.contains(t) || bar?.contains(t))) return;
       finish();
     };
     const key = (e: KeyboardEvent) => {
@@ -121,6 +179,10 @@
       clearTimeout(flowTimer);
       checkFlow();
       const html = changed ? editor!.getHTML() : null;
+      el.style.columnCount = savedColumnCount;
+      el.style.columnGap = savedColumnGap;
+      el.style.columnRule = savedColumnRule;
+      el.style.height = savedHeight;
       if (!changed) el!.innerHTML = original;
       onDone(html);
     }
@@ -129,6 +191,10 @@
       cancelAnimationFrame(raf);
       window.removeEventListener('pointerdown', outside, true);
       window.removeEventListener('keydown', key, true);
+      el.style.columnCount = savedColumnCount;
+      el.style.columnGap = savedColumnGap;
+      el.style.columnRule = savedColumnRule;
+      el.style.height = savedHeight;
       if (!done) {
         done = true;
         if (!changed) el.innerHTML = original;
@@ -156,10 +222,12 @@
   <button class:on={on('bold')} onclick={() => run((c) => c.toggleBold())} title="Bold (Ctrl+B)"><Icon name="bold" size={15} /></button>
   <button class:on={on('italic')} onclick={() => run((c) => c.toggleItalic())} title="Italic (Ctrl+I)"><Icon name="italic" size={15} /></button>
   <button class:on={on('underline')} onclick={() => run((c) => c.toggleUnderline())} title="Underline (Ctrl+U)"><Icon name="underline" size={15} /></button>
+  <button class:on={on('strike')} onclick={() => run((c) => c.toggleStrike())} title="Strikethrough (Ctrl+Shift+X)"><Icon name="strike" size={15} /></button>
   <i></i>
   <select title="Paragraph style" value={on('heading', { level: 1 }) ? '1' : on('heading', { level: 2 }) ? '2' : on('heading', { level: 3 }) ? '3' : '0'} onchange={(e) => { const v = +e.currentTarget.value; run((c) => (v ? c.setHeading({ level: v as 1 | 2 | 3 }) : c.setParagraph())); }}>
     <option value="0">Paragraph</option><option value="1">Heading 1</option><option value="2">Heading 2</option><option value="3">Heading 3</option>
   </select>
+  <button class:on={on('blockquote')} onclick={() => run((c) => c.toggleBlockquote())} title="Blockquote"><Icon name="quote" size={15} /></button>
   <select title="Font size" value={curSize().replace('px', '')} onchange={(e) => { const v = e.currentTarget.value; run((c) => (v ? c.setFontSize(v + 'px') : c.unsetFontSize())); }}>
     <option value="">Size</option>
     {#each sizes as s}<option value={s}>{s}</option>{/each}
@@ -176,6 +244,7 @@
   <button class:on={on('paragraph', { textAlign: 'left' })} onclick={() => run((c) => c.setTextAlign('left'))} title="Align left"><Icon name="alignleft" size={15} /></button>
   <button class:on={on('paragraph', { textAlign: 'center' })} onclick={() => run((c) => c.setTextAlign('center'))} title="Centre"><Icon name="aligncenter" size={15} /></button>
   <button class:on={on('paragraph', { textAlign: 'right' })} onclick={() => run((c) => c.setTextAlign('right'))} title="Align right"><Icon name="alignright" size={15} /></button>
+  <button class:on={on('paragraph', { textAlign: 'justify' })} onclick={() => run((c) => c.setTextAlign('justify'))} title="Justify"><Icon name="alignjustify" size={15} /></button>
   <i></i>
   <button onclick={() => run((c) => c.insertContent({ type: 'field', attrs: { name: 'page' } }))} title="Insert page number">#</button>
   <button onclick={() => run((c) => c.unsetAllMarks())} title="Clear formatting">Tx</button>
@@ -196,4 +265,6 @@
   .hint { margin-left: 4px; padding: 0 4px; color: var(--muted); font-size: 11px; white-space: nowrap; }
   :global(.cl-edit) { outline: none; min-height: 1em; cursor: text; }
   :global(.cl-edit p.is-empty:first-child::before) { content: attr(data-placeholder); color: #999; float: left; height: 0; pointer-events: none; }
+  :global(.cl-edit blockquote) { margin: 0 0 .6em; padding-left: 1em; border-left: 3px solid #ccc; font-style: italic; }
+  :global(.cl-edit s, .cl-edit del) { text-decoration: line-through; }
 </style>

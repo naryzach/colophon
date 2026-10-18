@@ -39,6 +39,7 @@ impl Pkg {
         }
     }
 
+    #[allow(dead_code)]
     pub fn exists(&self, name: &str) -> bool {
         match self {
             Pkg::Zip(z) => z.index_for_name(name).is_some(),
@@ -174,6 +175,7 @@ impl Doc {
         ids
     }
 
+    #[allow(dead_code)]
     pub fn len(&self) -> usize {
         self.objects.len()
     }

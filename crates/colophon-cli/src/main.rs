@@ -47,7 +47,7 @@ enum Cmd {
     /// Export a project (EPUB 3, PubCoder, standalone Web publication, or PDF)
     Build {
         project: PathBuf,
-        /// Export format: epub (default), pubcoder, web (or html), pdf
+        /// Export format: epub (default), pubcoder, ibooks, web (or html), pdf
         #[arg(short, long, default_value = "epub")]
         format: String,
         /// Output file or directory (default: based on format and project name)
@@ -303,8 +303,19 @@ fn build(
             println!("Wrote PDF document {} ({:.1} MB)", out.display(), size as f64 / 1_048_576.0);
             println!("{} pages", p.book.pages.len());
         }
+        "ibooks" | "ibook" | "iba" => {
+            let default_ext = if effective_format.eq_ignore_ascii_case("iba") { "iba" } else { "ibooks" };
+            let out = out.unwrap_or_else(|| PathBuf::from(format!("{stem}.{default_ext}")));
+            let r = colophon_export::export_ibooks(&p.book, &p.assets_dir(), &out).context("ibooks export failed")?;
+            let size = std::fs::metadata(&out).map(|m| m.len()).unwrap_or(0);
+            println!("Wrote Apple iBooks publication {} ({:.1} MB)", out.display(), size as f64 / 1_048_576.0);
+            println!("{} pages, {} assets ({:.1} MB of media)", r.pages, r.assets, r.asset_bytes as f64 / 1_048_576.0);
+            for w in &r.warnings {
+                println!("warning: {w}");
+            }
+        }
         other => {
-            bail!("unknown export format {other:?}; supported formats are epub, pubcoder, web, pdf");
+            bail!("unknown export format {other:?}; supported formats are epub, pubcoder, ibooks, web, pdf");
         }
     }
 
@@ -320,7 +331,15 @@ fn serve(project: Option<PathBuf>, port: u16, ui: Option<PathBuf>, dev: bool) ->
     }
     let srv = server::bind(port).with_context(|| format!("could not listen on 127.0.0.1:{port}"))?;
     let port = server::port_of(&srv);
-    let mut cfg = server::ServerConfig { ui_dir: ui, ..Default::default() };
+    let default_ui = ui.or_else(|| {
+        let candidates = [
+            PathBuf::from("ui/dist"),
+            PathBuf::from("../ui/dist"),
+            std::env::current_exe().ok().and_then(|p| p.parent().map(|d| d.join("ui"))).unwrap_or_default(),
+        ];
+        candidates.into_iter().find(|d| d.join("index.html").is_file())
+    });
+    let mut cfg = server::ServerConfig { ui_dir: default_ui, ..Default::default() };
     if dev {
         cfg.allow_origins = vec!["http://localhost:5173".into(), "http://127.0.0.1:5173".into()];
     }

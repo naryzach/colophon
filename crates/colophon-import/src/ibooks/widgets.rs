@@ -372,42 +372,113 @@ impl Importer {
         io.alt = "Practice picture: drag the labels to the corresponding drop targets".into();
         out.push(io);
 
-        let mut max_ans_bottom = img_rect.y;
-        let mut ans_x = img_rect.right() + 16.0;
-
+        let mut items = Vec::new();
         for (k, label) in q.children().filter(|c| c.is_element() && wtype(*c) == "review-text").enumerate() {
             let text = self.plain_html(doc, label);
             let region = attr(label, "data-review-target-region");
             let pts = super::path_points(region);
             let Some(bb) = super::bbox(&pts) else { continue };
-            let ans = geometry(attr(label, "data-review-answer-geometry")).map(|(w, h, x, y)| Rect::new(x, y, w, h)).unwrap_or(Rect::new(bb.right() + 10.0, bb.y, 130.0, 36.0));
-            ans_x = img_rect.x + ans.x;
+            items.push((k, text, bb));
+        }
 
+        if items.is_empty() {
+            return;
+        }
+
+        // 1. Drop targets on the picture
+        for (k, _text, bb) in &items {
             let match_tag = format!("{qid}-match-{k}");
-
-            // 1. Drop target on the picture
             let target_rect = Rect::new(img_rect.x + bb.x, img_rect.y + bb.y, bb.w.max(28.0), bb.h.max(28.0));
             let mut target_obj = Object::new(self.id("o"), format!("Target {}", k + 1), target_rect, Kind::Shape(ShapeBox::default()));
             target_obj.appearance.fill = Some(Color::rgba(0x01, 0xa4, 0xbd, 30));
             target_obj.appearance.border = Some(Border { color: Color::rgb(0x01, 0xa4, 0xbd), width: 2.0, style: BorderStyle::Dashed });
             target_obj.appearance.radius = 6.0;
             target_obj.class = "cl-drop-target".into();
-            target_obj.tags.push(match_tag.clone());
+            target_obj.tags.push(match_tag);
             target_obj.alt = format!("Drop target {}", k + 1);
             out.push(target_obj);
+        }
 
-            // 2. Draggable label card
-            let label_rect = Rect::new(img_rect.x + ans.x, img_rect.y + ans.y, ans.w.max(120.0), ans.h.max(32.0));
-            max_ans_bottom = max_ans_bottom.max(label_rect.bottom());
+        // 2. Setup the Answer Bank container
+        let n = items.len();
+        let card_h = 34.0f32;
+        let gap = 8.0f32;
+        let header_h = 32.0f32;
+        let reset_h = 34.0f32;
+        let right_space = frame.right() - img_rect.right();
 
-            let mut t = TextBox::new(text);
-            t.font_size = Some(15.0);
+        let (bank_x, bank_y, bank_w, bank_h, two_col) = if right_space >= 180.0 {
+            let bw = (right_space - 24.0).clamp(180.0, 260.0);
+            let bh = (header_h + n as f32 * (card_h + gap) + reset_h + 16.0).max(img_rect.h.min(420.0));
+            (img_rect.right() + 16.0, img_rect.y, bw, bh, false)
+        } else {
+            let bw = img_rect.w;
+            let cols = if n > 4 { 2 } else { 1 };
+            let rows = (n + cols - 1) / cols;
+            let bh = header_h + rows as f32 * (card_h + gap) + reset_h + 16.0;
+            (img_rect.x, img_rect.bottom() + 14.0, bw, bh, cols > 1)
+        };
+
+        // Bank background container shape
+        let mut bank_bg = Object::new(self.id("o"), "Option Bank Container", Rect::new(bank_x, bank_y, bank_w, bank_h), Kind::Shape(ShapeBox::default()));
+        bank_bg.appearance.fill = Some(Color::rgb(0xf6, 0xf8, 0xfa));
+        bank_bg.appearance.border = Some(Border { color: Color::rgb(0xd0, 0xd7, 0xde), width: 1.5, style: BorderStyle::Solid });
+        bank_bg.appearance.radius = 8.0;
+        bank_bg.appearance.shadow = Some(Shadow { color: Color::rgba(0, 0, 0, 15), dx: 0.0, dy: 1.0, blur: 4.0, spread: 0.0 });
+        bank_bg.alt = "Answer Option Bank".into();
+        out.push(bank_bg);
+
+        // Bank header label
+        let header_html = "<div style=\"font-weight:700;font-size:12px;color:#57606a;letter-spacing:0.8px;text-align:center;text-transform:uppercase;\">Option Bank</div>".to_string();
+        let mut header_tb = TextBox::new(header_html);
+        header_tb.selectable = false;
+        let header_obj = Object::new(self.id("o"), "Option Bank Header", Rect::new(bank_x, bank_y + 8.0, bank_w, 20.0), Kind::Text(header_tb));
+        out.push(header_obj);
+
+        // 3. Shuffled slot assignments for the draggable cards
+        let mut slots: Vec<usize> = (0..n).collect();
+        if n > 1 {
+            // Deterministic pseudo-random shuffle so slots are mixed and not identical to target numbers
+            let mut seed = (n * 37 + 17) as u64;
+            for i in (1..n).rev() {
+                seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+                let j = (seed >> 33) as usize % (i + 1);
+                slots.swap(i, j);
+            }
+            if slots[0] == 0 {
+                slots.swap(0, 1);
+            }
+        }
+
+        // 4. Draggable cards in their bank slots
+        for (idx, (k, text, _bb)) in items.iter().enumerate() {
+            let slot = slots[idx];
+            let match_tag = format!("{qid}-match-{k}");
+
+            let (card_x, card_y, card_w) = if two_col {
+                let col = slot % 2;
+                let row = slot / 2;
+                let cw = (bank_w - 32.0) / 2.0;
+                let cx = bank_x + 12.0 + col as f32 * (cw + 8.0);
+                let cy = bank_y + header_h + 4.0 + row as f32 * (card_h + gap);
+                (cx, cy, cw)
+            } else {
+                let cw = bank_w - 24.0;
+                let cx = bank_x + 12.0;
+                let cy = bank_y + header_h + 4.0 + slot as f32 * (card_h + gap);
+                (cx, cy, cw)
+            };
+
+            let card_rect = Rect::new(card_x, card_y, card_w, card_h);
+
+            let mut t = TextBox::new(text.clone());
+            t.font_size = Some(14.0);
             t.color = Some(Color::rgb(0x22, 0x22, 0x22));
             t.padding = 6.0;
             t.valign = VAlign::Middle;
             t.selectable = false;
 
-            let mut drag_obj = Object::new(self.id("o"), format!("Label {}", k + 1), label_rect, Kind::Text(t));
+            let mut drag_obj = Object::new(self.id("o"), format!("Option {}", idx + 1), card_rect, Kind::Text(t));
             drag_obj.appearance.fill = Some(Color::WHITE);
             drag_obj.appearance.border = Some(Border { color: Color::rgb(0xb0, 0xb0, 0xb0), width: 1.5, style: BorderStyle::Solid });
             drag_obj.appearance.shadow = Some(Shadow { color: Color::rgba(0, 0, 0, 35), dx: 0.0, dy: 2.0, blur: 6.0, spread: 0.0 });
@@ -417,8 +488,15 @@ impl Importer {
             out.push(drag_obj);
         }
 
-        // 3. Reset button
-        let reset_rect = Rect::new(ans_x, max_ans_bottom + 12.0, 96.0, 30.0);
+        // 5. Reset button
+        let max_cards_y = if two_col {
+            let rows = (n + 1) / 2;
+            bank_y + header_h + 4.0 + rows as f32 * (card_h + gap)
+        } else {
+            bank_y + header_h + 4.0 + n as f32 * (card_h + gap)
+        };
+        let reset_w = 110.0f32;
+        let reset_rect = Rect::new(bank_x + (bank_w - reset_w) / 2.0, max_cards_y + 6.0, reset_w, 28.0);
         let btn = Button { title: "↺ Reset".into(), font_family: None, font_size: Some(13.0), color: Some(Color::rgb(0x44, 0x44, 0x44)) };
         let mut reset_obj = Object::new(self.id("o"), "Reset labels".to_string(), reset_rect, Kind::Button(btn));
         reset_obj.appearance.fill = Some(Color::rgb(0xee, 0xee, 0xee));
@@ -428,7 +506,7 @@ impl Importer {
         reset_obj.tags.push(format!("{qid}-reset"));
         out.push(reset_obj);
 
-        self.report.converted("drag-the-label question -> interactive drag-and-drop quiz");
+        self.report.converted("drag-the-label question -> interactive drag-and-drop quiz with option bank");
     }
 
     // -------------------------------------------------------------------------------

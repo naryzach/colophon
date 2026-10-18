@@ -33,7 +33,7 @@
 
   async function openInPlaceFile() {
     try {
-      const files = await call<string[] | null>('pick_files', { title: 'Edit Book In Place', filter: 'inplace', multiple: false });
+      const files = await call<string[] | null>('pick_files', { title: 'Edit Book In Place', filter: 'in_place', multiple: false });
       if (files && files.length > 0) {
         await ed.openProject(files[0]);
       }
@@ -70,11 +70,12 @@
 
     <section>
       <h2>Open</h2>
-      <label class="field"><span>A book folder, .pubcoder, or .epub file</span><input type="text" bind:value={openPath} placeholder="Choose with the button, or paste a path" onkeydown={(e) => e.key === 'Enter' && openBook()} /></label>
+      <label class="field"><span>A book folder or editable file</span><input type="text" bind:value={openPath} placeholder="Choose with the button, or paste a path" onkeydown={(e) => e.key === 'Enter' && openBook()} /></label>
       <div class="actions">
         <button class="btn primary" onclick={openBook}><Icon name="folder" size={16} /> Open folder…</button>
-        <button class="btn" onclick={openInPlaceFile} title="Edit a .pubcoder or .epub file directly in place without importing"><Icon name="book" size={16} /> Edit in place…</button>
+        <button class="btn" onclick={openInPlaceFile} title="Edit a .pubcoder, .epub, .iba, or .ibooks file directly in place without importing"><Icon name="book" size={16} /> Edit in place…</button>
       </div>
+      <p class="inplace-note">Supported in-place formats: <code>.pubcoder</code>, <code>.epub</code>, <code>.iba</code>, <code>.ibooks</code></p>
 
       {#if ed.recent.length}
         <h3>Recent</h3>
@@ -109,4 +110,6 @@
   .recent { display: flex; flex-direction: column; align-items: flex-start; width: 100%; padding: 8px 10px; border: 1px solid transparent; border-radius: 8px; background: transparent; cursor: pointer; text-align: left; }
   .recent:hover { background: var(--panel-2); border-color: var(--line); }
   .recent small { color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .inplace-note { margin: 4px 0 0; font-size: 12px; color: var(--muted); line-height: 1.4; }
+  .inplace-note code { font-size: 11px; padding: 2px 4px; border-radius: 4px; background: var(--panel-2); font-family: monospace; }
 </style>

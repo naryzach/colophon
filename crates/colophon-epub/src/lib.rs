@@ -197,8 +197,11 @@ pub fn export(book: &Book, assets_dir: &Path, sink: &mut dyn Sink, options: &Exp
     sink.put_text("EPUB/nav.xhtml", &package::nav_xhtml(book))?;
     sink.put_text("EPUB/css/colophon.css", package::CSS)?;
     sink.put_text("EPUB/css/book.css", &css)?;
-    if uses_runtime {
+    if uses_runtime || !book.js.is_empty() {
         sink.put_text("EPUB/js/colophon.js", package::JS)?;
+    }
+    if !book.js.is_empty() {
+        sink.put_text("EPUB/js/book.js", &book.js)?;
     }
     Ok(report)
 }
@@ -268,5 +271,29 @@ mod tests {
         assert!(!safe_asset("../secret.txt"));
         assert!(!safe_asset("/etc/passwd"));
         assert!(safe_asset("images/a.png"));
+    }
+
+    #[test]
+    fn book_js_is_exported() {
+        let (_dir, mut p) = demo();
+        p.book.js = "console.log('global book js');".into();
+        let mut buf = Cursor::new(Vec::new());
+        let mut sink = ZipSink::new(&mut buf).unwrap();
+        let _ = export(&p.book, &p.assets_dir(), &mut sink, &ExportOptions::default()).unwrap();
+        sink.finish().unwrap();
+
+        let mut z = zip::ZipArchive::new(Cursor::new(buf.into_inner())).unwrap();
+        let mut book_js = String::new();
+        z.by_name("EPUB/js/book.js").unwrap().read_to_string(&mut book_js).unwrap();
+        assert!(book_js.contains("global book js"));
+
+        let mut page = String::new();
+        z.by_name(&format!("EPUB/pages/{}.xhtml", p.book.pages[0].id)).unwrap().read_to_string(&mut page).unwrap();
+        assert!(page.contains("<script type=\"text/javascript\" src=\"../js/book.js\"></script>"));
+
+        let mut opf = String::new();
+        z.by_name("EPUB/package.opf").unwrap().read_to_string(&mut opf).unwrap();
+        assert!(opf.contains("js-book"));
+        assert!(opf.contains("properties=\"scripted\""));
     }
 }

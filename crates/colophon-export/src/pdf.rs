@@ -435,7 +435,15 @@ fn render_text_box(t: &TextBox, o: &Object, book: &Book, content: &mut Content) 
     let max_w = (o.frame.w - t.padding * 2.0).max(10.0) * SCALE;
     let bottom_limit = (book.page_size.h - (o.frame.y + o.frame.h)) * SCALE;
 
-    let wrapped_lines = wrap_lines(&plain_lines, max_w, fs);
+    let cols = t.columns.max(1) as usize;
+    let col_gap = t.column_gap * SCALE;
+    let col_w = if cols > 1 {
+        ((max_w - (cols - 1) as f32 * col_gap) / cols as f32).max(10.0)
+    } else {
+        max_w
+    };
+
+    let wrapped_lines = wrap_lines(&plain_lines, col_w, fs);
 
     let text_color = t.color.unwrap_or(Color { r: 0, g: 0, b: 0, a: 255 });
 
@@ -455,19 +463,40 @@ fn render_text_box(t: &TextBox, o: &Object, book: &Book, content: &mut Content) 
     content.save_state();
     content.set_fill_rgb(text_color.r as f32 / 255.0, text_color.g as f32 / 255.0, text_color.b as f32 / 255.0);
 
-    for (i, line) in wrapped_lines.iter().enumerate() {
-        let baseline_y = top_y - fs - (i as f32 * lh) - (t.padding * SCALE);
+    let mut cur_col = 0;
+    let mut line_in_col = 0;
+
+    for line in &wrapped_lines {
+        let mut baseline_y = top_y - fs - (line_in_col as f32 * lh) - (t.padding * SCALE);
         if baseline_y < bottom_limit - fs {
-            break;
+            cur_col += 1;
+            if cur_col >= cols {
+                break;
+            }
+            line_in_col = 0;
+            baseline_y = top_y - fs - (t.padding * SCALE);
         }
 
+        let col_left = left_x + (cur_col as f32 * (col_w + col_gap));
         let ascii_bytes = sanitize_type1(line);
         if !ascii_bytes.is_empty() {
             content.begin_text();
             content.set_font(font_name, fs);
-            content.next_line(left_x, baseline_y);
+            content.next_line(col_left, baseline_y);
             content.show(Str(&ascii_bytes));
             content.end_text();
+        }
+        line_in_col += 1;
+    }
+
+    if t.column_rule.is_some() && cols > 1 {
+        content.set_stroke_rgb(0.78, 0.81, 0.84);
+        content.set_line_width(0.75);
+        for c in 1..cols {
+            let rule_x = left_x + c as f32 * (col_w + col_gap) - (col_gap / 2.0);
+            content.move_to(rule_x, top_y - (t.padding * SCALE));
+            content.line_to(rule_x, bottom_limit + (t.padding * SCALE));
+            content.stroke();
         }
     }
 

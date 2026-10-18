@@ -1,9 +1,13 @@
 //! Colophon export formats: PubCoder (.pubcoder), Standalone Web Player (HTML/CSS/JS), and PDF.
 
+pub mod iba;
+pub mod ibooks;
 pub mod pdf;
 pub mod pubcoder;
 pub mod web;
 
+pub use iba::export_iba;
+pub use ibooks::export_ibooks;
 pub use pdf::export_pdf;
 pub use pubcoder::export_pubcoder;
 pub use web::export_web;
@@ -15,6 +19,8 @@ use std::path::{Path, PathBuf};
 pub enum Error {
     #[error("I/O error at {}: {source}", path.display())]
     Io { path: PathBuf, source: io::Error },
+    #[error("I/O error: {0}")]
+    IoRaw(#[from] io::Error),
     #[error("zip error: {0}")]
     Zip(#[from] zip::result::ZipError),
     #[error("sqlite error: {0}")]

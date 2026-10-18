@@ -157,12 +157,31 @@ impl Renderer<'_> {
                 found.push(rel);
                 Some(format!("{prefix}{}", &value["assets/".len()..]))
             }
-            "style" if value.contains("url(assets/") || value.contains("url('assets/") || value.contains("url(\"assets/") => {
-                for part in value.split("assets/").skip(1) {
-                    let end = part.find([')', '\'', '"']).unwrap_or(part.len());
-                    found.push(part[..end].to_string());
-                }
-                Some(value.replace("url(assets/", &format!("url({prefix}")).replace("url('assets/", &format!("url('{prefix}")).replace("url(\"assets/", &format!("url(\"{prefix}")))
+            "src" | "href" | "poster" | "data"
+                if value.starts_with("images/")
+                    || value.starts_with("media/")
+                    || value.starts_with("fonts/")
+                    || value.starts_with("audio/")
+                    || value.starts_with("video/") =>
+            {
+                let rel = value.split(['#', '?']).next().unwrap_or("").to_string();
+                found.push(rel);
+                Some(format!("{prefix}{value}"))
+            }
+            "style" if value.contains("url(assets/") || value.contains("url('assets/") || value.contains("url(\"assets/")
+                || value.contains("url(images/") || value.contains("url('images/") || value.contains("url(\"images/")
+                || value.contains("url(fonts/") || value.contains("url('fonts/") || value.contains("url(\"fonts/") => {
+                let mut s = value.to_string();
+                s = s.replace("url(assets/", &format!("url({prefix}"))
+                    .replace("url('assets/", &format!("url('{prefix}"))
+                    .replace("url(\"assets/", &format!("url(\"{prefix}"))
+                    .replace("url(images/", &format!("url({prefix}images/"))
+                    .replace("url('images/", &format!("url('{prefix}images/"))
+                    .replace("url(\"images/", &format!("url(\"{prefix}images/"))
+                    .replace("url(fonts/", &format!("url({prefix}fonts/"))
+                    .replace("url('fonts/", &format!("url('{prefix}fonts/"))
+                    .replace("url(\"fonts/", &format!("url(\"{prefix}fonts/"));
+                Some(s)
             }
             _ => None,
         });
@@ -371,7 +390,7 @@ impl Renderer<'_> {
             cls.push_str(o.class.trim());
         }
 
-        let mut attrs = format!(" id=\"{}\"", dom_id(&o.id));
+        let mut attrs = format!(" id=\"{}\" data-obj-id=\"{}\"", dom_id(&o.id), escape_attr(&o.id));
         if !o.tags.is_empty() {
             let tags: Vec<String> = o.tags.iter().map(|t| tag_name(t)).collect();
             let _ = write!(attrs, " data-tags=\"{}\"", escape_attr(&tags.join(" ")));
@@ -424,7 +443,21 @@ impl Renderer<'_> {
                     let _ = write!(inner, "letter-spacing:{}px;", fmt_num(l));
                 }
                 if t.columns > 1 {
-                    let _ = write!(inner, "column-count:{};column-gap:{}px;", t.columns, fmt_num(t.column_gap));
+                    let _ = write!(inner, "column-count:{};column-gap:{}px;height:100%;box-sizing:border-box;", t.columns, fmt_num(t.column_gap));
+                    if let Some(rule) = &t.column_rule {
+                        let _ = write!(inner, "column-rule:{rule};");
+                    }
+                }
+                if let Some(align) = &t.text_align {
+                    let _ = write!(inner, "text-align:{align};");
+                }
+                if let Some(indent) = t.text_indent {
+                    if indent > 0.0 {
+                        let _ = write!(inner, "text-indent:{}px;", fmt_num(indent));
+                    }
+                }
+                if t.hyphens {
+                    inner.push_str("hyphens:auto;-webkit-hyphens:auto;");
                 }
                 let body = self.rich(&t.html);
                 let _ = write!(out, "<div class=\"{c}\"{attrs} style=\"{}\"><div class=\"cl-text-in\" style=\"{}\">{body}</div></div>", escape_attr(&style), escape_attr(&inner));

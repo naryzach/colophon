@@ -44,6 +44,9 @@ pub struct Book {
     /// Book-wide CSS appended after the built-in stylesheet (text styles live here).
     #[serde(default, skip_serializing_if = "String::is_empty")]
     pub css: String,
+    /// Book-wide JavaScript appended to the runtime.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    pub js: String,
     /// Master applied to every page that does not choose its own.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub default_master: Option<String>,
@@ -108,6 +111,7 @@ impl Book {
             page_size: Size::default(),
             fonts: vec![],
             css: String::new(),
+            js: String::new(),
             default_master: None,
             cover: None,
             masters: vec![],
@@ -412,6 +416,14 @@ pub struct TextBox {
     pub columns: u8,
     #[serde(default, skip_serializing_if = "is_default")]
     pub column_gap: f32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub column_rule: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text_align: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub text_indent: Option<f32>,
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub hyphens: bool,
     /// Overflowing text scrolls inside the box instead of being clipped.
     #[serde(default, skip_serializing_if = "is_default")]
     pub scrollable: bool,
@@ -442,6 +454,10 @@ impl TextBox {
             letter_spacing: None,
             columns: 1,
             column_gap: 0.0,
+            column_rule: None,
+            text_align: None,
+            text_indent: None,
+            hyphens: false,
             scrollable: false,
             selectable: true,
             next_box: None,

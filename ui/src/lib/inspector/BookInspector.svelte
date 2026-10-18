@@ -19,6 +19,7 @@
       page_size: { ...book!.page_size },
       fonts: $state.snapshot(book!.fonts ?? []) as BookProps['fonts'],
       css: book!.css ?? '',
+      js: book!.js ?? '',
       default_master: book!.default_master ?? null,
       cover: book!.cover ?? null,
     };
@@ -115,6 +116,15 @@
   <Section title="Book stylesheet (CSS)" open={false}>
     <textarea rows="10" spellcheck="false" value={book.css ?? ''} placeholder={'p { font-size: 20px; }\nh1 { color: #0b6e7a; }'} onchange={(e) => setProps((p) => (p.css = e.currentTarget.value))}></textarea>
     <p class="muted" style="font-size:12px">Applies to every page, and inside the editor canvas too. Use <code>url(assets/…)</code> for files in the book.</p>
+  </Section>
+
+  <Section title="Advanced & Scripting (JavaScript)" open={false}>
+    <textarea rows="10" spellcheck="false" value={book.js ?? ''} placeholder={'// Global JavaScript: executes on all pages\nwindow.myBookHelper = function() {\n  console.log("Book loaded");\n};'} onchange={(e) => setProps((p) => (p.js = e.currentTarget.value))}></textarea>
+    <p class="muted" style="font-size:12px">Global JavaScript code loaded across all pages in EPUB export, standalone web players, and previews. Use this for interactive logic, sound managers, state persistence, or math helpers.</p>
+    <div class="row" style="margin-top:6px;gap:4px">
+      <button class="btn tiny" onclick={() => setProps((p) => (p.js = (p.js ? p.js + '\n\n' : '') + '// Save reading position\nwindow.saveProgress = function(pageId) {\n  localStorage.setItem("book_last_page", pageId);\n};'))}>+ Save progress</button>
+      <button class="btn tiny" onclick={() => setProps((p) => (p.js = (p.js ? p.js + '\n\n' : '') + '// Global sound player\nwindow.playSound = function(src) {\n  new Audio(src).play();\n};'))}>+ Audio player</button>
+    </div>
   </Section>
 {/if}
 

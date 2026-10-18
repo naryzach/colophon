@@ -128,13 +128,15 @@ impl Session {
     pub fn open(&mut self, path: &Path) -> Res<()> {
         let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
 
-        if path.is_file() && (ext == "pubcoder" || ext == "epub") {
+        if path.is_file() && (ext == "pubcoder" || ext == "epub" || ext == "iba" || ext == "ibooks") {
             let temp = tempfile::tempdir().map_err(|e| e.to_string())?;
             let project_dir = temp.path().join("book.colophon");
             if ext == "pubcoder" {
                 colophon_import::import_pubcoder(path, &project_dir).map_err(|e| e.to_string())?;
-            } else {
+            } else if ext == "epub" {
                 colophon_import::import_epub(path, &project_dir).map_err(|e| e.to_string())?;
+            } else if ext == "iba" || ext == "ibooks" {
+                colophon_import::import_ibooks(path, &project_dir).map_err(|e| e.to_string())?;
             }
             let p = Project::open(&project_dir).map_err(|e| e.to_string())?;
             self.reset(Some(p));
@@ -145,9 +147,9 @@ impl Session {
 
         if path.is_file() {
             match ext.as_str() {
-                "ibooks" | "iba" | "idml" | "designcraft" | "key" | "pages" | "pptx" | "pdf" => {
+                "idml" | "designcraft" | "key" | "pages" | "pptx" | "pdf" => {
                     return Err(format!(
-                        "'{ext}' is an importable format. Use 'Import a book' below to import it into a project, or choose an editable format (.pubcoder, .epub, or a .colophon project folder)."
+                        "'{ext}' is an importable format. Use 'Import a book' below to import it into a project, or choose an editable format (.pubcoder, .epub, .iba, .ibooks, or a .colophon project folder)."
                     ));
                 }
                 "indd" => {
@@ -187,8 +189,10 @@ impl Session {
             let ext = backing.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
             if ext == "pubcoder" {
                 colophon_export::export_pubcoder(&p.book, &p.assets_dir(), backing).map_err(|e| e.to_string())?;
-            } else if ext == "epub" {
+            } else if ext == "epub" || ext == "ibooks" {
                 colophon_epub::export_epub(&p.book, &p.assets_dir(), backing, &colophon_epub::ExportOptions::default()).map_err(|e| e.to_string())?;
+            } else if ext == "iba" {
+                colophon_export::export_iba(&p.book, &p.assets_dir(), backing).map_err(|e| e.to_string())?;
             }
         }
         self.dirty = false;
@@ -422,5 +426,38 @@ mod tests {
         let mut s2 = Session::new();
         s2.open(&pubcoder_file).unwrap();
         assert_eq!(s2.book().unwrap().pages[0].title, "Modified Page In Place");
+    }
+
+    #[test]
+    fn inplace_iba_editing() {
+        let d = tempfile::tempdir().unwrap();
+        let iba_file = d.path().join("test_book.iba");
+
+        // 1. Create a sample .iba file using export_iba
+        let mut book = Book::new("Original IBA Title");
+        let p1 = book.blank_page("Page 1");
+        book.pages.push(p1);
+        colophon_export::export_iba(&book, d.path(), &iba_file).unwrap();
+
+        // 2. Open it via session
+        let mut s = Session::new();
+        s.open(&iba_file).unwrap();
+        assert_eq!(s.status().backing_file.as_deref(), Some(iba_file.to_str().unwrap()));
+        assert!(!s.status().dirty);
+
+        // 3. Edit page title
+        let mut page = s.book().unwrap().pages[0].clone();
+        page.title = "Modified IBA Page".into();
+        s.edit("Rename page", vec![Op::SetPage { page }]).unwrap();
+        assert!(s.status().dirty);
+
+        // 4. Save
+        s.save().unwrap();
+        assert!(!s.status().dirty);
+
+        // 5. Reopen
+        let mut s2 = Session::new();
+        s2.open(&iba_file).unwrap();
+        assert_eq!(s2.book().unwrap().pages[0].title, "Modified IBA Page");
     }
 }
