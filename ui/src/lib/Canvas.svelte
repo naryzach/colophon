@@ -4,8 +4,8 @@
   import type { Obj, Rect } from './types';
   import TextEditor from './TextEditor.svelte';
 
-  let viewport: HTMLDivElement;
-  let stage: HTMLDivElement;
+  let viewport: HTMLDivElement | undefined = $state();
+  let stage: HTMLDivElement | undefined = $state();
   let pageEl: HTMLDivElement | undefined = $state();
   let vw = $state(0);
   let vh = $state(0);
@@ -37,7 +37,7 @@
   const view = (o: Obj): Frame => draft[o.id] ?? { ...o.frame, rotation: o.rotation ?? 0 };
 
   function toPage(e: PointerEvent | MouseEvent) {
-    const b = stage.getBoundingClientRect();
+    const b = stage!.getBoundingClientRect();
     return { x: (e.clientX - b.left) / zoom, y: (e.clientY - b.top) / zoom };
   }
 

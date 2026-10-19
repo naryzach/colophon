@@ -9,13 +9,14 @@
 
   let el: HTMLDivElement;
   let editor: Editor | undefined;
-  let last = value;
+  let last = '';
   let focused = $state(false);
   let tick = $state(0);
 
   const clean = (h: string) => (h === '<p></p>' ? '' : h);
 
   onMount(() => {
+    last = value;
     editor = new Editor({
       element: el,
       content: value,

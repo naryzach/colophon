@@ -1,6 +1,7 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
   let { title, children, actions, open = true }: { title: string; children: Snippet; actions?: Snippet; open?: boolean } = $props();
+  // svelte-ignore state_referenced_locally
   let isOpen = $state(open);
 </script>
 

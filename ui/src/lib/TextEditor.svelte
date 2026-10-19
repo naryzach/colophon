@@ -179,10 +179,10 @@
       clearTimeout(flowTimer);
       checkFlow();
       const html = changed ? editor!.getHTML() : null;
-      el.style.columnCount = savedColumnCount;
-      el.style.columnGap = savedColumnGap;
-      el.style.columnRule = savedColumnRule;
-      el.style.height = savedHeight;
+      el!.style.columnCount = savedColumnCount;
+      el!.style.columnGap = savedColumnGap;
+      el!.style.columnRule = savedColumnRule;
+      el!.style.height = savedHeight;
       if (!changed) el!.innerHTML = original;
       onDone(html);
     }
