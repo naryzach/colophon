@@ -1,0 +1,37 @@
+name: CI
+
+# Runs on the homelab runner (label "linux": Rust, Node and the Tauri/GTK libraries are installed there; no containers involved).
+# Windows and macOS are not covered here: the Forgejo runner only supports Linux. The GitHub workflows in .github/ still cover them.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+env:
+  CARGO_TARGET_DIR: /home/runner/cache/colophon-target   # persistent between runs, so builds are incremental
+  CARGO_BUILD_JOBS: "3"
+  CARGO_TERM_COLOR: never
+
+jobs:
+  engine:
+    name: Rust engine
+    runs-on: linux
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      # The default workspace members are the engine crates; the desktop shell is built in the release workflow.
+      - run: cargo test
+
+  ui:
+    name: Editor UI
+    runs-on: linux
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ui
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - run: npm test
+      - run: npm run check
+      - run: npm run build
