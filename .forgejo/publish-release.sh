@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Create (or reuse) the Forgejo release for a tag and upload files to it. Re-running a tag build replaces assets of the same name.
+# A tag with a dash in it (v1.2.0-rc1) is published as a pre-release.
 # Usage: publish-release.sh <tag> <title> <notes-file> <file>...
 # Env:   FORGEJO_API    e.g. http://host:3000/api/v1/repos/owner/repo
 #        FORGEJO_TOKEN  the job's automatic token (github.token) or a personal token with write:repository
@@ -15,7 +16,7 @@ $1"; }
 
 id=$(curl -sS "${auth[@]}" "$FORGEJO_API/releases/tags/$tag" | json 'print(d["id"] if isinstance(d, dict) and "id" in d else "")')
 if [ -z "$id" ]; then
-  payload=$(python3 -c 'import json,sys; print(json.dumps({"tag_name": sys.argv[1], "name": sys.argv[2], "body": open(sys.argv[3]).read(), "draft": False, "prerelease": False}))' "$tag" "$title" "$notes")
+  payload=$(python3 -c 'import json,sys; print(json.dumps({"tag_name": sys.argv[1], "name": sys.argv[2], "body": open(sys.argv[3]).read(), "draft": False, "prerelease": "-" in sys.argv[1]}))' "$tag" "$title" "$notes")
   id=$(curl -fsS "${auth[@]}" -H 'Content-Type: application/json' -d "$payload" "$FORGEJO_API/releases" | json 'print(d["id"])')
   echo "created release $tag (id $id)"
 else

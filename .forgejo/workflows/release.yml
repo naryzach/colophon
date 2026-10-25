@@ -25,7 +25,11 @@ jobs:
         run: |
           VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
           TAURI=$(sed -n 's/.*"version": "\(.*\)".*/\1/p' app/src-tauri/tauri.conf.json | head -1)
-          [ "v$VERSION" = "${{ github.ref_name }}" ] || { echo "tag ${{ github.ref_name }} does not match the workspace version $VERSION"; exit 1; }
+          # v0.1.0 is a release; v0.1.0-rc1 (a dash suffix) is accepted too and published as a pre-release
+          case "${{ github.ref_name }}" in
+            "v$VERSION"|"v$VERSION"-*) ;;
+            *) echo "tag ${{ github.ref_name }} does not match the workspace version $VERSION"; exit 1 ;;
+          esac
           [ "$TAURI" = "$VERSION" ] || { echo "tauri.conf.json says $TAURI but the workspace says $VERSION"; exit 1; }
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
 
