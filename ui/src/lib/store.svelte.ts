@@ -264,8 +264,11 @@ class EditorStore {
 
   async save() {
     await this.run(async () => {
+      const before = this.status.last_backup;
       this.status = await call<Status>('save');
-      this.notify('Saved');
+      // The first in-place save keeps the original file aside; say where, so it is never a surprise.
+      const kept = this.status.last_backup;
+      this.notify(kept && kept !== before ? `Saved. Your original file was kept as ${kept.split(/[\\/]/).pop()}` : 'Saved');
     });
   }
 

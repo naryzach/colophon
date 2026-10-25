@@ -252,6 +252,8 @@ export interface Status {
   open: boolean;
   root: string | null;
   backing_file?: string | null;
+  /** Where the first in-place save of this session kept a copy of the original file. */
+  last_backup?: string | null;
   title: string;
   dirty: boolean;
   can_undo: boolean;

@@ -217,6 +217,12 @@ struct Importer<R: Read + Seek> {
 
 impl<R: Read + Seek> Importer<R> {
     /// Copies an asset into the project the first time it is used and returns its asset path.
+    /// Like [`asset`](Self::asset), but looked up by the catalog path (`images/x.png`).
+    fn asset_by_path(&mut self, path: &str) -> Option<String> {
+        let id = self.rows.iter().find(|(_, r)| r.path == path).map(|(id, _)| id.clone())?;
+        self.asset(&id)
+    }
+
     fn asset(&mut self, id: &str) -> Option<String> {
         let id = id.trim();
         if id.is_empty() {
@@ -506,6 +512,7 @@ impl<R: Read + Seek> Importer<R> {
         let op = getf(&p, "opacity").unwrap_or(1.0);
         o.opacity = if (0.0..1.0).contains(&op) { op } else { 1.0 };
         o.hidden = flag(&p, "hidden");
+        o.locked = flag(&p, "isLocked");
         o.alt = p.get("alternativeText").copied().unwrap_or("").trim().to_string();
         o.decorative = flag(&p, "isDecorative");
         o.appearance = self.appearance(&p);
@@ -701,10 +708,38 @@ pub fn import(src: &Path, dest: &Path) -> Result<ImportReport> {
         return Err(Error::Msg("the project has no pages".into()));
     }
 
+    // Files that are only mentioned inside rich text, embedded HTML or the book CSS (not by an object's
+    // picture field) still belong to the book: bring them along so nothing dangles after a round trip.
+    for rel in book.asset_refs() {
+        if !imp.assets_dir.join(&rel).is_file() {
+            imp.asset_by_path(&rel);
+        }
+    }
+
+    // The cover and the exact font families that Colophon itself wrote (PubCoder's catalog has no place for them).
+    if let Some(id) = rp.get("colophonCover").map(|s| s.trim()).filter(|s| !s.is_empty()) {
+        book.cover = imp.asset(id);
+    }
+    let mut fonts_restored = false;
+    if let Some(list) = rp.get("colophonFonts").and_then(|j| serde_json::from_str::<Vec<serde_json::Value>>(j).ok()) {
+        for f in list {
+            let Some(id) = f["id"].as_str() else { continue };
+            if let Some(src) = imp.asset(id) {
+                book.fonts.push(FontFace {
+                    family: f["family"].as_str().unwrap_or("").to_string(),
+                    weight: f["weight"].as_u64().unwrap_or(400) as u16,
+                    italic: f["italic"].as_bool().unwrap_or(false),
+                    src,
+                });
+                fonts_restored = true;
+            }
+        }
+    }
+
     // Fonts: those the package ships, plus any whose name the project uses.
     let rows: Vec<(String, AssetRow)> = imp.rows.iter().map(|(k, v)| (k.clone(), v.clone())).collect();
     let mut fonts: Vec<(String, String)> = vec![];
-    for (id, row) in rows.iter().filter(|(_, r)| r.category == "font") {
+    for (id, row) in rows.iter().filter(|(_, r)| r.category == "font" && !fonts_restored) {
         let stem = row.name.rsplit_once('.').map_or(row.name.as_str(), |(s, _)| s).to_string();
         if (row.in_package || xml.contains(&stem) || book.css.contains(&stem)) && !stem.is_empty() {
             fonts.push((id.clone(), stem));

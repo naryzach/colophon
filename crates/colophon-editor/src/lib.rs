@@ -4,6 +4,7 @@
 //! book directly; they send commands such as `edit`, `undo`, `render_page`, `export_epub`.
 
 pub mod import;
+pub mod inplace;
 pub mod recent;
 pub mod server;
 pub mod session;

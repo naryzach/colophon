@@ -169,7 +169,10 @@ pub fn import(src: &Path, dest: &Path) -> Result<ImportReport> {
 
     // 5. Extract all media/fonts/images
     for (_id, (href, media_type)) in &manifest_items {
-        if media_type.contains("html") || media_type.contains("xml") || href.ends_with(".ncx") {
+        // Skip documents (pages, the navigation file, the package file). `image/svg+xml` also contains "xml",
+        // but it is a picture, and dropping it silently lost every SVG image in every book.
+        let is_picture = media_type.starts_with("image/");
+        if media_type.contains("html") || (media_type.contains("xml") && !is_picture) || href.ends_with(".ncx") {
             continue;
         }
         let full_zip_path = if opf_base.is_empty() {
@@ -925,6 +928,40 @@ mod tests {
             _ => false,
         });
         assert!(has_intro, "expected text object with introduction on page 2");
+    }
+
+    /// A fixed-layout EPUB whose only picture is an SVG (as Colophon's own exports often are).
+    fn build_svg_epub(path: &Path) {
+        let file = File::create(path).unwrap();
+        let mut zip = ZipWriter::new(file);
+        let opts = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+        zip.start_file("mimetype", opts).unwrap();
+        zip.write_all(b"application/epub+zip").unwrap();
+        zip.start_file("META-INF/container.xml", opts).unwrap();
+        zip.write_all(br#"<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>"#).unwrap();
+        zip.start_file("OEBPS/content.opf", opts).unwrap();
+        zip.write_all(br#"<?xml version="1.0" encoding="UTF-8"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>SVG EPUB</dc:title><dc:language>en</dc:language><meta property="rendition:layout">pre-paginated</meta></metadata><manifest><item id="p1" href="pages/p1.xhtml" media-type="application/xhtml+xml"/><item id="logo" href="images/logo.svg" media-type="image/svg+xml"/></manifest><spine><itemref idref="p1"/></spine></package>"#).unwrap();
+        zip.start_file("OEBPS/images/logo.svg", opts).unwrap();
+        zip.write_all(b"<svg xmlns='http://www.w3.org/2000/svg' width='40' height='20'/>").unwrap();
+        zip.start_file("OEBPS/pages/p1.xhtml", opts).unwrap();
+        zip.write_all(br#"<!DOCTYPE html><html xmlns="http://www.w3.org/1999/xhtml"><head><meta name="viewport" content="width=1024,height=768"/><title>One</title></head><body><div style="position:absolute;left:40px;top:50px;width:200px;height:100px;"><img src="../images/logo.svg" alt="Logo"/></div></body></html>"#).unwrap();
+        zip.finish().unwrap();
+    }
+
+    #[test]
+    fn svg_pictures_are_imported() {
+        let dir = tempfile::tempdir().unwrap();
+        let epub_path = dir.path().join("svg.epub");
+        let dest = dir.path().join("out.colophon");
+        build_svg_epub(&epub_path);
+
+        let report = import(&epub_path, &dest).unwrap();
+        assert_eq!(report.assets, 1, "the SVG is copied into the project");
+        let project = Project::open(&dest).unwrap();
+        let Kind::Image(img) = &project.book.pages[0].objects[0].kind else { panic!("the SVG should become an image object") };
+        assert!(img.src.ends_with("logo.svg"), "{}", img.src);
+        assert!(project.assets_dir().join(&img.src).is_file());
+        assert_eq!(project.book.pages[0].objects[0].alt, "Logo");
     }
 
     #[test]

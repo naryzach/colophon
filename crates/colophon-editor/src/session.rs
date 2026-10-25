@@ -25,6 +25,10 @@ pub struct Session {
     pub preview_dir: Option<PathBuf>,
     pub backing_file: Option<PathBuf>,
     pub temp_dir: Option<tempfile::TempDir>,
+    /// The original file has been copied aside this session (only the first save of a session does that).
+    backup_made: bool,
+    /// Where the most recent backup of the original went.
+    pub last_backup: Option<PathBuf>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -40,6 +44,8 @@ pub struct Status {
     pub open: bool,
     pub root: Option<String>,
     pub backing_file: Option<String>,
+    /// The copy of the original file made by the first in-place save of this session.
+    pub last_backup: Option<String>,
     pub title: String,
     pub dirty: bool,
     pub can_undo: bool,
@@ -123,6 +129,8 @@ impl Session {
         self.dirty = false;
         self.backing_file = None;
         self.temp_dir = None;
+        self.backup_made = false;
+        self.last_backup = None;
     }
 
     pub fn open(&mut self, path: &Path) -> Res<()> {
@@ -185,15 +193,14 @@ impl Session {
     pub fn save(&mut self) -> Res<()> {
         let p = self.project.as_mut().ok_or_else(|| "no project is open".to_string())?;
         p.save().map_err(|e| e.to_string())?;
-        if let Some(backing) = &self.backing_file {
-            let ext = backing.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
-            if ext == "pubcoder" {
-                colophon_export::export_pubcoder(&p.book, &p.assets_dir(), backing).map_err(|e| e.to_string())?;
-            } else if ext == "epub" || ext == "ibooks" {
-                colophon_epub::export_epub(&p.book, &p.assets_dir(), backing, &colophon_epub::ExportOptions::default()).map_err(|e| e.to_string())?;
-            } else if ext == "iba" {
-                colophon_export::export_iba(&p.book, &p.assets_dir(), backing).map_err(|e| e.to_string())?;
+        if let Some(backing) = self.backing_file.clone() {
+            // Never writes over the original until the new file has been read back and checked, and keeps
+            // a copy of the original the first time (see `inplace`).
+            let saved = crate::inplace::save_in_place(&p.book, &p.assets_dir(), &backing, !self.backup_made)?;
+            if let Some(b) = saved.backup {
+                self.last_backup = Some(b);
             }
+            self.backup_made = true;
         }
         self.dirty = false;
         Ok(())
@@ -205,6 +212,7 @@ impl Session {
                 open: false,
                 root: None,
                 backing_file: None,
+                last_backup: None,
                 title: String::new(),
                 dirty: false,
                 can_undo: false,
@@ -220,6 +228,7 @@ impl Session {
                 open: true,
                 root: Some(self.backing_file.as_ref().unwrap_or(&p.root).to_string_lossy().to_string()),
                 backing_file: self.backing_file.as_ref().map(|b| b.to_string_lossy().to_string()),
+                last_backup: self.last_backup.as_ref().map(|b| b.to_string_lossy().to_string()),
                 title: p.book.meta.title.clone(),
                 dirty: self.dirty,
                 can_undo: !self.undo.is_empty(),
