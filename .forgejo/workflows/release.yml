@@ -5,6 +5,7 @@ name: Release (Linux)
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
 
 env:
   CARGO_TARGET_DIR: /home/runner/cache/colophon-target
@@ -25,13 +26,17 @@ jobs:
         run: |
           VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
           TAURI=$(sed -n 's/.*"version": "\(.*\)".*/\1/p' app/src-tauri/tauri.conf.json | head -1)
-          # v0.1.0 is a release; v0.1.0-rc1 (a dash suffix) is accepted too and published as a pre-release
-          case "${{ github.ref_name }}" in
+          TAG="${{ github.ref_name }}"
+          if [ "$TAG" = "main" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="v$VERSION"
+          fi
+          case "$TAG" in
             "v$VERSION"|"v$VERSION"-*) ;;
-            *) echo "tag ${{ github.ref_name }} does not match the workspace version $VERSION"; exit 1 ;;
+            *) echo "tag $TAG does not match the workspace version $VERSION"; exit 1 ;;
           esac
           [ "$TAURI" = "$VERSION" ] || { echo "tauri.conf.json says $TAURI but the workspace says $VERSION"; exit 1; }
           echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
 
       - name: Engine tests
         run: cargo test
@@ -60,7 +65,7 @@ jobs:
           cp "$CARGO_TARGET_DIR"/release/bundle/deb/*.deb out/
           tar -czf "out/Colophon_${VERSION}_linux_x86_64_portable.tar.gz" -C "$CARGO_TARGET_DIR/release" colophon-app colophon -C "$PWD" README.md LICENSE-MIT LICENSE-APACHE
           (cd out && sha256sum * > SHA256SUMS)
-          PREV=$(git describe --tags --abbrev=0 "${{ github.ref_name }}^" 2>/dev/null || true)
+          PREV=$(git describe --tags --abbrev=0 "$TAG^" 2>/dev/null || true)
           { echo "Colophon $VERSION (Linux x86_64: .deb, portable archive with the desktop app and the CLI)"; echo
-            git log --pretty='- %s' ${PREV:+$PREV..}"${{ github.ref_name }}" | head -60; } > out/notes.md
-          bash .forgejo/publish-release.sh "${{ github.ref_name }}" "Colophon $VERSION" out/notes.md out/*.deb out/*.tar.gz out/SHA256SUMS
+            git log --pretty='- %s' ${PREV:+$PREV..}"$TAG" | head -60; } > out/notes.md
+          bash .forgejo/publish-release.sh "$TAG" "Colophon $VERSION" out/notes.md out/*.deb out/*.tar.gz out/SHA256SUMS
