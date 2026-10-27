@@ -124,7 +124,7 @@ jobs:
 
           cp -R "$APP_PATH" dmg_staging/
           ln -s /Applications dmg_staging/Applications
-          hdiutil create -volname "Colophon" -srcfolder dmg_staging -ov -format UDZO "out/Colophon_${VERSION}_aarch64.dmg"
+          hdiutil create -volname "Colophon" -srcfolder dmg_staging -ov -format UDZO "out/Colophon-macOS-arm64.dmg"
           rm -rf dmg_staging
 
       - name: Publish macOS Release
@@ -135,4 +135,4 @@ jobs:
           PREV=$(git describe --tags --abbrev=0 "$TAG^" 2>/dev/null || true)
           { echo "Colophon $VERSION (macOS Apple Silicon: .dmg installer, .app, and CLI)"; echo
             git log --pretty='- %s' ${PREV:+$PREV..}"$TAG" | head -60; } > out/notes.md
-          bash .forgejo/publish-release.sh "$TAG" "Colophon $VERSION" out/notes.md out/Colophon_${VERSION}_aarch64.dmg out/Colophon_${VERSION}_macos_arm64.app.tar.gz out/Colophon_${VERSION}_macos_arm64_portable.tar.gz
+          bash .forgejo/publish-release.sh "$TAG" "Colophon $VERSION" out/notes.md out/Colophon-macOS-arm64.dmg out/Colophon_${VERSION}_macos_arm64.app.tar.gz out/Colophon_${VERSION}_macos_arm64_portable.tar.gz
