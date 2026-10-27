@@ -1,26 +1,26 @@
-name: Release (Linux)
+name: Release Installers (Linux & macOS)
 
-# Push a tag such as v0.1.0 (it must equal the workspace version in Cargo.toml) to build the Linux desktop app and CLI
-# on the homelab runner and attach them to a Forgejo release. Windows and macOS builds are not possible on this runner.
+# Push a tag such as v0.1.0 (it must equal the workspace version in Cargo.toml) to build:
+# - Linux desktop app (.deb) & portable archive on the homelab Proxmox runner
+# - macOS desktop app (.dmg & .app) on the M4 Mac runner
 on:
   push:
     tags: ['v*']
   workflow_dispatch:
 
-env:
-  CARGO_TARGET_DIR: /home/runner/cache/colophon-target
-  CARGO_BUILD_JOBS: "3"
-  CARGO_TERM_COLOR: never
-
 jobs:
   linux:
-    name: Build and publish
+    name: Build and publish (Linux Runner)
     runs-on: linux
     timeout-minutes: 90
+    env:
+      CARGO_TARGET_DIR: /home/runner/cache/colophon-target
+      CARGO_BUILD_JOBS: "3"
+      CARGO_TERM_COLOR: never
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0   # the release notes list the commits since the previous tag
+          fetch-depth: 0
 
       - name: Check the tag matches the version
         run: |
@@ -58,7 +58,7 @@ jobs:
 
       - name: Publish the release
         env:
-          FORGEJO_TOKEN: ${{ github.token }}
+          FORGEJO_TOKEN: ${{ secrets.FORGEJO_TOKEN || github.token }}
           FORGEJO_API: ${{ github.server_url }}/api/v1/repos/${{ github.repository }}
         run: |
           mkdir -p out
@@ -69,3 +69,70 @@ jobs:
           { echo "Colophon $VERSION (Linux x86_64: .deb, portable archive with the desktop app and the CLI)"; echo
             git log --pretty='- %s' ${PREV:+$PREV..}"$TAG" | head -60; } > out/notes.md
           bash .forgejo/publish-release.sh "$TAG" "Colophon $VERSION" out/notes.md out/*.deb out/*.tar.gz out/SHA256SUMS
+
+  macos:
+    name: Build and publish (macOS M4 Runner)
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      CARGO_TERM_COLOR: never
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check the tag matches the version
+        run: |
+          VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          TAURI=$(sed -n 's/.*"version": "\(.*\)".*/\1/p' app/src-tauri/tauri.conf.json | head -1)
+          TAG="${{ github.ref_name }}"
+          if [ "$TAG" = "main" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="v$VERSION"
+          fi
+          case "$TAG" in
+            "v$VERSION"|"v$VERSION"-*) ;;
+            *) echo "tag $TAG does not match the workspace version $VERSION"; exit 1 ;;
+          esac
+          [ "$TAURI" = "$VERSION" ] || { echo "tauri.conf.json says $TAURI but the workspace says $VERSION"; exit 1; }
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+
+      - name: Editor UI (build frontend)
+        working-directory: ui
+        run: |
+          npm ci
+          npm run build
+
+      - name: Command-line tool
+        run: cargo build --release -p colophon-cli
+
+      - name: Build macOS Application Bundle
+        working-directory: app/src-tauri
+        run: npx --yes @tauri-apps/cli@^2 build --bundles app
+
+      - name: Sign App Bundle & Package DMG
+        run: |
+          APP_PATH="target/release/bundle/macos/Colophon.app"
+          echo "Signing $APP_PATH with ad-hoc signature..."
+          codesign --force --deep --sign - "$APP_PATH"
+          codesign -v "$APP_PATH"
+
+          mkdir -p out dmg_staging
+          cp -R "$APP_PATH" out/
+          tar -czf "out/Colophon_${VERSION}_macos_arm64.app.tar.gz" -C target/release/bundle/macos Colophon.app
+          tar -czf "out/Colophon_${VERSION}_macos_arm64_portable.tar.gz" -C target/release colophon colophon-app -C "$PWD" README.md LICENSE-MIT LICENSE-APACHE
+
+          cp -R "$APP_PATH" dmg_staging/
+          ln -s /Applications dmg_staging/Applications
+          hdiutil create -volname "Colophon" -srcfolder dmg_staging -ov -format UDZO "out/Colophon_${VERSION}_aarch64.dmg"
+          rm -rf dmg_staging
+
+      - name: Publish macOS Release
+        env:
+          FORGEJO_TOKEN: ${{ secrets.FORGEJO_TOKEN || github.token }}
+          FORGEJO_API: ${{ github.server_url }}/api/v1/repos/${{ github.repository }}
+        run: |
+          PREV=$(git describe --tags --abbrev=0 "$TAG^" 2>/dev/null || true)
+          { echo "Colophon $VERSION (macOS Apple Silicon: .dmg installer, .app, and CLI)"; echo
+            git log --pretty='- %s' ${PREV:+$PREV..}"$TAG" | head -60; } > out/notes.md
+          bash .forgejo/publish-release.sh "$TAG" "Colophon $VERSION" out/notes.md out/Colophon_${VERSION}_aarch64.dmg out/Colophon_${VERSION}_macos_arm64.app.tar.gz out/Colophon_${VERSION}_macos_arm64_portable.tar.gz
