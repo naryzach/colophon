@@ -62,7 +62,8 @@ jobs:
           FORGEJO_API: ${{ github.server_url }}/api/v1/repos/${{ github.repository }}
         run: |
           mkdir -p out
-          cp "$CARGO_TARGET_DIR"/release/bundle/deb/*.deb out/
+          # the target dir is cached between runs, so it still holds older versions' packages
+          cp "$CARGO_TARGET_DIR/release/bundle/deb/Colophon_${VERSION}_amd64.deb" out/
           tar -czf "out/Colophon_${VERSION}_linux_x86_64_portable.tar.gz" -C "$CARGO_TARGET_DIR/release" colophon-app colophon -C "$PWD" README.md LICENSE-MIT LICENSE-APACHE
           (cd out && sha256sum * > SHA256SUMS)
           PREV=$(git describe --tags --abbrev=0 "$TAG^" 2>/dev/null || true)
