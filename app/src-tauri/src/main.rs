@@ -66,6 +66,42 @@ fn error_dialog(app: &AppHandle, message: String) {
     app.dialog().message(message).title("Colophon").kind(MessageDialogKind::Error).blocking_show();
 }
 
+/// Locates a companion `.ibooks` file in the same directory as an `.iba` file.
+fn find_companion_ibooks(path: &Path) -> Option<PathBuf> {
+    let parent = path.parent()?;
+    let stem = path.file_stem()?.to_str()?;
+
+    // 1. Direct match: <stem>.ibooks
+    let direct = parent.join(format!("{stem}.ibooks"));
+    if direct.is_file() {
+        return Some(direct);
+    }
+
+    // 2. Fuzzy match in the same folder:
+    if let Ok(entries) = std::fs::read_dir(parent) {
+        let ibooks_files: Vec<PathBuf> = entries
+            .flatten()
+            .map(|e| e.path())
+            .filter(|p| p.extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("ibooks")))
+            .collect();
+
+        let stem_lower = stem.to_ascii_lowercase();
+        let stem_tokens: Vec<&str> = stem_lower.split(|c: char| !c.is_alphanumeric()).filter(|s| s.len() >= 4).collect();
+        for ib in &ibooks_files {
+            if let Some(ib_stem) = ib.file_stem().and_then(|s| s.to_str()) {
+                let ib_lower = ib_stem.to_ascii_lowercase();
+                if stem_tokens.iter().any(|&tok| ib_lower.contains(tok)) {
+                    return Some(ib.clone());
+                }
+            }
+        }
+        if ibooks_files.len() == 1 {
+            return Some(ibooks_files[0].clone());
+        }
+    }
+    None
+}
+
 /// Opens a file handed over by the operating system in the running editor. It runs on its own
 /// thread because it may wait for a dialog, and importing a large document takes seconds.
 fn open_in_running_app(app: &AppHandle, paths: Vec<PathBuf>) {
@@ -76,7 +112,36 @@ fn open_in_running_app(app: &AppHandle, paths: Vec<PathBuf>) {
             early_opens().push(path);
             return;
         };
-        let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+
+        let mut target_path = path.clone();
+        let mut import_as_colophon = false;
+        let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
+
+        if ext == "iba" {
+            if let Some(companion) = find_companion_ibooks(&path) {
+                focus_main(&app);
+                let comp_name = companion.file_name().unwrap_or_default().to_string_lossy();
+                let use_companion = app
+                    .dialog()
+                    .message(format!(
+                        "Found companion Apple Books file \"{comp_name}\".\n\n\
+                        Would you like to import full typography, styling, and interactive widgets from the companion book into a new editable Colophon document?\n\n\
+                        • Import Companion (Recommended): Imports full CSS styles and widgets into an editable Colophon document (leaves original files untouched).\n\n\
+                        • Open .IBA Only: Opens the .iba file directly using the native IBA engine."
+                    ))
+                    .title("Companion Book Found")
+                    .kind(MessageDialogKind::Info)
+                    .buttons(MessageDialogButtons::OkCancelCustom("Import Companion (Recommended)".into(), "Open .IBA Only".into()))
+                    .blocking_show();
+
+                if use_companion {
+                    target_path = companion;
+                    import_as_colophon = true;
+                }
+            }
+        }
+
+        let name = target_path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
         if editor.has_unsaved_changes() {
             focus_main(&app);
             let proceed = app
@@ -96,7 +161,22 @@ fn open_in_running_app(app: &AppHandle, paths: Vec<PathBuf>) {
             let js = format!("window.__colophon_set_opening && window.__colophon_set_opening({});", serde_json::to_string(&name).unwrap_or_default());
             let _ = w.eval(&js);
         }
-        match editor.open_external(&path) {
+
+        let res = if import_as_colophon {
+            editor.set_opening(Some(name.clone()));
+            struct ClearOnDrop<'a>(&'a Editor);
+            impl<'a> Drop for ClearOnDrop<'a> {
+                fn drop(&mut self) {
+                    self.0.set_opening(None);
+                }
+            }
+            let _guard = ClearOnDrop(&editor);
+            editor.call("import_book", serde_json::json!({ "file": target_path, "dest_dir": null })).map(|_| name.clone())
+        } else {
+            editor.open_external(&target_path)
+        };
+
+        match res {
             Ok(_) => {
                 if let Some(w) = app.get_webview_window("main") {
                     let _ = w.set_title("Colophon");
