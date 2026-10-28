@@ -69,6 +69,13 @@ cd ..
 ./target/release/colophon-app.exe
 ```
 
+Opening books from the file explorer: the desktop installers register `.pubcoder` and `.iba`
+files (double-click to open), and the macOS and Linux packages also list Colophon under "Open with" for
+`.ibooks` and `.epub`. On Windows, use **Open with → Choose another app** for `.epub`/`.ibooks` (Colophon does
+not take over your default EPUB reader), or drag a file onto `colophon-app.exe`. Opening a file while Colophon
+is already running loads it in that window (you are asked first if the open book has unsaved changes), and
+documents that need importing (`.idml`, `.key`, `.pages`, `.pptx`, `.pdf`) are imported on open.
+
 Command line:
 
 ```bash

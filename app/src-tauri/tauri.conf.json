@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
   "productName": "Colophon",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "identifier": "org.colophon.desktop",
   "build": {
     "frontendDist": "../../ui/dist"
@@ -14,6 +14,42 @@
     "active": true,
     "targets": "all",
     "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"],
-    "resources": { "../../ui/dist": "ui" }
+    "resources": { "../../ui/dist": "ui" },
+    "fileAssociations": [
+      {
+        "ext": ["pubcoder"],
+        "name": "PubCoder book",
+        "description": "PubCoder book",
+        "role": "Editor",
+        "mimeType": "application/x-pubcoder"
+      },
+      {
+        "ext": ["iba"],
+        "name": "iBooks Author book",
+        "description": "iBooks Author book",
+        "role": "Editor",
+        "mimeType": "application/x-iba"
+      },
+      {
+        "ext": ["ibooks"],
+        "name": "Apple Books book",
+        "description": "Apple Books book",
+        "role": "Editor",
+        "rank": "Alternate",
+        "mimeType": "application/x-ibooks+zip"
+      },
+      {
+        "ext": ["epub"],
+        "name": "EPUB book",
+        "description": "EPUB book",
+        "role": "Editor",
+        "rank": "Alternate",
+        "mimeType": "application/epub+zip"
+      }
+    ],
+    "linux": {
+      "deb": { "files": { "/usr/share/mime/packages/colophon.xml": "mime/colophon.xml" } },
+      "rpm": { "files": { "/usr/share/mime/packages/colophon.xml": "mime/colophon.xml" } }
+    }
   }
 }

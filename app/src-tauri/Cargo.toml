@@ -13,3 +13,4 @@ tauri-build = { version = "2", features = [] }
 colophon-editor = { path = "../../crates/colophon-editor" }
 tauri = { version = "2", features = [] }
 tauri-plugin-dialog = "2"
+tauri-plugin-single-instance = "2"

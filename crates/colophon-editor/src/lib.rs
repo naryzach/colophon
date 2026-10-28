@@ -3,6 +3,7 @@
 //! Front ends (the Tauri desktop app, the browser editor served by [`server`]) never touch the
 //! book directly; they send commands such as `edit`, `undo`, `render_page`, `export_epub`.
 
+pub mod external;
 pub mod import;
 pub mod inplace;
 pub mod recent;

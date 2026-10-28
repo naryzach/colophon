@@ -1,6 +1,6 @@
 name: Release Installers (Linux & macOS)
 
-# Push a tag such as v0.1.0 (it must equal the workspace version in Cargo.toml) to build:
+# Push a tag such as v0.1.1 (it must equal the workspace version in Cargo.toml) to build:
 # - Linux desktop app (.deb) & portable archive on the homelab Proxmox runner
 # - macOS desktop app (.dmg & .app) on the M4 Mac runner
 on:

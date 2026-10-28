@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- File types Colophon opens that the system does not know yet (epub is already defined). -->
+<mime-info xmlns="http://www.freedesktop.org/standards/shared-mime-info">
+  <mime-type type="application/x-pubcoder">
+    <comment>PubCoder book</comment>
+    <glob pattern="*.pubcoder"/>
+  </mime-type>
+  <mime-type type="application/x-iba">
+    <comment>iBooks Author book</comment>
+    <glob pattern="*.iba"/>
+  </mime-type>
+  <mime-type type="application/x-ibooks+zip">
+    <comment>Apple Books book</comment>
+    <glob pattern="*.ibooks"/>
+    <sub-class-of type="application/zip"/>
+  </mime-type>
+</mime-info>

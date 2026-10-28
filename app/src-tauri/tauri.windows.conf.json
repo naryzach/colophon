@@ -1,0 +1,20 @@
+{
+  "bundle": {
+    "fileAssociations": [
+      {
+        "ext": ["pubcoder"],
+        "name": "PubCoder book",
+        "description": "PubCoder book",
+        "role": "Editor",
+        "mimeType": "application/x-pubcoder"
+      },
+      {
+        "ext": ["iba"],
+        "name": "iBooks Author book",
+        "description": "iBooks Author book",
+        "role": "Editor",
+        "mimeType": "application/x-iba"
+      }
+    ]
+  }
+}
