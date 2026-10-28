@@ -106,6 +106,16 @@ impl Editor {
     /// Opens a file handed over by the OS and returns the title of the book that is now open.
     /// Replaces the open book, so callers ask first when [`has_unsaved_changes`](Self::has_unsaved_changes).
     pub fn open_external(&self, path: &Path) -> Result<String, String> {
+        let name = path.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+        self.set_opening(Some(name));
+        struct ClearOnDrop<'a>(&'a Editor);
+        impl<'a> Drop for ClearOnDrop<'a> {
+            fn drop(&mut self) {
+                self.0.set_opening(None);
+            }
+        }
+        let _guard = ClearOnDrop(self);
+
         let status = match classify(path) {
             Kind::Project | Kind::InPlace => self.call("open_project", json!({ "path": path }))?,
             Kind::Import => self.call("import_book", json!({ "file": path, "dest_dir": null }))?["status"].clone(),

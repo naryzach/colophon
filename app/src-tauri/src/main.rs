@@ -90,12 +90,25 @@ fn open_in_running_app(app: &AppHandle, paths: Vec<PathBuf>) {
                 return;
             }
         }
+        focus_main(&app);
+        if let Some(w) = app.get_webview_window("main") {
+            let _ = w.set_title(&format!("Colophon - Opening {name}..."));
+            let js = format!("window.__colophon_set_opening && window.__colophon_set_opening({});", serde_json::to_string(&name).unwrap_or_default());
+            let _ = w.eval(&js);
+        }
         match editor.open_external(&path) {
             Ok(_) => {
+                if let Some(w) = app.get_webview_window("main") {
+                    let _ = w.set_title("Colophon");
+                }
                 reload_main(&app);
                 focus_main(&app);
             }
             Err(e) => {
+                if let Some(w) = app.get_webview_window("main") {
+                    let _ = w.set_title("Colophon");
+                    let _ = w.eval("window.__colophon_set_opening && window.__colophon_set_opening(null);");
+                }
                 focus_main(&app);
                 error_dialog(&app, format!("Could not open \"{name}\".\n\n{e}"));
             }

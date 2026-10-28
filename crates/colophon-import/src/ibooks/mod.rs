@@ -925,6 +925,7 @@ fn import_iba_bundle(src: &Path, dest: &Path, pack: &mut Pack) -> Result<ImportR
 
     let assets_dir = project.assets_dir();
     let mut image_assets = Vec::new();
+    let mut filename_to_rel: HashMap<String, String> = HashMap::new();
     let mut taken: HashSet<String> = HashSet::new();
 
     let names: Vec<String> = pack.names().cloned().collect();
@@ -942,6 +943,8 @@ fn import_iba_bundle(src: &Path, dest: &Path, pack: &mut Pack) -> Result<ImportR
                 rel = format!("{dir}/{stem_part}-{n}.{ext_part}");
             }
             taken.insert(rel.clone());
+            filename_to_rel.insert(filename.to_string(), rel.clone());
+            filename_to_rel.insert(sanitized.clone(), rel.clone());
             let target = assets_dir.join(&rel);
             if let Some(p) = target.parent() {
                 let _ = fs::create_dir_all(p);
@@ -958,22 +961,95 @@ fn import_iba_bundle(src: &Path, dest: &Path, pack: &mut Pack) -> Result<ImportR
         }
     }
 
-    // Check if index.xml has explicit pages with titles (<page> or <sl:page>)
-    let mut explicit_pages: Vec<(String, Vec<String>)> = Vec::new();
+    struct RawParsedObject {
+        id: Option<String>,
+        name: Option<String>,
+        frame: Option<Rect>,
+        kind: RawParsedKind,
+    }
+    enum RawParsedKind {
+        Text(Vec<String>),
+        Image(String),
+        Shape,
+        Object,
+    }
+    struct RawParsedPage {
+        id: Option<String>,
+        title: String,
+        objects: Vec<RawParsedObject>,
+    }
+
+    let mut explicit_pages: Vec<RawParsedPage> = Vec::new();
     let mut all_paragraphs = Vec::new();
     if let Some(xml_text) = pack.text("index.xml") {
         if let Ok(doc) = Document::parse(&xml_text) {
+            if let Some(tn) = doc.descendants().find(|n| n.is_element() && (n.tag_name().name() == "title" || n.tag_name().name() == "sl:title")) {
+                let t = text_of(tn).trim().to_string();
+                if !t.is_empty() {
+                    book.meta.title = t.clone();
+                    report.title = t;
+                }
+            }
+
             for node in doc.descendants().filter(|n| n.is_element() && (n.tag_name().name() == "page" || n.tag_name().name() == "sl:page")) {
+                let pid = node.attribute("id").map(String::from);
                 let ptitle = node.attribute("title").unwrap_or("").to_string();
-                let mut ps = Vec::new();
-                for pnode in node.descendants().filter(|n| n.is_element() && n.tag_name().name() == "p") {
-                    let t = text_of(pnode).trim().to_string();
-                    if !t.is_empty() {
-                        ps.push(t);
+                let mut parsed_objs: Vec<RawParsedObject> = Vec::new();
+                let mut raw_ps: Vec<String> = Vec::new();
+
+                for child in node.children().filter(|n| n.is_element()) {
+                    let tag = child.tag_name().name();
+                    let tag_clean = tag.strip_prefix("sl:").unwrap_or(tag);
+                    match tag_clean {
+                        "text" => {
+                            let id = child.attribute("id").map(String::from);
+                            let name = child.attribute("name").map(String::from);
+                            let frame = parse_node_frame(&child);
+                            let ps: Vec<String> = child
+                                .descendants()
+                                .filter(|n| n.is_element() && (n.tag_name().name() == "p" || n.tag_name().name() == "sl:p"))
+                                .map(|n| text_of(n).trim().to_string())
+                                .filter(|s| !s.is_empty())
+                                .collect();
+                            parsed_objs.push(RawParsedObject { id, name, frame, kind: RawParsedKind::Text(ps) });
+                        }
+                        "image" => {
+                            let id = child.attribute("id").map(String::from);
+                            let name = child.attribute("name").map(String::from);
+                            let frame = parse_node_frame(&child);
+                            let src = child.attribute("src").unwrap_or("").to_string();
+                            if !src.is_empty() {
+                                parsed_objs.push(RawParsedObject { id, name, frame, kind: RawParsedKind::Image(src) });
+                            }
+                        }
+                        "shape" => {
+                            let id = child.attribute("id").map(String::from);
+                            let name = child.attribute("name").map(String::from);
+                            let frame = parse_node_frame(&child);
+                            parsed_objs.push(RawParsedObject { id, name, frame, kind: RawParsedKind::Shape });
+                        }
+                        "object" => {
+                            let id = child.attribute("id").map(String::from);
+                            let name = child.attribute("name").map(String::from);
+                            let frame = parse_node_frame(&child);
+                            parsed_objs.push(RawParsedObject { id, name, frame, kind: RawParsedKind::Object });
+                        }
+                        "p" => {
+                            let t = text_of(child).trim().to_string();
+                            if !t.is_empty() {
+                                raw_ps.push(t);
+                            }
+                        }
+                        _ => {}
                     }
                 }
-                explicit_pages.push((ptitle, ps));
+                if !raw_ps.is_empty() {
+                    parsed_objs.push(RawParsedObject { id: None, name: None, frame: None, kind: RawParsedKind::Text(raw_ps) });
+                }
+
+                explicit_pages.push(RawParsedPage { id: pid, title: ptitle, objects: parsed_objs });
             }
+
             if explicit_pages.is_empty() {
                 for node in doc.descendants().filter(|n| n.is_element() && n.tag_name().name() == "p") {
                     let t = text_of(node).trim().to_string();
@@ -986,34 +1062,81 @@ fn import_iba_bundle(src: &Path, dest: &Path, pack: &mut Pack) -> Result<ImportR
     }
 
     if !explicit_pages.is_empty() {
-        for (pi, (ptitle, ps)) in explicit_pages.into_iter().enumerate() {
-            let pid = format!("p{}", pi + 1);
+        for (pi, page_data) in explicit_pages.into_iter().enumerate() {
+            let pid = page_data.id.unwrap_or_else(|| format!("p{}", pi + 1));
             let mut objects = Vec::new();
             let mut obj_id = 1;
 
-            if !ps.is_empty() {
-                let mut html = String::new();
-                for p in &ps {
-                    html.push_str(&format!("<p style=\"margin:0 0 12px 0;font-size:15px;line-height:1.4;\">{}</p>", colophon_core::xhtml::escape_text(p)));
+            let had_explicit_structured_objs = !page_data.objects.is_empty();
+
+            for po in page_data.objects {
+                let oid = po.id.unwrap_or_else(|| {
+                    let id = format!("o{}", pi * 10 + obj_id);
+                    obj_id += 1;
+                    id
+                });
+                match po.kind {
+                    RawParsedKind::Text(ps) => {
+                        if !ps.is_empty() {
+                            let mut html = String::new();
+                            for p in &ps {
+                                html.push_str(&format!("<p style=\"margin:0 0 12px 0;font-size:15px;line-height:1.4;\">{}</p>", colophon_core::xhtml::escape_text(p)));
+                            }
+                            let mut tb = TextBox::new(html);
+                            tb.selectable = true;
+                            let frame = po.frame.unwrap_or_else(|| Rect::new(50.0, 50.0, 440.0, 668.0));
+                            let name = po.name.unwrap_or_else(|| "Text".to_string());
+                            objects.push(Object::new(oid, name, frame, Kind::Text(tb)));
+                        }
+                    }
+                    RawParsedKind::Image(src) => {
+                        let filename = Path::new(&src).file_name().and_then(|n| n.to_str()).unwrap_or(&src);
+                        let rel = filename_to_rel.get(filename).cloned().or_else(|| {
+                            if assets_dir.join(&src).is_file() {
+                                Some(src.clone())
+                            } else if assets_dir.join(format!("images/{filename}")).is_file() {
+                                Some(format!("images/{filename}"))
+                            } else {
+                                image_assets.get(pi).cloned()
+                            }
+                        });
+                        if let Some(rel_path) = rel {
+                            let frame = po.frame.unwrap_or_else(|| {
+                                let x = if objects.is_empty() { 50.0 } else { 520.0 };
+                                let w = if objects.is_empty() { 924.0 } else { 450.0 };
+                                Rect::new(x, 50.0, w, 668.0)
+                            });
+                            let name = po.name.unwrap_or_else(|| "Image".to_string());
+                            objects.push(Object::new(oid, name, frame, Kind::Image(ImageBox { fit: Fit::Contain, ..ImageBox::new(rel_path) })));
+                        }
+                    }
+                    RawParsedKind::Shape => {
+                        let frame = po.frame.unwrap_or_else(|| Rect::new(50.0, 50.0, 200.0, 100.0));
+                        let name = po.name.unwrap_or_else(|| "Shape".to_string());
+                        objects.push(Object::new(oid, name, frame, Kind::Shape(ShapeBox::default())));
+                    }
+                    RawParsedKind::Object => {
+                        let frame = po.frame.unwrap_or_else(|| Rect::new(50.0, 50.0, 200.0, 100.0));
+                        let name = po.name.unwrap_or_else(|| "Object".to_string());
+                        objects.push(Object::new(oid, name, frame, Kind::Shape(ShapeBox::default())));
+                    }
                 }
-                let mut tb = TextBox::new(html);
-                tb.selectable = true;
-                let o = Object::new(format!("o{}", pi * 10 + obj_id), "Text", Rect::new(50.0, 50.0, 440.0, 668.0), Kind::Text(tb));
-                objects.push(o);
-                obj_id += 1;
             }
 
-            if let Some(img_rel) = image_assets.get(pi) {
-                let x = if objects.is_empty() { 50.0 } else { 520.0 };
-                let w = if objects.is_empty() { 924.0 } else { 450.0 };
-                let o = Object::new(format!("o{}", pi * 10 + obj_id), "Image", Rect::new(x, 50.0, w, 668.0), Kind::Image(ImageBox { fit: Fit::Contain, ..ImageBox::new(img_rel.clone()) }));
-                objects.push(o);
+            // Fallback for older/legacy IBA files with no image tags on explicit pages
+            if !had_explicit_structured_objs && objects.iter().all(|o| !matches!(o.kind, Kind::Image(_))) {
+                if let Some(img_rel) = image_assets.get(pi) {
+                    let x = if objects.is_empty() { 50.0 } else { 520.0 };
+                    let w = if objects.is_empty() { 924.0 } else { 450.0 };
+                    let o = Object::new(format!("o{}", pi * 10 + obj_id), "Image", Rect::new(x, 50.0, w, 668.0), Kind::Image(ImageBox { fit: Fit::Contain, ..ImageBox::new(img_rel.clone()) }));
+                    objects.push(o);
+                }
             }
 
             report.objects += objects.len();
             book.pages.push(Page {
                 id: pid,
-                title: if ptitle.is_empty() { format!("Page {}", pi + 1) } else { ptitle },
+                title: if page_data.title.is_empty() { format!("Page {}", pi + 1) } else { page_data.title },
                 chapter: (pi == 0).then(|| stem.to_string()),
                 master: None,
                 no_master: false,
@@ -1074,33 +1197,39 @@ fn import_iba_bundle(src: &Path, dest: &Path, pack: &mut Pack) -> Result<ImportR
     Ok(report)
 }
 
+fn parse_node_frame(node: &roxmltree::Node) -> Option<Rect> {
+    let x = node.attribute("x")?.parse::<f32>().ok()?;
+    let y = node.attribute("y")?.parse::<f32>().ok()?;
+    let w = node.attribute("w")?.parse::<f32>().ok()?;
+    let h = node.attribute("h")?.parse::<f32>().ok()?;
+    Some(Rect::new(x, y, w, h))
+}
+
 // ---------------------------------------------------------------------------------------
 // entry point
 // ---------------------------------------------------------------------------------------
+
+/// Imports an `.iba` file directly without searching for companion `.ibooks` files.
+pub fn import_iba(src: &Path, dest: &Path) -> Result<ImportReport> {
+    let mut pack = Pack::open(src)?;
+    import_iba_bundle(src, dest, &mut pack)
+}
 
 /// Imports `src` (an `.ibooks` file) into a new project folder `dest`.
 pub fn import(src: &Path, dest: &Path) -> Result<ImportReport> {
     let ext = src.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase();
     let mut pack = Pack::open(src)?;
     if ext == "iba" || (!pack.has("META-INF/container.xml") && pack.has("index.xml")) {
-        if let Some(parent) = src.parent() {
-            let stem = src.file_stem().and_then(|s| s.to_str()).unwrap_or("");
-            let direct_companion = parent.join(format!("{stem}.ibooks"));
-            let companion = if direct_companion.is_file() {
-                Some(direct_companion)
-            } else if let Ok(entries) = fs::read_dir(parent) {
-                entries
-                    .filter_map(|e| e.ok())
-                    .map(|e| e.path())
-                    .find(|p| p.extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("ibooks")))
-            } else {
-                None
-            };
-
-            if let Some(comp) = companion {
-                let mut rep = import(&comp, dest)?;
-                rep.warn(format!("Imported from companion exported book {} with full styling and interactive widgets", comp.file_name().unwrap_or_default().to_string_lossy()));
-                return Ok(rep);
+        let is_saving_tmp = src.file_name().and_then(|n| n.to_str()).is_some_and(|n| n.starts_with('.') && n.contains(".saving."));
+        if !is_saving_tmp {
+            if let Some(parent) = src.parent() {
+                let stem = src.file_stem().and_then(|s| s.to_str()).unwrap_or("");
+                let direct_companion = parent.join(format!("{stem}.ibooks"));
+                if direct_companion.is_file() {
+                    let mut rep = import(&direct_companion, dest)?;
+                    rep.warn(format!("Imported from companion exported book {} with full styling and interactive widgets", direct_companion.file_name().unwrap_or_default().to_string_lossy()));
+                    return Ok(rep);
+                }
             }
         }
         return import_iba_bundle(src, dest, &mut pack);

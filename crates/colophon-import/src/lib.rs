@@ -12,7 +12,7 @@ pub mod report;
 
 pub use designcraft::import as import_designcraft;
 pub use epub::import as import_epub;
-pub use ibooks::import as import_ibooks;
+pub use ibooks::{import as import_ibooks, import_iba};
 pub use idml::import as import_idml;
 pub use iwork::{KeynoteOptions, import_keynote, import_keynote_with, import_pages};
 pub use pdf::{PdfMode, PdfOptions, import as import_pdf, import_with as import_pdf_with};

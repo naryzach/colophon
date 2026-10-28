@@ -650,6 +650,7 @@ name = "colophon-app"
 version = "0.1.2"
 dependencies = [
  "colophon-editor",
+ "serde_json",
  "tauri",
  "tauri-build",
  "tauri-plugin-dialog",

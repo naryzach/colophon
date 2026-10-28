@@ -56,6 +56,7 @@ class EditorStore {
   tab = $state<'object' | 'page' | 'book'>('object');
   recent = $state<Recent[]>([]);
   busy = $state(false);
+  opening = $state<string | null>(null);
   /** Import: the toolbar's dialog is open / the name of the file being imported / the report to show afterwards. */
   importOpen = $state(false);
   importing = $state<string | null>(null);
@@ -115,10 +116,33 @@ class EditorStore {
   async init() {
     try {
       this.status = await call<Status>('configure', { asset_prefix: '/assets/' });
+      if (this.status.opening) {
+        this.opening = this.status.opening;
+        void this.pollOpening();
+      }
       this.recent = await call<Recent[]>('recent');
       if (this.status.open) await this.reloadBook();
     } catch (e) {
       this.fail(e);
+    }
+  }
+
+  async pollOpening() {
+    while (this.opening) {
+      await new Promise((r) => setTimeout(r, 200));
+      try {
+        const st = await call<Status>('status');
+        if (!st.opening) {
+          this.opening = null;
+          if (st.open) {
+            this.status = st;
+            await this.reloadBook();
+          }
+          break;
+        }
+      } catch {
+        break;
+      }
     }
   }
 
@@ -923,3 +947,10 @@ class EditorStore {
 }
 
 export const ed = new EditorStore();
+
+if (typeof window !== 'undefined') {
+  (window as unknown as { __colophon_set_opening?: (n: string | null) => void }).__colophon_set_opening = (name: string | null) => {
+    ed.opening = name;
+    if (name) void ed.pollOpening();
+  };
+}

@@ -264,6 +264,7 @@ export interface Status {
   page_size: Size;
   masters: { id: string; name: string }[];
   default_master: string | null;
+  opening?: string | null;
 }
 export interface Rendered {
   id: string;

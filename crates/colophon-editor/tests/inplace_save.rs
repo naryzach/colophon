@@ -242,3 +242,115 @@ fn saving_when_the_original_has_vanished_still_works_without_a_backup() {
     assert!(s.status().last_backup.is_none());
     assert_eq!(names(d.path()).iter().filter(|n| n.ends_with(".bak")).count(), 0);
 }
+
+#[test]
+fn an_iba_is_saved_in_place_with_text_and_objects() {
+    let d = tempfile::tempdir().unwrap();
+    let file = d.path().join("book.iba");
+    let asset = d.path().join("logo.png");
+    fs::write(&asset, b"fake png").unwrap();
+
+    let mut book = Book::new("IBA Author Title");
+    let mut p1 = book.blank_page("Page 1");
+    p1.objects.push(Object::new("o1", "Heading", Rect::new(50.0, 50.0, 400.0, 50.0), Kind::Text(TextBox::new("<h1>Original Heading</h1>"))));
+    p1.objects.push(Object::new("o2", "Body", Rect::new(50.0, 110.0, 400.0, 200.0), Kind::Text(TextBox::new("<p>Original paragraph</p>"))));
+    p1.objects.push(Object::new("o3", "Logo", Rect::new(500.0, 50.0, 200.0, 200.0), Kind::Image(ImageBox::new("logo.png"))));
+    p1.objects.push(Object::new("o4", "Frame", Rect::new(500.0, 260.0, 200.0, 50.0), Kind::Shape(ShapeBox::default())));
+    book.pages = vec![p1];
+    colophon_export::export_iba(&book, d.path(), &file).unwrap();
+    let original = fs::read(&file).unwrap();
+
+    let mut s = Session::new();
+    s.open(&file).unwrap();
+    assert_eq!(s.status().backing_file.as_deref(), Some(file.to_str().unwrap()));
+    assert_eq!(s.book().unwrap().pages[0].objects.len(), 4);
+
+    // Edit the text of the heading
+    let mut page = s.book().unwrap().pages[0].clone();
+    if let Kind::Text(ref mut t) = page.objects[0].kind {
+        t.html = "<h1>Updated Heading In Place</h1>".into();
+    }
+    s.edit("Edit heading", vec![Op::SetPage { page }]).unwrap();
+    s.save().unwrap();
+
+    let bak = d.path().join("book.iba.bak");
+    assert!(bak.is_file(), "backup file created");
+    assert_eq!(fs::read(&bak).unwrap(), original);
+    assert_ne!(fs::read(&file).unwrap(), original, "original file was updated");
+
+    // Reopen in a fresh session and verify edits and all objects survived
+    let mut s2 = Session::new();
+    s2.open(&file).unwrap();
+    assert_eq!(s2.book().unwrap().pages[0].objects.len(), 4);
+    if let Kind::Text(ref t) = s2.book().unwrap().pages[0].objects[0].kind {
+        assert!(t.html.contains("Updated Heading In Place"), "heading updated: {}", t.html);
+    } else {
+        panic!("expected text object");
+    }
+}
+
+#[test]
+fn an_iba_save_preserves_sidecar_files_from_original_bundle() {
+    let d = tempfile::tempdir().unwrap();
+    let file = d.path().join("book.iba");
+
+    // Create an IBA file with an extra custom file
+    let mut book = Book::new("Bundle Title");
+    let mut p1 = book.blank_page("Page 1");
+    p1.objects.push(Object::new("o1", "Text", Rect::new(50.0, 50.0, 400.0, 50.0), Kind::Text(TextBox::new("<p>Test</p>"))));
+    book.pages = vec![p1];
+    colophon_export::export_iba(&book, d.path(), &file).unwrap();
+
+    // Inject an extra sidecar file into the archive (like iBooks Author Keynote or QuickLook folder)
+    {
+        let f = fs::OpenOptions::new().read(true).write(true).open(&file).unwrap();
+        let mut zip = zip::ZipWriter::new_append(f).unwrap();
+        let opts = zip::write::SimpleFileOptions::default();
+        zip.start_file("QuickLook/Thumbnail.jpg", opts).unwrap();
+        std::io::Write::write_all(&mut zip, b"fake-jpg-thumbnail").unwrap();
+        zip.finish().unwrap();
+    }
+
+    // Open, edit, and save in place
+    let mut s = Session::new();
+    s.open(&file).unwrap();
+    let mut page = s.book().unwrap().pages[0].clone();
+    if let Kind::Text(ref mut t) = page.objects[0].kind {
+        t.html = "<p>Modified</p>".into();
+    }
+    s.edit("Modify", vec![Op::SetPage { page }]).unwrap();
+    s.save().unwrap();
+
+    // Check that QuickLook/Thumbnail.jpg was preserved in the updated file
+    let f2 = fs::File::open(&file).unwrap();
+    let mut archive = zip::ZipArchive::new(f2).unwrap();
+    let mut entry = archive.by_name("QuickLook/Thumbnail.jpg").expect("sidecar file must be preserved");
+    let mut buf = Vec::new();
+    std::io::Read::read_to_end(&mut entry, &mut buf).unwrap();
+    assert_eq!(buf, b"fake-jpg-thumbnail");
+}
+
+#[test]
+fn an_ibooks_is_saved_in_place_with_a_backup_too() {
+    let d = tempfile::tempdir().unwrap();
+    let p = project_with_logo(d.path());
+    let file = d.path().join("book.ibooks");
+    colophon_export::export_ibooks(&p.book, &p.assets_dir(), &file).unwrap();
+    let original = fs::read(&file).unwrap();
+
+    let mut s = Session::new();
+    s.open(&file).unwrap();
+    assert_eq!(s.status().backing_file.as_deref(), Some(file.to_str().unwrap()));
+    retitle(&mut s, "Edited Apple Books Title");
+    s.save().unwrap();
+
+    assert_eq!(fs::read(d.path().join("book.ibooks.bak")).unwrap(), original);
+    assert_ne!(fs::read(&file).unwrap(), original);
+
+    let mut again = Session::new();
+    again.open(&file).unwrap();
+    assert_eq!(again.book().unwrap().pages.len(), 1);
+    let mut found = vec![];
+    list_files(&again.project().unwrap().assets_dir(), &mut found);
+    assert!(found.iter().any(|f| f.contains("logo")), "the picture survived the save, files are: {found:?}");
+}

@@ -90,6 +90,16 @@
 {/if}
 {#if ed.busy}<div class="busy" aria-hidden="true"></div>{/if}
 
+{#if ed.opening}
+  <div class="opening-overlay" role="status" aria-live="polite">
+    <div class="opening-card">
+      <div class="opening-spinner"></div>
+      <div class="opening-title">Opening {ed.opening}…</div>
+      <div class="opening-sub">Unpacking pages and media files, please wait</div>
+    </div>
+  </div>
+{/if}
+
 <style>
   .shell { height: 100%; }
   .app { display: flex; flex-direction: column; height: 100%; }
@@ -101,4 +111,29 @@
   .toast.error { background: var(--danger); color: #fff; }
   .busy { position: fixed; left: 0; right: 0; top: 0; height: 2px; z-index: 200; background: linear-gradient(90deg, transparent, var(--accent), transparent); background-size: 40% 100%; background-repeat: no-repeat; animation: slide 1s linear infinite; }
   @keyframes slide { from { background-position: -40% 0; } to { background-position: 140% 0; } }
+
+  .opening-overlay {
+    position: fixed; inset: 0; z-index: 1000;
+    background: rgba(0, 0, 0, 0.45);
+    backdrop-filter: blur(4px);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .opening-card {
+    background: var(--bg); color: var(--text);
+    border: 1px solid var(--border);
+    border-radius: 12px; padding: 28px 36px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+    max-width: 440px; text-align: center;
+  }
+  .opening-spinner {
+    width: 36px; height: 36px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .opening-title { font-size: 16px; font-weight: 600; }
+  .opening-sub { font-size: 13px; color: var(--muted); }
 </style>

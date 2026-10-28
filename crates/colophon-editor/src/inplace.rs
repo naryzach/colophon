@@ -46,7 +46,7 @@ pub fn save_in_place(book: &Book, assets_dir: &Path, backing: &Path, make_backup
         format!("{msg} Your original file was not changed.")
     };
 
-    export(&ext, book, assets_dir, &tmp).map_err(|e| refuse(format!("The file could not be written: {e}.")))?;
+    export(&ext, book, assets_dir, &tmp, backing).map_err(|e| refuse(format!("The file could not be written: {e}.")))?;
     verify(&ext, &tmp, book, assets_dir).map_err(|problems| refuse(format!("Not saved, because the saved copy would lose data: {problems}.")))?;
 
     let backup = if make_backup && backing.is_file() {
@@ -59,11 +59,12 @@ pub fn save_in_place(book: &Book, assets_dir: &Path, backing: &Path, make_backup
     Ok(Saved { backup })
 }
 
-fn export(ext: &str, book: &Book, assets_dir: &Path, out: &Path) -> Result<(), String> {
+fn export(ext: &str, book: &Book, assets_dir: &Path, out: &Path, backing: &Path) -> Result<(), String> {
     match ext {
         "pubcoder" => colophon_export::export_pubcoder(book, assets_dir, out).map_err(|e| e.to_string()),
-        "epub" | "ibooks" => colophon_epub::export_epub(book, assets_dir, out, &colophon_epub::ExportOptions::default()).map(|_| ()).map_err(|e| e.to_string()),
-        "iba" => colophon_export::export_iba(book, assets_dir, out).map_err(|e| e.to_string()),
+        "epub" => colophon_epub::export_epub(book, assets_dir, out, &colophon_epub::ExportOptions::default()).map(|_| ()).map_err(|e| e.to_string()),
+        "ibooks" => colophon_export::export_ibooks(book, assets_dir, out).map(|_| ()).map_err(|e| e.to_string()),
+        "iba" => colophon_export::export_iba_with_existing(book, assets_dir, out, Some(backing)).map_err(|e| e.to_string()),
         other => Err(format!("saving into .{other} files is not supported")),
     }
 }
@@ -121,12 +122,11 @@ fn verify(ext: &str, file: &Path, book: &Book, assets_dir: &Path) -> Result<(), 
     let project_dir = scratch.path().join("check.colophon");
     let read = match ext {
         "pubcoder" => colophon_import::import_pubcoder(file, &project_dir).map(|_| ()).map_err(|e| e.to_string()),
-        "epub" => colophon_import::import_epub(file, &project_dir).map(|_| ()).map_err(|e| e.to_string()),
-        "ibooks" | "iba" => colophon_import::import_ibooks(file, &project_dir).map(|_| ()).map_err(|e| e.to_string()),
+        "epub" | "ibooks" => colophon_import::import_epub(file, &project_dir).map(|_| ()).map_err(|e| e.to_string()),
+        "iba" => colophon_import::import_iba(file, &project_dir).map(|_| ()).map_err(|e| e.to_string()),
         other => Err(format!("saving into .{other} files is not supported")),
     };
     if let Err(e) = read {
-        // The classic case is `.ibooks`: Colophon writes an EPUB, which the iBooks reader cannot open again.
         return Err(format!("it could not be read back ({e})"));
     }
     let back = Project::open(&project_dir).map_err(|e| format!("it could not be read back ({e})"))?;
@@ -177,7 +177,7 @@ fn compare(ext: &str, book: &Book, assets_dir: &Path, back: &Book, back_assets: 
         problems.push(format!("{} picture/media/font files would be lost ({})", missing.len(), names.join(", ")));
     }
 
-    if ext == "epub" {
+    if ext == "epub" || ext == "ibooks" {
         return problems;
     }
 

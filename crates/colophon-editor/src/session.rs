@@ -56,6 +56,8 @@ pub struct Status {
     pub page_size: Size,
     pub masters: Vec<MasterStub>,
     pub default_master: Option<String>,
+    #[serde(default)]
+    pub opening: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -143,8 +145,18 @@ impl Session {
                 colophon_import::import_pubcoder(path, &project_dir).map_err(|e| e.to_string())?;
             } else if ext == "epub" {
                 colophon_import::import_epub(path, &project_dir).map_err(|e| e.to_string())?;
-            } else if ext == "iba" || ext == "ibooks" {
-                colophon_import::import_ibooks(path, &project_dir).map_err(|e| e.to_string())?;
+            } else if ext == "iba" {
+                colophon_import::import_iba(path, &project_dir).map_err(|e| e.to_string())?;
+            } else if ext == "ibooks" {
+                if let Err(_) = colophon_import::import_ibooks(path, &project_dir) {
+                    let _ = std::fs::remove_dir_all(&project_dir);
+                    colophon_import::import_epub(path, &project_dir).map_err(|e| e.to_string())?;
+                } else if let Ok(p) = Project::open(&project_dir) {
+                    if p.book.pages.is_empty() {
+                        let _ = std::fs::remove_dir_all(&project_dir);
+                        colophon_import::import_epub(path, &project_dir).map_err(|e| e.to_string())?;
+                    }
+                }
             }
             let p = Project::open(&project_dir).map_err(|e| e.to_string())?;
             self.reset(Some(p));
@@ -223,6 +235,7 @@ impl Session {
                 page_size: Size::default(),
                 masters: vec![],
                 default_master: None,
+                opening: None,
             },
             Some(p) => Status {
                 open: true,
@@ -235,6 +248,7 @@ impl Session {
                 can_redo: !self.redo.is_empty(),
                 undo_label: self.undo.last().map(|e| e.label.clone()),
                 redo_label: self.redo.last().map(|e| e.label.clone()),
+                opening: None,
                 pages: p
                     .book
                     .pages

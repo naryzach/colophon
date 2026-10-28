@@ -6,7 +6,7 @@ pub mod pdf;
 pub mod pubcoder;
 pub mod web;
 
-pub use iba::export_iba;
+pub use iba::{export_iba, export_iba_with_existing};
 pub use ibooks::export_ibooks;
 pub use pdf::export_pdf;
 pub use pubcoder::export_pubcoder;

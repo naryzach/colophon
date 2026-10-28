@@ -89,6 +89,7 @@ impl Dialogs for NativeDialogs {
 pub struct Editor {
     pub session: Mutex<Session>,
     dialogs: Option<std::sync::Arc<dyn Dialogs>>,
+    opening: Mutex<Option<String>>,
 }
 
 impl Default for Editor {
@@ -183,11 +184,19 @@ fn walk_assets(dir: &Path, root: &Path, out: &mut Vec<AssetInfo>) {
 
 impl Editor {
     pub fn new() -> Self {
-        Editor { session: Mutex::new(Session::new()), dialogs: None }
+        Editor { session: Mutex::new(Session::new()), dialogs: None, opening: Mutex::new(None) }
     }
 
     pub fn with_dialogs(dialogs: std::sync::Arc<dyn Dialogs>) -> Self {
-        Editor { session: Mutex::new(Session::new()), dialogs: Some(dialogs) }
+        Editor { session: Mutex::new(Session::new()), dialogs: Some(dialogs), opening: Mutex::new(None) }
+    }
+
+    pub fn set_opening(&self, name: Option<String>) {
+        *self.opening.lock().unwrap_or_else(|e| e.into_inner()) = name;
+    }
+
+    pub fn get_opening(&self) -> Option<String> {
+        self.opening.lock().unwrap_or_else(|e| e.into_inner()).clone()
     }
 
     /// Dialog commands run without the session lock so a slow dialog never freezes the editor.
@@ -231,7 +240,11 @@ impl Editor {
         }
         let mut s = self.lock();
         match cmd {
-            "status" => to(s.status()),
+            "status" => {
+                let mut st = s.status();
+                st.opening = self.get_opening();
+                to(st)
+            }
             "configure" => {
                 if let Some(p) = a.get("asset_prefix").and_then(Value::as_str) {
                     s.asset_prefix = p.to_string();
@@ -239,7 +252,9 @@ impl Editor {
                 if let Some(h) = a.get("show_hidden").and_then(Value::as_bool) {
                     s.show_hidden = h;
                 }
-                to(s.status())
+                let mut st = s.status();
+                st.opening = self.get_opening();
+                to(st)
             }
             "recent" => to(recent::list()),
             "new_project" => {
