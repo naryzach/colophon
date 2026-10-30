@@ -1,9 +1,9 @@
 name: Release Installers (Windows, Linux & macOS)
 
-# Push a tag such as v0.1.2 (it must equal the workspace version in Cargo.toml) to build:
+# Push a tag such as v0.1.3 (it must equal the workspace version in Cargo.toml) to build:
 # - Linux desktop app (.deb) & portable archive on the homelab Proxmox runner
 # - macOS desktop app (.dmg & .app) on the M4 Mac runner
-# - Windows desktop app (NSIS installer) & portable archive on the Windows runner (this PC)
+# - Windows desktop app (NSIS installer) & portable archive, cross-compiled on the M4 Mac runner (cargo-xwin + NSIS)
 on:
   push:
     tags: ['v*']
@@ -140,126 +140,93 @@ jobs:
           bash .forgejo/publish-release.sh "$TAG" "Colophon $VERSION" out/notes.md out/Colophon_${VERSION}_macos_arm64.dmg out/Colophon_${VERSION}_macos_arm64.app.tar.gz out/Colophon_${VERSION}_macos_arm64_portable.tar.gz
 
   windows:
-    name: Build and publish (Windows Runner)
-    runs-on: windows-latest
+    name: Build and publish (Windows, cross-built on the M4 Mac runner)
+    runs-on: macos-latest
     timeout-minutes: 60
     env:
       CARGO_TERM_COLOR: never
+      # makensis aborts with std::bad_alloc on any script when the runner's environment has no locale
+      LC_ALL: en_US.UTF-8
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
 
       - name: Check the tag matches the version
-        shell: powershell
         run: |
-          $m = Select-String -Path "Cargo.toml" -Pattern '^version\s*=\s*"([^"]+)"' | Select-Object -First 1
-          if (-not $m) { throw "could not read the version from Cargo.toml" }
-          $version = $m.Matches[0].Groups[1].Value
-          $t = Select-String -Path "app\src-tauri\tauri.conf.json" -Pattern '"version"\s*:\s*"([^"]+)"' | Select-Object -First 1
-          if (-not $t) { throw "could not read the version from tauri.conf.json" }
-          $tauri = $t.Matches[0].Groups[1].Value
-          $ref = "$env:GITHUB_REF_NAME"
-          if ($ref -match '^v\d') { $tag = $ref } else { $tag = "v$version" }
-          if (($tag -ne "v$version") -and (-not $tag.StartsWith("v$version-"))) {
-              throw "Tag ${tag} does not match the workspace version ${version} - bump the version (or retag) before releasing"
-          }
-          if ($tauri -ne $version) { throw "tauri.conf.json says ${tauri} but the workspace says ${version}" }
-          Add-Content -Path $env:GITHUB_ENV -Value "VERSION=$version"
-          Add-Content -Path $env:GITHUB_ENV -Value "TAG=$tag"
-          Write-Host "Building Colophon ${version} (${tag})"
+          VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
+          TAURI=$(sed -n 's/.*"version": "\(.*\)".*/\1/p' app/src-tauri/tauri.conf.json | head -1)
+          TAG="${{ github.ref_name }}"
+          if [ "$TAG" = "main" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            TAG="v$VERSION"
+          fi
+          case "$TAG" in
+            "v$VERSION"|"v$VERSION"-*) ;;
+            *) echo "tag $TAG does not match the workspace version $VERSION"; exit 1 ;;
+          esac
+          [ "$TAURI" = "$VERSION" ] || { echo "tauri.conf.json says $TAURI but the workspace says $VERSION"; exit 1; }
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
 
       - name: Editor UI (build frontend)
-        shell: powershell
         working-directory: ui
         run: |
-          npm.cmd ci
-          if ($LASTEXITCODE -ne 0) { throw "npm ci failed" }
-          npm.cmd run build
-          if ($LASTEXITCODE -ne 0) { throw "the UI build failed" }
+          npm ci
+          npm run build
 
-      - name: Command-line tool
-        shell: powershell
+      - name: Command-line tool (cross-compiled for Windows)
         run: |
-          cargo build --release -p colophon-cli
-          if ($LASTEXITCODE -ne 0) { throw "cargo build failed" }
+          export PATH="/opt/homebrew/opt/llvm/bin:$PATH"
+          cargo xwin build --release -p colophon-cli --target x86_64-pc-windows-msvc
 
-      - name: Build Windows installer (NSIS)
-        shell: powershell
+      - name: Build Windows installer (NSIS, cross-compiled)
         working-directory: app/src-tauri
         run: |
-          npx.cmd --yes @tauri-apps/cli@2 build --bundles nsis
-          if ($LASTEXITCODE -ne 0) { throw "tauri build failed" }
+          export PATH="/opt/homebrew/opt/llvm/bin:$PATH"
+          npx --yes @tauri-apps/cli@2 build --runner cargo-xwin --target x86_64-pc-windows-msvc --bundles nsis
+
+      - name: Check the app has its icon and the installer registers the book types
+        run: |
+          export PATH="/opt/homebrew/opt/llvm/bin:$PATH"
+          R=target/x86_64-pc-windows-msvc/release
+          res=$(llvm-readobj --coff-resources "$R/colophon-app.exe")
+          for t in GROUP_ICON VERSIONINFO MANIFEST; do
+            grep -q "Type: $t" <<<"$res" || { echo "colophon-app.exe has no $t resource"; exit 1; }
+          done
+          nsi="$R/nsis/x64/installer.nsi"
+          grep -q 'APP_ASSOCIATE "pubcoder"' "$nsi" || { echo "the installer does not register .pubcoder"; exit 1; }
+          grep -q 'APP_ASSOCIATE "iba"' "$nsi" || { echo "the installer does not register .iba"; exit 1; }
+          if grep -q 'APP_ASSOCIATE "epub"' "$nsi"; then echo "the installer must not take over .epub"; exit 1; fi
 
       - name: Package installer and portable archive
-        shell: powershell
         run: |
-          New-Item -ItemType Directory -Force -Path "out" | Out-Null
-          $setup = "Colophon_$($env:VERSION)_x64-setup.exe"
-          Copy-Item "target\release\bundle\nsis\$setup" "out\$setup" -Force
+          R=target/x86_64-pc-windows-msvc/release
+          mkdir -p out dist
+          setup="Colophon_${VERSION}_x64-setup.exe"
+          cp "$R/bundle/nsis/$setup" "out/$setup"
 
           # the desktop app finds its editor UI in a ui folder next to the exe (the installer puts it there too)
-          $stage = "dist\Colophon_$($env:VERSION)_windows_x86_64_portable"
-          Remove-Item $stage -Recurse -Force -ErrorAction SilentlyContinue
-          New-Item -ItemType Directory -Force -Path $stage | Out-Null
-          Copy-Item "target\release\colophon-app.exe" "$stage\colophon-app.exe" -Force
-          Copy-Item "target\release\colophon.exe" "$stage\colophon.exe" -Force
-          Copy-Item "ui\dist" "$stage\ui" -Recurse -Force
-          foreach ($f in "README.md", "LICENSE-MIT", "LICENSE-APACHE") { Copy-Item $f "$stage\$f" -Force }
-          Compress-Archive -Path "$stage\*" -DestinationPath "out\Colophon_$($env:VERSION)_windows_x86_64_portable.zip" -Force
-
-          $sums = foreach ($n in $setup, "Colophon_$($env:VERSION)_windows_x86_64_portable.zip") {
-              "{0}  {1}" -f (Get-FileHash "out\$n" -Algorithm SHA256).Hash.ToLower(), $n
-          }
-          Set-Content -Path "out\SHA256SUMS-Windows.txt" -Value $sums -Encoding ascii
+          STAGE="dist/Colophon_${VERSION}_windows_x86_64_portable"
+          rm -rf "$STAGE"; mkdir -p "$STAGE"
+          cp "$R/colophon-app.exe" "$R/colophon.exe" "$STAGE/"
+          cp -R ui/dist "$STAGE/ui"
+          cp README.md LICENSE-MIT LICENSE-APACHE "$STAGE/"
+          ZIP="Colophon_${VERSION}_windows_x86_64_portable.zip"
+          rm -f "out/$ZIP"
+          (cd "$STAGE" && zip -qr "$OLDPWD/out/$ZIP" .)
+          (cd out && shasum -a 256 "$setup" "$ZIP" > SHA256SUMS-Windows.txt)
+          ls -l out
 
       - name: Publish Windows Release to Forgejo
         env:
           FORGEJO_TOKEN: ${{ secrets.FORGEJO_TOKEN || github.token }}
-        shell: powershell
+          FORGEJO_API: ${{ github.server_url }}/api/v1/repos/${{ github.repository }}
         run: |
-          $tag = $env:TAG
-          $apiUrl = "$env:GITHUB_SERVER_URL/api/v1/repos/$env:GITHUB_REPOSITORY"
-          $headers = @{
-              "Authorization" = "token $env:FORGEJO_TOKEN"
-              "Content-Type" = "application/json"
-          }
-          $notes = "Colophon $($env:VERSION) (Windows x86_64: installer, portable archive with the desktop app and the CLI)"
-          $pre = $tag.Contains("-")
-
-          $release = $null
-          try {
-              $release = Invoke-RestMethod -Uri "$apiUrl/releases/tags/$tag" -Headers $headers -Method Get -ErrorAction Stop
-          } catch {}
-
-          if (-not $release) {
-              $body = @{
-                  tag_name = $tag
-                  name = "Colophon $($env:VERSION)"
-                  body = $notes
-                  draft = $false
-                  prerelease = $pre
-              } | ConvertTo-Json
-              try {
-                  $release = Invoke-RestMethod -Uri "$apiUrl/releases" -Headers $headers -Method Post -Body $body -ErrorAction Stop
-              } catch {
-                  $release = Invoke-RestMethod -Uri "$apiUrl/releases/tags/$tag" -Headers $headers -Method Get -ErrorAction Stop
-              }
-          }
-
-          $releaseId = $release.id
-          # only this version's files (never whatever else a cached folder might hold)
-          $names = @("Colophon_$($env:VERSION)_x64-setup.exe", "Colophon_$($env:VERSION)_windows_x86_64_portable.zip", "SHA256SUMS-Windows.txt")
-          foreach ($fileName in $names) {
-              $file = Get-Item "out\$fileName"
-              try {
-                  $existingAssets = Invoke-RestMethod -Uri "$apiUrl/releases/$releaseId/assets" -Headers $headers -Method Get
-                  $match = $existingAssets | Where-Object { $_.name -eq $fileName }
-                  if ($match) {
-                      Invoke-RestMethod -Uri "$apiUrl/releases/$releaseId/assets/$($match.id)" -Headers $headers -Method Delete
-                  }
-              } catch {}
-              & curl.exe -fsS -H "Authorization: token $env:FORGEJO_TOKEN" -F "attachment=@$($file.FullName)" "$apiUrl/releases/$releaseId/assets?name=$fileName"
-              if ($LASTEXITCODE -ne 0) { throw "upload of $fileName failed" }
-              Write-Host "Uploaded $fileName"
-          }
+          PREV=$(git describe --tags --abbrev=0 "$TAG^" 2>/dev/null || true)
+          { echo "Colophon $VERSION (Windows x86_64: installer, portable archive with the desktop app and the CLI)"; echo
+            git log --pretty='- %s' ${PREV:+$PREV..}"$TAG" | head -60; } > out/notes.md
+          # only this version's files
+          bash .forgejo/publish-release.sh "$TAG" "Colophon $VERSION" out/notes.md \
+            "out/Colophon_${VERSION}_x64-setup.exe" \
+            "out/Colophon_${VERSION}_windows_x86_64_portable.zip" \
+            out/SHA256SUMS-Windows.txt
