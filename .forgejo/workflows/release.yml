@@ -68,7 +68,7 @@ jobs:
           tar -czf "out/Colophon_${VERSION}_linux_x86_64_portable.tar.gz" -C "$CARGO_TARGET_DIR/release" colophon-app colophon -C "$PWD" README.md LICENSE-MIT LICENSE-APACHE
           (cd out && sha256sum * > SHA256SUMS)
           PREV=$(git describe --tags --abbrev=0 "$TAG^" 2>/dev/null || true)
-          { echo "Colophon $VERSION (Linux x86_64: .deb, portable archive with the desktop app and the CLI)"; echo
+          { echo "Colophon $VERSION (Windows x86_64: installer and portable archive; macOS Apple Silicon: .dmg installer, .app and CLI; Linux x86_64: .deb and portable archive)"; echo
             git log --pretty='- %s' ${PREV:+$PREV..}"$TAG" | head -60; } > out/notes.md
           bash .forgejo/publish-release.sh "$TAG" "Colophon $VERSION" out/notes.md out/*.deb out/*.tar.gz out/SHA256SUMS
 
@@ -135,7 +135,7 @@ jobs:
           FORGEJO_API: ${{ github.server_url }}/api/v1/repos/${{ github.repository }}
         run: |
           PREV=$(git describe --tags --abbrev=0 "$TAG^" 2>/dev/null || true)
-          { echo "Colophon $VERSION (macOS Apple Silicon: .dmg installer, .app, and CLI)"; echo
+          { echo "Colophon $VERSION (Windows x86_64: installer and portable archive; macOS Apple Silicon: .dmg installer, .app and CLI; Linux x86_64: .deb and portable archive)"; echo
             git log --pretty='- %s' ${PREV:+$PREV..}"$TAG" | head -60; } > out/notes.md
           bash .forgejo/publish-release.sh "$TAG" "Colophon $VERSION" out/notes.md out/Colophon_${VERSION}_macos_arm64.dmg out/Colophon_${VERSION}_macos_arm64.app.tar.gz out/Colophon_${VERSION}_macos_arm64_portable.tar.gz
 
@@ -223,7 +223,7 @@ jobs:
           FORGEJO_API: ${{ github.server_url }}/api/v1/repos/${{ github.repository }}
         run: |
           PREV=$(git describe --tags --abbrev=0 "$TAG^" 2>/dev/null || true)
-          { echo "Colophon $VERSION (Windows x86_64: installer, portable archive with the desktop app and the CLI)"; echo
+          { echo "Colophon $VERSION (Windows x86_64: installer and portable archive; macOS Apple Silicon: .dmg installer, .app and CLI; Linux x86_64: .deb and portable archive)"; echo
             git log --pretty='- %s' ${PREV:+$PREV..}"$TAG" | head -60; } > out/notes.md
           # only this version's files
           bash .forgejo/publish-release.sh "$TAG" "Colophon $VERSION" out/notes.md \
