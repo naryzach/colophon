@@ -1,15 +1,15 @@
-# Colophon
+# <img src="app/src-tauri/icons/128x128.png" width="64" alt="" align="center"> Colophon
 
 An open-source, cross-platform authoring suite for interactive fixed-layout books (EPUB 3): a
 cleaner, friendlier successor to iBooks Author and PubCoder, written in Rust with a web-tech editor UI.
 
 **Status: early but working.** You can open a book, edit it visually, preview it, and export a valid
-EPUB 3. You can import an existing PubCoder project or an iBooks Author book. See
+EPUB 3. You can import an existing PubCoder project or an exported iBooks Author book (`.ibooks`). See
 [docs/DESIGN.md](docs/DESIGN.md) for the architecture, what is verified and what is not.
 
 ## What you can do today
 
-* **Edit visually & WYSIWYG**: 
+* **Edit visually (WYSIWYG)**:
   - Pages panel with live thumbnails and drag-to-reorder.
   - Stage with marquee selection, live transform handles, rotation, snap guides, nudge keys, z-order arranging, and alignment tools.
   - Native multi-column layout with in-place live editing (text flows dynamically across columns as you type without collapsing).
@@ -30,26 +30,26 @@ EPUB 3. You can import an existing PubCoder project or an iBooks Author book. Se
   - Book validator checks broken action targets, missing assets, quiz mistakes, accessibility, and unlinked flows.
 * **Multiple export formats**:
   - EPUB 3 fixed-layout (`.epub`).
-  - Apple Books (`.ibooks`) and iBooks Author (`.iba`).
+  - Apple Books (`.ibooks`), and iBooks Author (`.iba`) from the editor's Export menu.
   - PubCoder package (`.pubcoder`).
   - Standalone Web player with offline HTML/CSS/JS (`--web`).
   - Native PDF document (`.pdf`).
   - Unpacked EPUB directory (`--unpacked`).
 * **Broad importer suite**:
-  - PubCoder (`.pubcoder`), EPUB (`.epub`), iBooks Author (`.ibooks` / `.iba`), InDesign (`.idml`), DesignCraft (`.designcraft`), Keynote (`.key`), Pages (`.pages`), PowerPoint (`.pptx`), and PDF (`.pdf`).
+  - PubCoder (`.pubcoder`), EPUB (`.epub`), iBooks Author (`.ibooks`), InDesign (`.idml`), DesignCraft (`.designcraft`), Keynote (`.key`), Pages (`.pages`), PowerPoint (`.pptx`), and PDF (`.pdf`).
   - Available from the GUI (**Import a book** on the start screen or **Import…** in the toolbar) and via the CLI.
 
 ## Run it
 
-Prerequisites: Rust (stable), Node 20+.
+Prerequisites: Rust (stable), and Node 22.6 or newer (the UI unit tests run TypeScript files directly with `node --test`; CI uses Node 24). The desktop app also needs the [Tauri v2 system prerequisites](https://v2.tauri.app/start/prerequisites/) for your platform.
 
 ```bash
 # the engine and tests
-cargo test                                   # 236+ tests across workspace
-cargo build -p colophon-cli -p colophon-app --release
+cargo test                                   # engine crates (the default workspace members)
+cargo build --release -p colophon-cli        # ./target/release/colophon
 
-# the editor UI (needs the backend running)
-cd ui && npm install
+# the editor UI
+cd ui && npm ci
 npm test                                     # UI unit tests
 npm run build                                # ui/dist
 cd ..
@@ -65,8 +65,9 @@ cd ..
 
 # for UI development: `colophon serve <book> --dev` plus `npm run dev` in ui/ (http://localhost:5173)
 
-# desktop app (native Tauri v2 shell)
-./target/release/colophon-app.exe
+# desktop app (native Tauri v2 shell; embeds ui/dist, so build the UI first)
+cargo build --release -p colophon-app
+./target/release/colophon-app                # colophon-app.exe on Windows
 ```
 
 Opening books from the file explorer: the desktop installers register `.pubcoder` and `.iba`
@@ -85,7 +86,6 @@ colophon check my-book.colophon              # validation report
 # Export formats:
 colophon build my-book.colophon -o my-book.epub                        # EPUB 3
 colophon build my-book.colophon --format ibooks -o my-book.ibooks      # Apple Books
-colophon build my-book.colophon --format iba -o my-book.iba            # iBooks Author
 colophon build my-book.colophon --format pubcoder -o my-book.pubcoder  # PubCoder archive
 colophon build my-book.colophon --web out/web-player                   # Standalone Web player (index.html)
 colophon build my-book.colophon --pdf out/my-book.pdf                  # Direct PDF document
