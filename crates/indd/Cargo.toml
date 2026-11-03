@@ -1,0 +1,11 @@
+[package]
+name = "indd"
+version.workspace = true
+edition.workspace = true
+description = "Reader for INDD files and converter to IDML"
+license.workspace = true
+authors.workspace = true
+repository = "https://github.com/storytold/indd-utils"
+publish = false
+
+[dependencies]

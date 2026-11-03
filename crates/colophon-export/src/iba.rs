@@ -377,7 +377,7 @@ fn generate_standard_iba_xml(book: &Book) -> String {
     xml
 }
 
-fn strip_tags(html: &str) -> String {
+pub(crate) fn strip_tags(html: &str) -> String {
     let mut out = String::new();
     let mut in_tag = false;
     for c in html.chars() {

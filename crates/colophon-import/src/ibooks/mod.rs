@@ -133,9 +133,18 @@ impl Doc<'_, '_> {
         css_color(v)
     }
 
-    /// Fill, outline and shadow from a class set (`fill`, `stroke`, `stroke-width`, `box-shadow`).
+    /// Fill, outline and shadow from a class set (`fill`, `stroke`, `stroke-width`, `box-shadow`, `border-radius`).
     pub fn appearance(&self, d: &Decls, radius: f32) -> Appearance {
-        let mut a = Appearance { radius, ..Default::default() };
+        let r = if radius > 0.0 {
+            radius
+        } else if let Some(br) = d.len("border-radius") {
+            br
+        } else if let Some(br) = d.len("border-top-left-radius") {
+            br
+        } else {
+            0.0
+        };
+        let mut a = Appearance { radius: r, ..Default::default() };
         a.fill = d.get("fill").and_then(|f| self.paint(f));
         if let (Some(c), Some(w)) = (d.get("stroke").and_then(|s| self.paint(s)), d.len("stroke-width")) {
             if w > 0.0 {
@@ -410,7 +419,8 @@ impl Importer {
                     } else {
                         html
                     };
-                    let o = self.object("Body text", frame, Kind::Text(TextBox::new(html)));
+                    let mut o = self.object("Body text", frame, Kind::Text(TextBox::new(html)));
+                    o.tags.push(format!("slot:{}", id));
                     out.push(o);
                 }
                 continue;
@@ -421,6 +431,9 @@ impl Importer {
             };
             let before = out.len();
             self.convert(doc, node, frame, &mut out);
+            for o in &mut out[before..] {
+                o.tags.push(format!("slot:{}", id));
+            }
             // A pop-over trigger: the picture or shape wrapped in `<a epub:type="noteref" href="#...-aside">`.
             if let Some(href) = node.parent().filter(|p| p.is_element() && p.tag_name().name() == "a" && (p.attribute((OPS, "type")) == Some("noteref") || p.attribute("epub:type") == Some("noteref"))).map(|p| attr(p, "href").to_string()) {
                 let key = href.trim_start_matches('#').trim_end_matches("-aside").to_string();
@@ -994,13 +1007,21 @@ pub fn import(src: &Path, dest: &Path) -> Result<ImportReport> {
     }
     let mut size = (1024.0, 748.0);
     let mut counts: Vec<usize> = vec![];
+    let mut all_sizes: Vec<(f32, f32)> = Vec::new();
     for f in &content_files {
         let stem = f.trim_end_matches(".xhtml");
         let sheet = css::parse(&imp.pack.text(&format!("{base}/assets/css/{stem}-paginated.css")).unwrap_or_default());
         if let Some(t) = sheet.pages.first() {
-            size = (t.width, t.height);
+            all_sizes.push((t.width, t.height));
         }
         counts.push(sheet.pages.len().max(1));
+    }
+    let mut size_map = HashMap::new();
+    for s in &all_sizes {
+        *size_map.entry((s.0 as u32, s.1 as u32)).or_insert(0) += 1;
+    }
+    if let Some(&(w, h)) = size_map.iter().max_by_key(|&(size, count)| (size.0 > size.1, count)).map(|(k, _)| k) {
+        size = (w as f32, h as f32);
     }
     book.page_size = colophon_core::Size { w: size.0, h: size.1 };
     imp.report.page_size = size;

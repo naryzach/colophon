@@ -46,7 +46,7 @@ impl Filter {
             Filter::Images => &["png", "jpg", "jpeg", "gif", "webp", "svg", "avif"],
             Filter::Media => &["mp4", "m4v", "webm", "mov", "mp3", "m4a", "aac", "wav", "ogg"],
             Filter::Fonts => &["ttf", "otf", "woff", "woff2"],
-            Filter::Books => &["pubcoder", "epub", "ibooks", "iba", "idml", "indd", "designcraft", "key", "pages", "pptx", "pdf"],
+            Filter::Books => &["pubcoder", "epub", "ibooks", "iba", "idml", "indd", "indt", "designcraft", "key", "pages", "pptx", "pdf"],
             Filter::InPlace => &["pubcoder", "epub", "iba", "ibooks"],
             Filter::Any => &[],
         }

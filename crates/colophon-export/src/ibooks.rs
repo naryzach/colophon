@@ -10,8 +10,9 @@
 
 use colophon_core::*;
 use colophon_epub::{export, ExportOptions, ExportReport, Sink};
+use std::collections::HashSet;
 use std::fs::File;
-use std::io::{self, Seek, Write};
+use std::io::{self, Read, Seek, Write};
 use std::path::{Path, PathBuf};
 use zip::write::SimpleFileOptions;
 
@@ -55,12 +56,24 @@ impl<W: Write + Seek> Sink for IbooksZipSink<W> {
 }
 
 pub fn export_ibooks(book: &Book, assets_dir: &Path, out: &Path) -> Result<ExportReport> {
+    export_ibooks_with_existing(book, assets_dir, out, None)
+}
+
+pub fn export_ibooks_with_existing(book: &Book, assets_dir: &Path, out: &Path, existing_source: Option<&Path>) -> Result<ExportReport> {
     // If output is specifically named .iba, export as iBooks Author authoring bundle
     if out.extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("iba")) {
-        crate::iba::export_iba(book, assets_dir, out)?;
+        crate::iba::export_iba_with_existing(book, assets_dir, out, existing_source)?;
         let mut rep = ExportReport::default();
         rep.pages = book.pages.len();
         return Ok(rep);
+    }
+
+    let existing_path = existing_source.filter(|p| p.is_file()).or_else(|| if out.is_file() { Some(out) } else { None });
+
+    if let Some(ep) = existing_path {
+        if is_authentic_ibooks_package(ep) {
+            return update_ibooks_package(book, assets_dir, out, ep);
+        }
     }
 
     let file = File::create(out).map_err(io_err(out))?;
@@ -98,6 +111,204 @@ pub fn export_ibooks(book: &Book, assets_dir: &Path, out: &Path) -> Result<Expor
 
     sink.finish()?;
     Ok(report)
+}
+
+fn is_authentic_ibooks_package(p: &Path) -> bool {
+    let Ok(f) = File::open(p) else { return false };
+    let Ok(mut zip) = zip::ZipArchive::new(f) else { return false };
+    let has_ibooks_mime = if let Ok(mut m) = zip.by_name("mimetype") {
+        let mut s = String::new();
+        m.read_to_string(&mut s).is_ok() && s.contains("application/x-ibooks+zip")
+    } else {
+        false
+    };
+    let has_ops = zip.by_name("OPS/package.opf").is_ok() || zip.by_name("OPS/content1.xhtml").is_ok();
+    has_ibooks_mime || has_ops
+}
+
+fn file_opts(name: &str) -> SimpleFileOptions {
+    let ext = Path::new(name).extension().and_then(|s| s.to_str()).unwrap_or("").to_ascii_lowercase();
+    let method = match ext.as_str() {
+        "png" | "jpg" | "jpeg" | "gif" | "tiff" | "mp4" | "m4v" | "mov" | "mp3" | "m4a" | "pdf" | "zip" => {
+            zip::CompressionMethod::Stored
+        }
+        _ => zip::CompressionMethod::Deflated,
+    };
+    SimpleFileOptions::default().compression_method(method)
+}
+
+fn update_ibooks_package(book: &Book, assets_dir: &Path, out: &Path, existing_path: &Path) -> Result<ExportReport> {
+    let f_in = File::open(existing_path).map_err(io_err(existing_path))?;
+    let mut archive = zip::ZipArchive::new(f_in)?;
+
+    let f_out = File::create(out).map_err(io_err(out))?;
+    let mut zip = zip::ZipWriter::new(f_out);
+
+    let mut written_names = HashSet::new();
+
+    // 1. mimetype: MUST be first entry and stored uncompressed
+    let stored_opts = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Stored);
+    zip.start_file("mimetype", stored_opts)?;
+    zip.write_all(b"application/x-ibooks+zip")?;
+    written_names.insert("mimetype".to_string());
+
+    // 2. Iterate through existing archive entries
+    for i in 0..archive.len() {
+        let mut entry = archive.by_index(i)?;
+        let name = entry.name().to_string();
+        if written_names.contains(&name) || name.is_empty() {
+            continue;
+        }
+
+        if entry.is_dir() {
+            let _ = zip.add_directory(&name, SimpleFileOptions::default());
+            continue;
+        }
+
+        if name.starts_with("OPS/content") && name.ends_with(".xhtml") {
+            let mut xhtml = String::new();
+            if entry.read_to_string(&mut xhtml).is_ok() {
+                let updated = update_ibooks_xhtml(&xhtml, book);
+                let deflated_opts = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+                zip.start_file(&name, deflated_opts)?;
+                zip.write_all(updated.as_bytes())?;
+                written_names.insert(name);
+                continue;
+            }
+        } else if name.starts_with("OPS/assets/css/content") && name.ends_with("-paginated.css") {
+            let mut css = String::new();
+            if entry.read_to_string(&mut css).is_ok() {
+                let updated = update_ibooks_paginated_css(&css, book);
+                let deflated_opts = SimpleFileOptions::default().compression_method(zip::CompressionMethod::Deflated);
+                zip.start_file(&name, deflated_opts)?;
+                zip.write_all(updated.as_bytes())?;
+                written_names.insert(name);
+                continue;
+            }
+        }
+
+        // Untouched entry: stream directly with appropriate compression method
+        let entry_opts = file_opts(&name);
+        zip.start_file(&name, entry_opts)?;
+        io::copy(&mut entry, &mut zip)?;
+        written_names.insert(name);
+    }
+
+    // 3. Copy any newly added assets from assets_dir into OPS/assets/images/
+    if assets_dir.is_dir() {
+        copy_new_ibooks_assets(&mut zip, assets_dir, &mut written_names)?;
+    }
+
+    zip.finish()?;
+
+    let mut report = ExportReport::default();
+    report.pages = book.pages.len();
+    Ok(report)
+}
+
+fn update_ibooks_xhtml(xhtml: &str, book: &Book) -> String {
+    let mut updated = xhtml.to_string();
+
+    for page in &book.pages {
+        for obj in &page.objects {
+            let slot_id = obj.tags.iter().find_map(|t| t.strip_prefix("slot:")).unwrap_or(&obj.id);
+            if let Kind::Text(tb) = &obj.kind {
+                let div_pattern = format!("id=\"{slot_id}-div\"");
+                let id_pattern = format!("id=\"{slot_id}\"");
+                if let Some(pos) = updated.find(&div_pattern).or_else(|| updated.find(&id_pattern)) {
+                    if let Some(p_rel) = updated[pos..].find("<p") {
+                        let p_start = pos + p_rel;
+                        if let Some(gt) = updated[p_start..].find('>') {
+                            let content_start = p_start + gt + 1;
+                            if let Some(p_end) = updated[content_start..].find("</p>") {
+                                let actual_end = content_start + p_end;
+                                let plain = crate::iba::strip_tags(&tb.html);
+                                let trimmed = plain.trim();
+                                if !trimmed.is_empty() {
+                                    let escaped = colophon_core::xhtml::escape_text(trimmed);
+                                    updated.replace_range(content_start..actual_end, &escaped);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    updated
+}
+
+fn update_ibooks_paginated_css(css: &str, book: &Book) -> String {
+    let mut updated = css.to_string();
+    for page in &book.pages {
+        for obj in &page.objects {
+            let slot_id = obj.tags.iter().find_map(|t| t.strip_prefix("slot:")).unwrap_or(&obj.id);
+            let slot_marker = format!("::slot({slot_id})");
+            if let Some(pos) = updated.find(&slot_marker) {
+                if let Some(brace_start) = updated[pos..].find('{') {
+                    if let Some(brace_end) = updated[pos + brace_start..].find('}') {
+                        let full_start = pos;
+                        let full_end = pos + brace_start + brace_end + 1;
+                        let mut block = updated[full_start..full_end].to_string();
+                        block = replace_css_prop(&block, "left", &format!("{:.3}pt", obj.frame.x));
+                        block = replace_css_prop(&block, "top", &format!("{:.3}pt", obj.frame.y));
+                        block = replace_css_prop(&block, "width", &format!("{:.3}pt", obj.frame.w));
+                        block = replace_css_prop(&block, "height", &format!("{:.3}pt", obj.frame.h));
+                        updated.replace_range(full_start..full_end, &block);
+                    }
+                }
+            }
+        }
+    }
+    updated
+}
+
+fn replace_css_prop(block: &str, prop: &str, new_val: &str) -> String {
+    let target = format!("{prop}:");
+    if let Some(pos) = block.find(&target) {
+        if let Some(semi) = block[pos..].find(';') {
+            let mut out = block[..pos + target.len()].to_string();
+            out.push(' ');
+            out.push_str(new_val);
+            out.push_str(&block[pos + semi..]);
+            return out;
+        }
+    }
+    block.to_string()
+}
+
+fn copy_new_ibooks_assets<W: Write + Seek>(zip: &mut zip::ZipWriter<W>, assets_dir: &Path, written_names: &mut HashSet<String>) -> Result<()> {
+    fn walk_dir<W: Write + Seek>(zip: &mut zip::ZipWriter<W>, dir: &Path, base: &Path, written: &mut HashSet<String>) -> Result<()> {
+        if let Ok(rd) = std::fs::read_dir(dir) {
+            for entry in rd.flatten() {
+                let p = entry.path();
+                if p.is_dir() {
+                    walk_dir(zip, &p, base, written)?;
+                } else if p.is_file() {
+                    if let Ok(rel) = p.strip_prefix(base) {
+                        let rel_str = rel.to_string_lossy().replace('\\', "/");
+                        let dest_name = if rel_str.starts_with("OPS/") {
+                            rel_str
+                        } else {
+                            format!("OPS/assets/images/{rel_str}")
+                        };
+                        if !written.contains(&dest_name) {
+                            let opts = file_opts(&dest_name);
+                            if zip.start_file(&dest_name, opts).is_ok() {
+                                if let Ok(mut f) = File::open(&p) {
+                                    let _ = io::copy(&mut f, zip);
+                                    written.insert(dest_name);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Ok(())
+    }
+    walk_dir(zip, assets_dir, assets_dir, written_names)
 }
 
 #[cfg(test)]

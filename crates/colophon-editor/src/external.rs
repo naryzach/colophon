@@ -24,7 +24,7 @@ pub enum Kind {
 }
 
 const IN_PLACE: &[&str] = &["pubcoder", "epub", "iba", "ibooks"];
-const IMPORTABLE: &[&str] = &["idml", "indd", "designcraft", "key", "pages", "pptx", "pdf"];
+const IMPORTABLE: &[&str] = &["idml", "indd", "indt", "designcraft", "key", "pages", "pptx", "pdf"];
 
 fn extension_of(path: &Path) -> String {
     path.extension().and_then(|e| e.to_str()).unwrap_or("").to_ascii_lowercase()
@@ -151,6 +151,8 @@ mod tests {
             ("c.Iba", Kind::InPlace),
             ("d.ibooks", Kind::InPlace),
             ("e.idml", Kind::Import),
+            ("indd.indd", Kind::Import),
+            ("indt.indt", Kind::Import),
             ("f.pptx", Kind::Import),
             ("g.pdf", Kind::Import),
             ("h.txt", Kind::Unsupported),

@@ -94,6 +94,12 @@ enum ImportFrom {
         /// Project folder to create (e.g. my-book.colophon)
         dest: PathBuf,
     },
+    /// An InDesign document (.indd) or template (.indt)
+    Indd {
+        file: PathBuf,
+        /// Project folder to create (e.g. my-book.colophon)
+        dest: PathBuf,
+    },
     /// A DesignCraft document (.designcraft)
     Designcraft {
         file: PathBuf,
@@ -168,6 +174,7 @@ fn main() -> Result<()> {
         Cmd::Import { from: ImportFrom::Epub { file, dest } } => import_with("EPUB", &file, &dest, colophon_import::import_epub)?,
         Cmd::Import { from: ImportFrom::Ibooks { file, dest } } => import_with("iBooks Author", &file, &dest, colophon_import::import_ibooks)?,
         Cmd::Import { from: ImportFrom::Idml { file, dest } } => import_with("InDesign IDML", &file, &dest, colophon_import::import_idml)?,
+        Cmd::Import { from: ImportFrom::Indd { file, dest } } => import_with("InDesign", &file, &dest, colophon_import::import_indd)?,
         Cmd::Import { from: ImportFrom::Designcraft { file, dest } } => import_with("DesignCraft", &file, &dest, colophon_import::import_designcraft)?,
         Cmd::Import { from: ImportFrom::Keynote { file, dest, deck, key } } => import_keynote(&file, &dest, deck, key)?,
         Cmd::Import { from: ImportFrom::Pages { file, dest } } => import_pages(&file, &dest)?,

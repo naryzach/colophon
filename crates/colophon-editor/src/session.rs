@@ -167,15 +167,10 @@ impl Session {
 
         if path.is_file() {
             match ext.as_str() {
-                "idml" | "designcraft" | "key" | "pages" | "pptx" | "pdf" => {
+                "idml" | "indd" | "indt" | "designcraft" | "key" | "pages" | "pptx" | "pdf" => {
                     return Err(format!(
                         "'{ext}' is an importable format. Use 'Import a book' below to import it into a project, or choose an editable format (.pubcoder, .epub, .iba, .ibooks, or a .colophon project folder)."
                     ));
-                }
-                "indd" => {
-                    return Err(
-                        "InDesign binary documents (.indd) cannot be read directly. In InDesign, choose File > Export > InDesign Markup (IDML) to create an .idml file, which can then be imported.".into()
-                    );
                 }
                 _ => {}
             }

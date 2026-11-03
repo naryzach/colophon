@@ -20,7 +20,7 @@ fn importer_for(ext: &str) -> Option<ImportFn> {
         "epub" => Some(|src, dest| colophon_import::import_epub(src, dest).map_err(|e| e.to_string())),
         "ibooks" | "iba" => Some(|src, dest| colophon_import::import_ibooks(src, dest).map_err(|e| e.to_string())),
         "idml" => Some(|src, dest| colophon_import::import_idml(src, dest).map_err(|e| e.to_string())),
-        "indd" => Some(|_, _| Err("InDesign binary documents (.indd) cannot be read directly because .indd is Adobe's proprietary binary format. In InDesign, simply choose File > Export > InDesign Markup (IDML) to create a .idml file, which Colophon imports directly with full layout and style parity.".into())),
+        "indd" | "indt" => Some(|src, dest| colophon_import::import_indd(src, dest).map_err(|e| e.to_string())),
         "designcraft" => Some(|src, dest| colophon_import::import_designcraft(src, dest).map_err(|e| e.to_string())),
         "key" => Some(|src, dest| colophon_import::import_keynote(src, dest).map_err(|e| e.to_string())),
         "pages" => Some(|src, dest| colophon_import::import_pages(src, dest).map_err(|e| e.to_string())),
@@ -218,7 +218,7 @@ mod tests {
     #[test]
     fn defaults_list_only_formats_with_an_importer() {
         let d = defaults();
-        assert_eq!(d["extensions"], json!(["pubcoder", "epub", "ibooks", "iba", "idml", "indd", "designcraft", "key", "pages", "pptx", "pdf"]));
+        assert_eq!(d["extensions"], json!(["pubcoder", "epub", "ibooks", "iba", "idml", "indd", "indt", "designcraft", "key", "pages", "pptx", "pdf"]));
         let e = Editor::new();
         assert_eq!(e.call("import_defaults", Value::Null).unwrap()["extensions"], d["extensions"]);
     }
@@ -248,7 +248,7 @@ mod tests {
         let picked = e.call("pick_files", json!({"filter": "books", "multiple": false, "title": "Choose a book"})).unwrap();
         assert_eq!(picked, json!(["a.pubcoder"]));
         assert_eq!(*stub.0.lock().unwrap(), vec![(Filter::Books, false)]);
-        for ext in ["pubcoder", "ibooks", "iba", "idml", "designcraft", "key", "pages", "pptx", "pdf"] {
+        for ext in ["pubcoder", "ibooks", "iba", "idml", "indd", "indt", "designcraft", "key", "pages", "pptx", "pdf"] {
             assert!(Filter::Books.extensions().contains(&ext));
         }
         // Without native dialogs the UI falls back to a typed path and recognises this message.
@@ -413,5 +413,16 @@ mod tests {
 
         assert_eq!(std::fs::read_dir(&out).map(|r| r.count()).unwrap_or(0), 0, "a failed import leaves no staging folder");
         assert_eq!(e.call("status", Value::Null).unwrap()["open"], false);
+    }
+
+    #[test]
+    fn import_broken_indd_returns_error() {
+        let d = tempfile::tempdir().unwrap();
+        let src = d.path().join("broken.indd");
+        std::fs::write(&src, vec![0u8; 4096]).unwrap();
+        let out = d.path().join("library");
+        let e = Editor::new();
+        let err = e.call("import_book", json!({"file": src, "dest_dir": out})).unwrap_err();
+        assert!(err.contains("not an INDD file") || err.contains("InDesign"), "{err}");
     }
 }

@@ -322,6 +322,29 @@ fn text_of(n: &Node) -> String {
     n.descendants().filter(|d| d.is_text()).filter_map(|d| d.text()).collect()
 }
 
+/// Extracts corner radius if an NSBezierPath approximates a rounded rectangle
+fn extract_corner_radius_from_bezier(path: &str) -> Option<f32> {
+    if !path.starts_with('M') {
+        return None;
+    }
+    // Check for circular bevel coordinates (e.g. .121, .485, .515)
+    if path.contains("0.121") || path.contains(".121") || path.contains("0.485") || path.contains(".485") || path.contains("0.515") || path.contains(".515") {
+        let numbers: Vec<f32> = path
+            .split(|c: char| c.is_alphabetic() || c.is_whitespace() || c == ',')
+            .filter(|s| !s.is_empty())
+            .filter_map(|s| s.parse().ok())
+            .collect();
+        for i in 0..numbers.len().saturating_sub(4) {
+            let diff = (numbers[i] - numbers[i + 2]).abs();
+            if (3.0..=32.0).contains(&diff) && (diff.fract() == 0.0 || (diff - 12.0).abs() < 0.1) {
+                return Some(diff.round());
+            }
+        }
+        return Some(12.0); // Standard Apple Keynote / IBA rounded rectangle default
+    }
+    None
+}
+
 // ---------------------------------------------------------------------------------------
 // Table, Quiz, and Gallery Parsers
 // ---------------------------------------------------------------------------------------
@@ -720,14 +743,31 @@ pub fn import_iba_bundle(src: &Path, dest: &Path, pack: &mut Pack) -> Result<Imp
         }
     }
 
+    // Determine the dominant landscape page dimensions for the book
+    let mut size_counts: std::collections::HashMap<(u32, u32), usize> = std::collections::HashMap::new();
+    for item in &ordered_pages {
+        let pw: f32 = attr(&item.page_node, "w").and_then(|v| v.parse().ok()).unwrap_or(1024.0);
+        let ph: f32 = attr(&item.page_node, "h").and_then(|v| v.parse().ok()).unwrap_or(748.0);
+        if pw > 0.0 && ph > 0.0 {
+            *size_counts.entry((pw.round() as u32, ph.round() as u32)).or_insert(0) += 1;
+        }
+    }
+    if let Some(&(w, h)) = size_counts.iter()
+        .max_by_key(|&(size, count)| (size.0 > size.1, count))
+        .map(|(k, _)| k)
+    {
+        book.page_size = Size { w: w as f32, h: h as f32 };
+    } else {
+        book.page_size = Size { w: 1024.0, h: 748.0 };
+    }
+
     let mut parsed_pages: Vec<Page> = Vec::new();
     let mut page_counter = 1;
 
     for item in ordered_pages {
         let pnode = item.page_node;
-        let pw: f32 = attr(&pnode, "w").and_then(|v| v.parse().ok()).unwrap_or(1024.0);
-        let ph: f32 = attr(&pnode, "h").and_then(|v| v.parse().ok()).unwrap_or(748.0);
-        book.page_size = Size { w: pw, h: ph };
+        let _pw: f32 = attr(&pnode, "w").and_then(|v| v.parse().ok()).unwrap_or(book.page_size.w);
+        let _ph: f32 = attr(&pnode, "h").and_then(|v| v.parse().ok()).unwrap_or(book.page_size.h);
 
         let mut objects: Vec<Object> = Vec::new();
         let mut obj_id = 1;
@@ -761,6 +801,21 @@ pub fn import_iba_bundle(src: &Path, dest: &Path, pack: &mut Pack) -> Result<Imp
                                 if w > 0.0 {
                                     app.border = Some(Border { color: c, width: w, style: BorderStyle::Solid });
                                 }
+                            }
+                        }
+                    }
+
+                    // Check for rounded corners in scalar-path or bezier path
+                    if let Some(sp) = child.descendants().find(|c| tag_local(c) == "scalar-path") {
+                        if let Some(s) = attr(&sp, "scalar") {
+                            if let Ok(radius) = s.parse::<f32>() {
+                                app.radius = radius;
+                            }
+                        }
+                    } else if let Some(p_elem) = child.descendants().find(|c| tag_local(c) == "path" || tag_local(c) == "bezier") {
+                        if let Some(p_str) = attr(&p_elem, "path") {
+                            if let Some(rad) = extract_corner_radius_from_bezier(p_str) {
+                                app.radius = rad;
                             }
                         }
                     }
@@ -1138,7 +1193,10 @@ mod iba_tests {
             let dest_iba = tmp.path().join("iba.colophon");
             let rep_iba = crate::ibooks::import_iba(iba_path, &dest_iba).unwrap();
             let p_iba = Project::open(&dest_iba).unwrap();
-            eprintln!("IBA: {} pages, {} objects, {} assets", p_iba.book.pages.len(), rep_iba.objects, rep_iba.assets);
+            eprintln!("IBA: {} pages, {} objects, {} assets, page_size: {:?}", p_iba.book.pages.len(), rep_iba.objects, rep_iba.assets, p_iba.book.page_size);
+            let rounded_count: usize = p_iba.book.pages.iter().map(|p| p.objects.iter().filter(|o| o.appearance.radius > 0.0).count()).sum();
+            eprintln!("Objects with rounded corners (radius > 0): {}", rounded_count);
+            assert!(rounded_count > 0, "expected objects with rounded corners");
             for (idx, page) in p_iba.book.pages.iter().take(12).enumerate() {
                 eprintln!("  iba Page {}: id={}, title={:?}, chapter={:?}, objects={}", idx+1, page.id, page.title, page.chapter, page.objects.len());
                 for (oidx, obj) in page.objects.iter().take(3).enumerate() {

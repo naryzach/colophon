@@ -7,6 +7,7 @@ authors.workspace = true
 
 [dependencies]
 colophon-core = { version = "0.1.0", path = "../colophon-core" }
+indd = { version = "0.1.3", path = "../indd" }
 # Pure-Rust PDF rasteriser (no system library): draws the slide textures of Keynote (.kpf) widgets and PDF pages.
 hayro = "0.8.0"
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "tiff", "bmp", "gif"] }

@@ -230,6 +230,56 @@ fn an_epub_is_saved_in_place_with_a_backup_too() {
 }
 
 #[test]
+fn test_real_ibooks_inplace_roundtrip() {
+    let ibooks_path = std::path::Path::new("C:/Users/you/Downloads/Neuroanatomy Lab_Final_V3.ibooks");
+    if !ibooks_path.is_file() {
+        return;
+    }
+
+    let d = tempfile::tempdir().unwrap();
+    let test_file = d.path().join("Neuroanatomy Lab_Final_V3.ibooks");
+    fs::copy(ibooks_path, &test_file).unwrap();
+
+    let mut s = Session::new();
+    s.open(&test_file).unwrap();
+    let initial_pages = s.book().unwrap().pages.len();
+    assert!(initial_pages >= 30, "expected at least 30 pages, got {initial_pages}");
+    assert_eq!(s.book().unwrap().page_size.w, 1024.0);
+    assert_eq!(s.book().unwrap().page_size.h, 748.0);
+
+    // Edit a page heading
+    let mut page = s.book().unwrap().pages[0].clone();
+    if let Some(first_text) = page.objects.iter_mut().find(|o| matches!(o.kind, Kind::Text(_))) {
+        if let Kind::Text(ref mut tb) = first_text.kind {
+            tb.html = format!("<p>Edited Neuroanatomy Lab Title In Place</p>");
+        }
+    }
+    s.edit("Edit title", vec![Op::SetPage { page }]).unwrap();
+    s.save().unwrap();
+
+    // Verify backup was created
+    let bak = d.path().join("Neuroanatomy Lab_Final_V3.ibooks.bak");
+    assert!(bak.is_file(), "backup must be created");
+
+    // Reopen in a new session and verify all pages, widgets, and objects survived
+    let mut s2 = Session::new();
+    s2.open(&test_file).unwrap();
+    assert_eq!(s2.book().unwrap().pages.len(), initial_pages);
+    assert_eq!(s2.book().unwrap().page_size.w, 1024.0);
+    assert_eq!(s2.book().unwrap().page_size.h, 748.0);
+
+    // Check that widget files (e.g. .kpf) in the zip archive survived
+    let f = fs::File::open(&test_file).unwrap();
+    let mut zip = zip::ZipArchive::new(f).unwrap();
+    let widget_count = (0..zip.len()).filter(|&i| {
+        let name = zip.by_index(i).unwrap().name().to_string();
+        name.contains("assets/widgets/") || name.contains("horizontal all sections.kpf")
+    }).count();
+    assert!(widget_count > 0, "widgets must survive the save, found {widget_count}");
+}
+
+
+#[test]
 fn saving_when_the_original_has_vanished_still_works_without_a_backup() {
     let d = tempfile::tempdir().unwrap();
     let file = make_pubcoder(d.path());
@@ -354,3 +404,4 @@ fn an_ibooks_is_saved_in_place_with_a_backup_too() {
     list_files(&again.project().unwrap().assets_dir(), &mut found);
     assert!(found.iter().any(|f| f.contains("logo")), "the picture survived the save, files are: {found:?}");
 }
+

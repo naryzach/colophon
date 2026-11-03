@@ -63,7 +63,7 @@ fn export(ext: &str, book: &Book, assets_dir: &Path, out: &Path, backing: &Path)
     match ext {
         "pubcoder" => colophon_export::export_pubcoder(book, assets_dir, out).map_err(|e| e.to_string()),
         "epub" => colophon_epub::export_epub(book, assets_dir, out, &colophon_epub::ExportOptions::default()).map(|_| ()).map_err(|e| e.to_string()),
-        "ibooks" => colophon_export::export_ibooks(book, assets_dir, out).map(|_| ()).map_err(|e| e.to_string()),
+        "ibooks" => colophon_export::export_ibooks_with_existing(book, assets_dir, out, Some(backing)).map(|_| ()).map_err(|e| e.to_string()),
         "iba" => colophon_export::export_iba_with_existing(book, assets_dir, out, Some(backing)).map_err(|e| e.to_string()),
         other => Err(format!("saving into .{other} files is not supported")),
     }
@@ -122,7 +122,15 @@ fn verify(ext: &str, file: &Path, book: &Book, assets_dir: &Path) -> Result<(), 
     let project_dir = scratch.path().join("check.colophon");
     let read = match ext {
         "pubcoder" => colophon_import::import_pubcoder(file, &project_dir).map(|_| ()).map_err(|e| e.to_string()),
-        "epub" | "ibooks" => colophon_import::import_epub(file, &project_dir).map(|_| ()).map_err(|e| e.to_string()),
+        "epub" => colophon_import::import_epub(file, &project_dir).map(|_| ()).map_err(|e| e.to_string()),
+        "ibooks" => {
+            if colophon_import::import_ibooks(file, &project_dir).is_err() {
+                let _ = std::fs::remove_dir_all(&project_dir);
+                colophon_import::import_epub(file, &project_dir).map(|_| ()).map_err(|e| e.to_string())
+            } else {
+                Ok(())
+            }
+        }
         "iba" => colophon_import::import_iba(file, &project_dir).map(|_| ()).map_err(|e| e.to_string()),
         other => Err(format!("saving into .{other} files is not supported")),
     };

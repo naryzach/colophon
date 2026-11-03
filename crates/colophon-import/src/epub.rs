@@ -393,23 +393,38 @@ pub fn import(src: &Path, dest: &Path) -> Result<ImportReport> {
                             }
                         }
 
+                        // Check if node is a Colophon Quiz widget
+                        let is_quiz = node.attribute("class").map(|c| c.contains("cl-quiz")).unwrap_or(false)
+                            || node.descendants().any(|c| c.attribute("class").map(|cl| cl.contains("cl-quiz")).unwrap_or(false));
+                        if is_quiz {
+                            if let Some(quiz) = parse_epub_quiz(&node) {
+                                let mut obj = Object::new(format!("o{next_obj_id}"), "Quiz", rect, Kind::Quiz(quiz));
+                                obj.appearance = parse_appearance(node_style);
+                                next_obj_id += 1;
+                                objects.push(obj);
+                                continue;
+                            }
+                        }
+
                         // Check text content
                         let text = text_of(node);
                         if !text.trim().is_empty() {
                             let inner_html = node_inner_html(node, &doc_base, &asset_map);
                             let mut tb = TextBox::new(inner_html);
                             tb.selectable = true;
-                            let obj = Object::new(format!("o{next_obj_id}"), "Text Box", rect, Kind::Text(tb));
+                            let mut obj = Object::new(format!("o{next_obj_id}"), "Text Box", rect, Kind::Text(tb));
+                            obj.appearance = parse_appearance(node_style);
                             next_obj_id += 1;
                             objects.push(obj);
                             continue;
                         }
 
                         // Check shape with background-color or border
-                        if let Some(bg) = parse_background_color(node_style) {
+                        let app = parse_appearance(node_style);
+                        if app.fill.is_some() || app.border.is_some() || app.radius > 0.0 {
                             let shape = ShapeBox::default();
                             let mut o = Object::new(format!("o{next_obj_id}"), "Shape", rect, Kind::Shape(shape));
-                            o.appearance.fill = Some(bg);
+                            o.appearance = app;
                             next_obj_id += 1;
                             objects.push(o);
                         }
@@ -609,6 +624,139 @@ fn parse_background_color(style: &str) -> Option<Color> {
         }
     }
     None
+}
+
+fn parse_border_radius(style: &str) -> Option<f32> {
+    for decl in style.split(';') {
+        let decl = decl.trim();
+        if let Some((k, v)) = decl.split_once(':') {
+            let k = k.trim().to_lowercase();
+            let v = v.trim().to_lowercase();
+            if k == "border-radius" || k == "-webkit-border-radius" || k == "border-top-left-radius" {
+                let num_str: String = v.chars().take_while(|c| c.is_ascii_digit() || *c == '.').collect();
+                if let Ok(rad) = num_str.parse::<f32>() {
+                    return Some(rad);
+                }
+            }
+        }
+    }
+    None
+}
+
+fn parse_border(style: &str) -> Option<Border> {
+    for decl in style.split(';') {
+        let decl = decl.trim();
+        if let Some((k, v)) = decl.split_once(':') {
+            let k = k.trim().to_lowercase();
+            if k == "border" || k == "border-top" {
+                let parts: Vec<&str> = v.split_whitespace().collect();
+                let mut width = 1.0f32;
+                let mut color = Color::rgb(0, 0, 0);
+                for p in parts {
+                    let p_clean: String = p.chars().take_while(|c| c.is_ascii_digit() || *c == '.').collect();
+                    if let Ok(w) = p_clean.parse::<f32>() {
+                        width = w;
+                    } else if let Some(c) = Color::parse(p) {
+                        color = c;
+                    }
+                }
+                return Some(Border { color, width, style: BorderStyle::Solid });
+            }
+        }
+    }
+    None
+}
+
+fn parse_box_shadow(style: &str) -> Option<Shadow> {
+    for decl in style.split(';') {
+        let decl = decl.trim();
+        if let Some((k, v)) = decl.split_once(':') {
+            let k = k.trim().to_lowercase();
+            if k == "box-shadow" && v != "none" {
+                let parts: Vec<&str> = v.split_whitespace().collect();
+                let nums: Vec<f32> = parts.iter().filter_map(|p| {
+                    let num: String = p.chars().take_while(|c| c.is_ascii_digit() || *c == '.' || *c == '-').collect();
+                    num.parse().ok()
+                }).collect();
+                let color = parts.iter().find_map(|p| Color::parse(p)).unwrap_or(Color::rgba(0, 0, 0, 40));
+                if nums.len() >= 3 {
+                    return Some(Shadow { color, dx: nums[0], dy: nums[1], blur: nums[2], spread: nums.get(3).copied().unwrap_or(0.0) });
+                }
+            }
+        }
+    }
+    None
+}
+
+fn parse_appearance(style: &str) -> Appearance {
+    let mut app = Appearance::default();
+    app.fill = parse_background_color(style);
+    app.border = parse_border(style);
+    if let Some(rad) = parse_border_radius(style) {
+        app.radius = rad;
+    }
+    app.shadow = parse_box_shadow(style);
+    app
+}
+
+fn parse_epub_quiz(node: &roxmltree::Node) -> Option<Quiz> {
+    let quiz_node = if node.attribute("class").map(|c| c.contains("cl-quiz")).unwrap_or(false) {
+        *node
+    } else {
+        node.descendants().find(|c| c.attribute("class").map(|cl| cl.contains("cl-quiz")).unwrap_or(false))?
+    };
+
+    let title = quiz_node.descendants().find(|c| c.attribute("class").map(|cl| cl.contains("cl-q-title")).unwrap_or(false))
+        .map(|c| text_of(c).trim().to_string()).unwrap_or_default();
+
+    let is_scroll = quiz_node.attribute("data-layout") == Some("scroll") || quiz_node.attribute("class").map(|c| c.contains("cl-q-scroll")).unwrap_or(false);
+    let layout = if is_scroll { QuizLayout::Scroll } else { QuizLayout::Paged };
+
+    let mut questions = Vec::new();
+    for (qi, q_sec) in quiz_node.descendants().filter(|c| c.tag_name().name() == "section" && c.attribute("class").map(|cl| cl.contains("cl-q")).unwrap_or(false)).enumerate() {
+        let q_text = q_sec.descendants().find(|c| c.attribute("class").map(|cl| cl.contains("cl-q-text")).unwrap_or(false))
+            .map(|c| c.children().filter(|ch| ch.is_element()).map(|ch| text_of(ch)).collect::<Vec<_>>().join(" "))
+            .unwrap_or_else(|| text_of(q_sec));
+
+        let expl = q_sec.descendants().find(|c| c.attribute("class").map(|cl| cl.contains("cl-q-expl")).unwrap_or(false))
+            .map(|c| text_of(c).trim().to_string()).unwrap_or_default();
+
+        let mut answers = Vec::new();
+        for (ai, a_li) in q_sec.descendants().filter(|c| c.tag_name().name() == "li" && c.attribute("class").map(|cl| cl.contains("cl-a")).unwrap_or(false)).enumerate() {
+            let correct = a_li.attribute("data-correct") == Some("1");
+            let a_text = a_li.descendants().find(|c| c.attribute("class").map(|cl| cl.contains("cl-a-text")).unwrap_or(false))
+                .map(|c| text_of(c).trim().to_string()).unwrap_or_default();
+            let fb = a_li.descendants().find(|c| c.attribute("class").map(|cl| cl.contains("cl-a-fb")).unwrap_or(false))
+                .map(|c| text_of(c).trim().to_string()).unwrap_or_default();
+
+            answers.push(Answer {
+                id: format!("q{}a{}", qi + 1, ai + 1),
+                text: a_text,
+                correct,
+                feedback: fb,
+            });
+        }
+
+        if !answers.is_empty() {
+            questions.push(Question {
+                id: format!("q{}", qi + 1),
+                text: q_text,
+                answers,
+                explanation: expl,
+            });
+        }
+    }
+
+    if questions.is_empty() {
+        return None;
+    }
+
+    Some(Quiz {
+        title,
+        layout,
+        questions,
+        ..Default::default()
+    })
 }
 
 fn extract_bg_image_url(style: &str) -> Option<String> {
