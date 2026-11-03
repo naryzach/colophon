@@ -612,7 +612,7 @@ impl BaselineGrid {
 
 /// Groups nested deeper than this are left out, with a warning, so that a
 /// damaged file cannot exhaust the stack.
-pub(super) const MAX_ITEM_DEPTH: usize = 100;
+pub(super) const MAX_ITEM_DEPTH: usize = 32;
 
 /// The IDML element of a frame or shape. `shape` is the u16 flag and the
 /// u32 shape code of chunk 0x6204: with flag 1 the code decides; with
