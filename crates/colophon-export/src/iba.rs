@@ -429,7 +429,8 @@ mod tests {
 
     #[test]
     fn test_real_iba_inplace_roundtrip() {
-        let iba_path = std::path::Path::new("C:/Users/you/Downloads/Neuroanatomy Lab_GLM_Final_V3.iba");
+        let iba_path_buf = std::path::PathBuf::from(std::env::var("USERPROFILE").unwrap_or_default()).join("Downloads/Neuroanatomy Lab_GLM_Final_V3.iba");
+        let iba_path = iba_path_buf.as_path();
         if !iba_path.is_file() {
             return;
         }

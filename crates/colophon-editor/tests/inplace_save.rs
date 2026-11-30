@@ -231,7 +231,8 @@ fn an_epub_is_saved_in_place_with_a_backup_too() {
 
 #[test]
 fn test_real_ibooks_inplace_roundtrip() {
-    let ibooks_path = std::path::Path::new("C:/Users/you/Downloads/Neuroanatomy Lab_Final_V3.ibooks");
+    let ibooks_path_buf = std::path::PathBuf::from(std::env::var("USERPROFILE").unwrap_or_default()).join("Downloads/Neuroanatomy Lab_Final_V3.ibooks");
+    let ibooks_path = ibooks_path_buf.as_path();
     if !ibooks_path.is_file() {
         return;
     }
