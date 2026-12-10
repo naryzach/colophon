@@ -436,7 +436,7 @@ fn images_keep_their_crop_and_zoom() {
     doc["assets"] = json!({"7": {"id": 7, "name": "a.png", "mime": "image/png"}});
     let (_d, report, p) = run(&doc, &[("7.png", png)]);
     let Kind::Image(img) = &p.book.pages[0].objects[0].kind else { panic!() };
-    // Centred "fill proportionally": the same as Colophon's cover, no zoom, no pan.
+    // Centered "fill proportionally": the same as Colophon's cover, no zoom, no pan.
     assert_eq!((img.fit, img.zoom, img.pan_x, img.pan_y), (colophon_core::Fit::Cover, 1.0, 0.0, 0.0));
     assert_eq!(img.src, "images/a.png");
     assert_eq!(report.assets, 1);
@@ -519,7 +519,7 @@ fn shapes_become_native_boxes_or_svg_pictures() {
     assert!(svg.contains("<path d=\"M") && svg.contains("stroke-dasharray=") && svg.contains("fill=\"#ff0000\""), "{svg}");
     assert!(o[2].decorative);
 
-    // Line: a thin rectangle in the stroke colour.
+    // Line: a thin rectangle in the stroke color.
     assert!(matches!(o[3].kind, Kind::Shape(_)));
     assert!(near(o[3].frame.w, 672.0 * 4.0 / 3.0) && near(o[3].frame.h, 4.0) && near(o[3].frame.y, 680.0 * 4.0 / 3.0 - 2.0), "{:?}", o[3].frame);
     assert_eq!(o[3].appearance.fill, Some(colophon_core::Color::rgb(255, 0, 0)));

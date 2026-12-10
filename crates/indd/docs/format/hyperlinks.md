@@ -75,7 +75,7 @@ same in all 11,164, so their fields cannot be located; the converter
 writes them for hyperlinks whose chunk has this pattern. `BorderColor` is
 `Black` for all 10,588 hyperlinks of kinds other than 2004; the 576 of
 kind 2004 (two pairs) have `Black` (255), `Violet` (280) or `Green` (41),
-and no chunk of the hyperlink object differs between the colours, so the
+and no chunk of the hyperlink object differs between the colors, so the
 converter writes `Black` only for the other kinds. The attribute order is
 `Self Name Source Visible Highlight Width BorderStyle Hidden
 DestinationUniqueKey`, then `Properties` with `BorderColor` and

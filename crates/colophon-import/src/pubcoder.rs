@@ -111,7 +111,7 @@ fn flag(p: &Props, key: &str) -> bool {
     matches!(p.get(key).map(|s| s.trim()), Some("1" | "true"))
 }
 
-/// PubCoder colours are `RRGGBBTT` where the last byte is *transparency*.
+/// PubCoder colors are `RRGGBBTT` where the last byte is *transparency*.
 fn color(s: &str) -> Option<Color> {
     let s = s.trim().trim_start_matches('#');
     if s.len() != 8 {
@@ -766,7 +766,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn numbers_and_colours() {
+    fn numbers_and_colors() {
         assert_eq!(num("-33@1"), Some(-33.0));
         assert_eq!(num("12.5"), Some(12.5));
         assert_eq!(num(""), None);

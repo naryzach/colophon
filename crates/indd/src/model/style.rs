@@ -26,7 +26,7 @@ pub struct Style {
     /// it does not parse.
     pub export: Option<StyleExport>,
     /// `PreviewColor`: the u32 14 bytes before the name's flag byte, 0
-    /// for none or an interface colour (`docs/format/objects.md`, styles).
+    /// for none or an interface color (`docs/format/objects.md`, styles).
     /// `None` for another value or a shorter header.
     pub preview_color: Option<Option<[f64; 3]>>,
 }
@@ -774,7 +774,7 @@ pub struct ObjectStyleFrame {
     /// Footnotes: u16 span across columns at 144, f64 minimum spacing at
     /// 146 and f64 space between at 154.
     pub footnotes: Option<(u16, f64, f64)>,
-    /// Column rule: f64 stroke width at 190, u32 colour at 198 (0 for
+    /// Column rule: f64 stroke width at 190, u32 color at 198 (0 for
     /// none) and f64 tint at 210.
     pub column_rule: Option<(f64, u32, f64)>,
     /// u16 at 76: first baseline offset code, as for frames (the 106-byte

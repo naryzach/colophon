@@ -260,7 +260,7 @@ struct Stroke {
     color: Color,
     width: f64,
     style: BorderStyle,
-    /// Share of the stroke that lies outside the path: 0.5 centred, 0 inside, 1 outside.
+    /// Share of the stroke that lies outside the path: 0.5 centered, 0 inside, 1 outside.
     outside: f64,
     cap: &'static str,
     join: &'static str,
@@ -276,12 +276,12 @@ fn stroke_of(sh: &Shared, st: &mut State, p: &Props) -> Option<Stroke> {
     let color = match paint {
         Some(Paint::Solid(c)) => c,
         Some(Paint::Gradient { stops, .. }) => {
-            st.warn("gradient strokes were replaced by the first gradient colour");
+            st.warn("gradient strokes were replaced by the first gradient color");
             stops.first()?.0
         }
         Some(Paint::None) => return None,
         None => {
-            st.warn(format!("stroke colour {id} could not be read; the stroke was dropped"));
+            st.warn(format!("stroke color {id} could not be read; the stroke was dropped"));
             return None;
         }
     };
@@ -314,7 +314,7 @@ fn stroke_of(sh: &Shared, st: &mut State, p: &Props) -> Option<Stroke> {
     Some(Stroke { color, width: w * sh.k, style, outside, cap, join })
 }
 
-/// Fill as a plain colour, or a CSS gradient declaration for `background-image`.
+/// Fill as a plain color, or a CSS gradient declaration for `background-image`.
 fn fill_of(sh: &Shared, st: &mut State, p: &Props, local: Option<(&Bounds, &Affine, f64, f64)>) -> (Option<Color>, String) {
     let Some(id) = p.get("FillColor") else { return (None, String::new()) };
     match sh.swatches.paint(id, f(p, "FillTint")) {
@@ -326,7 +326,7 @@ fn fill_of(sh: &Shared, st: &mut State, p: &Props, local: Option<(&Bounds, &Affi
             (None, css)
         }
         None => {
-            st.warn(format!("fill colour {id} could not be read; the fill was dropped"));
+            st.warn(format!("fill color {id} could not be read; the fill was dropped"));
             (None, String::new())
         }
     }
@@ -705,7 +705,7 @@ fn load_picture(st: &mut State, g: Node) -> Result<Pic, String> {
         // Web views cannot show TIFF or BMP; re-encode as PNG.
         match to_png(&bytes) {
             Some(png) => {
-                st.warn("TIFF and BMP pictures were converted to PNG (colour profiles are not applied)");
+                st.warn("TIFF and BMP pictures were converted to PNG (color profiles are not applied)");
                 bytes = png;
                 ext = "png".into();
             }

@@ -22,7 +22,7 @@ test('hit-testing picks the topmost unlocked object', () => {
 });
 
 test('hit-testing respects rotation', () => {
-  // A 100x20 bar rotated 90° around its centre becomes a vertical bar.
+  // A 100x20 bar rotated 90° around its center becomes a vertical bar.
   const bar = obj('bar', 0, 40, 100, 20, 90);
   assert.ok(pointInObject(bar, 50, 5), 'inside the rotated (vertical) bar');
   assert.ok(!pointInObject(bar, 5, 50), 'where the unrotated bar used to be');
@@ -59,7 +59,7 @@ test('shift keeps the aspect ratio and the minimum size is enforced', () => {
   assert.equal(tiny.w, 8, 'dragging past the opposite edge clamps instead of inverting');
 });
 
-test('alt resizes from the centre', () => {
+test('alt resizes from the center', () => {
   const r = resizeRect({ x: 100, y: 100, w: 200, h: 100 }, 0, 'e', 350, 150, { fromCenter: true });
   near(r.x + r.w / 2, 200);
   near(r.w, 300);
@@ -81,6 +81,6 @@ test('snapping pulls edges to nearby lines but not to far ones', () => {
   assert.equal(far.dy, 0);
 });
 
-test('marquee rectangles are normalised', () => {
+test('marquee rectangles are normalized', () => {
   assert.deepEqual(normRect(50, 80, 10, 20), { x: 10, y: 20, w: 40, h: 60 });
 });

@@ -120,7 +120,7 @@ fn convert(src: &Path, dest: &Path, opts: &KeynoteOptions) -> Result<ImportRepor
         }
 
         let mut objects: Vec<Object> = vec![];
-        // Background: the slide style's fill (a colour, or a picture laid under everything).
+        // Background: the slide style's fill (a color, or a picture laid under everything).
         let chain = slide.reference(1).map(|s| drawer.styles.chain(s)).unwrap_or_default();
         let mut background = None;
         match drawer.styles.slide_fill(&chain) {

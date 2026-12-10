@@ -21,7 +21,7 @@ accepted.
   `docs/format/` with what supports it: which files, how many, what was
   compared. Code relies only on documented facts.
 - **No sample files in the repository.** Never commit INDD, IDML, PDF,
-  images or archives, whatever their licence. Open-licensed test fixtures
+  images or archives, whatever their license. Open-licensed test fixtures
   are downloaded by `tools/fetch_fixtures.py`; other samples stay in the
   git-ignored `corpus/`.
 - **No golden files from samples.** Tests compare with the reference IDML
@@ -40,7 +40,7 @@ accepted.
 2. `python3 -I tools/fetch_fixtures.py` downloads the test fixtures and
    checks their SHA-256.
 3. `python3 -I tools/fetch_corpus.py` downloads the openly licensed part
-   of the corpus (about 5.5 GB, listed with source and licence in
+   of the corpus (about 5.5 GB, listed with source and license in
    `tools/corpus-manifest.json`) into `corpus/open/` and checks every
    file's SHA-256. `--source SLUG` fetches one source, `--list` lists
    them. Put other samples in `corpus/` too, and run
@@ -76,7 +76,7 @@ After a change to the IDML writer, also validate every output:
 | Kind of change | Required result |
 |---|---|
 | Refactoring | `diff_outputs.py`: 0 differing outputs, 0 changed failures and warnings |
-| Behaviour change | `compare.py`: no new conversion or schema validation failures; value coverage does not fall; the diff of `diff_outputs.py` is explained in the commit message |
+| Behavior change | `compare.py`: no new conversion or schema validation failures; value coverage does not fall; the diff of `diff_outputs.py` is explained in the commit message |
 
 To see how a change affects rendering, compare renders of the documents
 that come with an InDesign PDF. This needs poppler-utils (`pdfinfo`,
@@ -116,7 +116,7 @@ setting, an element or a constant value.
   candidate field with the IDML value over **every** pair, and count the
   matches. Use trustworthy pairs (`docs/measurement.md`).
 - A field whose value is the same in every sample cannot be told apart
-  from its neighbours. Do not map it.
+  from its neighbors. Do not map it.
 
 ### 3. Document it
 
@@ -178,7 +178,7 @@ from the generated value files, not from a literal in the writer:
 - Use conventional commit messages: `feat:`, `fix:`, `refactor:`,
   `test:`, `docs:`, `chore:`.
 - One change per commit. A refactoring commit changes no output.
-- For a behaviour change, say in the body what changed in the output and
+- For a behavior change, say in the body what changed in the output and
   why, with the numbers from `compare.py`.
 - Stage only the files you changed; never commit `corpus/`, fixture
   files, schemas, Jing, or tool output.

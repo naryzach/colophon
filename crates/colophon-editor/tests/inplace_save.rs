@@ -133,7 +133,7 @@ fn add_styled_objects(s: &mut Session) {
     card.rotation = 12.5;
     card.opacity = 0.5;
     card.locked = true;
-    card.alt = "A grey card".into();
+    card.alt = "A gray card".into();
     card.class = "card tall".into();
     card.tags = vec!["card".into(), "tall".into()];
     card.css = "mix-blend-mode: multiply;".into();
@@ -197,7 +197,7 @@ fn a_setting_the_format_cannot_hold_stops_the_save_and_is_named() {
     let Kind::Text(t) = &mut text.kind else { unreachable!() };
     t.text_align = Some("center".into()); // PubCoder has no such setting
     page.objects.push(text);
-    s.edit("Centre it", vec![Op::SetPage { page }]).unwrap();
+    s.edit("Center it", vec![Op::SetPage { page }]).unwrap();
 
     let err = s.save().unwrap_err();
     assert!(err.contains("kind.text_align"), "the message names what would be lost: {err}");

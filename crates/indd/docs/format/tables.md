@@ -306,14 +306,14 @@ converter writes those values for them.
 | `…EdgeStrokeOverprint` | 0xB6BA | 0xB6BB | 0xB6BC | 0xB6BD | u16, 0 = false |
 | `…EdgeStrokeGapOverprint` | 0x10431 | 0x10432 | 0x10433 | 0x10434 | u16, 0 = false |
 
-Note the colours: their order is left, top, right, bottom, while the
+Note the colors: their order is left, top, right, bottom, while the
 other edge attributes are left, right, top, bottom. Each assignment is
 the only one with no presence mismatch once the rule below is applied
 (for example 0xB648 as the top weight differs on 10 cells and is present
 on 31 cells without a top weight; 0x10410 as the left gap tint would be
 present on 58 cells without one). Evidence for the last four groups
 (trustworthy cells with the attribute): gap tint 7,767 / 7,713 / 8,190 /
-8,150 (9 files), gap colour 7,698 / 7,646 / 7,922 / 7,880 (9 files),
+8,150 (9 files), gap color 7,698 / 7,646 / 7,922 / 7,880 (9 files),
 overprint 7,540 / 7,514 / 7,962 / 7,947 (9 files), gap overprint 174 /
 79 / 865 / 834 (2 files).
 
@@ -324,11 +324,11 @@ the bottom edge by its last row. IDML writes an edge attribute when
 every position along the edge has it with the same value, and writes that
 value. For a 1 × 1 cell this is its own set. Evidence: 47,376 edge
 values per attribute kind (46,844 one-position edges, 532 longer edges):
-presence and value match for weight, colour, type, tint, gap tint, gap
-colour, overprint and gap overprint, with one exception (a bottom weight
+presence and value match for weight, color, type, tint, gap tint, gap
+color, overprint and gap overprint, with one exception (a bottom weight
 of a 5-column cell in a row whose records are short; IDML writes 0 for
 values 3, 1, 3, 0, 1). Taking the cell's own set for all edges misses
-144 right colours, 45 bottom colours and their weights, types and tints
+144 right colors, 45 bottom colors and their weights, types and tints
 in 6 files.
 
 **Priority** is not taken along the edge. It is the value in the cell's
@@ -344,15 +344,15 @@ cells whose edge positions have no priority have none in IDML.
 - Tint and gap tint −1 are written as `100` (2,712 stroke tints in 4
   files, 1,200 gap tints in 1 file); other values as they are.
   `FillTint` −1 stays `-1`.
-- Weight: when the edge's colour, as written, is the `None` swatch, IDML
+- Weight: when the edge's color, as written, is the `None` swatch, IDML
   writes weight `0` whatever is stored (428 edges in 2 files with stored
-  weights 0.35 to 3; every other edge with a `None` colour stores 0).
+  weights 0.35 to 3; every other edge with a `None` color stores 0).
 - Neither rule holds for cell styles: one style stores tint −1 on all
   four edges and IDML writes `-1`; two styles store weight 1 with the
-  `None` colour and IDML writes `1`.
-- Colour or gap colour UID 0 is not a swatch and is not written (209
+  `None` color and IDML writes `1`.
+- Color or gap color UID 0 is not a swatch and is not written (209
   edges in 1 file have it, none in IDML).
-- Why −1 becomes 100 and why a `None` colour zeroes the weight is not
+- Why −1 becomes 100 and why a `None` color zeroes the weight is not
   known; both are seen without exception.
 
 **Stroke type.** Eight bytes: a stroke style code and 0. Code 0x5A29 is
@@ -394,10 +394,10 @@ style bottom, cell top is style right, cell bottom is style left.
 Evidence: 8 named styles in 3 trustworthy files whose edges differ (a
 header row style with top and bottom 0.25 Black and left and right 0
 None; a body style with right and bottom 1 and no left; others). Weights
-show the rotation for all four edges, colours and tints for top and
+show the rotation for all four edges, colors and tints for top and
 bottom. The other IDs follow the same rotation by analogy: every sample
-has equal left and right colours and tints, equal stroke types on all
-four edges, and equal gap tints, gap colours and overprints (3 styles).
+has equal left and right colors and tints, equal stroke types on all
+four edges, and equal gap tints, gap colors and overprints (3 styles).
 Text insets are not rotated (a style with left and right 10, top and
 bottom 5 has 0xB62B = 10, 0xB62C = 5).
 

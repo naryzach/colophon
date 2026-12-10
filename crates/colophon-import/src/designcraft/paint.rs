@@ -1,16 +1,16 @@
-//! Swatches, tints and gradients: DesignCraft colours to Colophon (sRGB) colours and CSS.
+//! Swatches, tints and gradients: DesignCraft colors to Colophon (sRGB) colors and CSS.
 //!
-//! CMYK is converted with a lookup table (`cmyk_srgb.lut`): the sRGB colours DesignCraft's default
-//! colour settings (its generic CMYK profile) draw for a 6 x 6 x 6 x 6 grid of CMYK values, sampled
+//! CMYK is converted with a lookup table (`cmyk_srgb.lut`): the sRGB colors DesignCraft's default
+//! color settings (its generic CMYK profile) draw for a 6 x 6 x 6 x 6 grid of CMYK values, sampled
 //! from a rendered chart, with quadrilinear interpolation between them. Plain `(1 - c)(1 - k)` would
 //! turn plum into purple and process cyan into pure `#00ffff`. Documents that change DesignCraft's
-//! colour settings will look slightly different.
+//! color settings will look slightly different.
 
 use super::model::{ColorValue, Gradient, GradientStop, Swatch, SwatchValue};
 use colophon_core::geom::{Color, fmt_num};
 use std::collections::HashMap;
 
-/// An sRGB colour with 0..1 components.
+/// An sRGB color with 0..1 components.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Rgba {
     pub r: f32,
@@ -34,7 +34,7 @@ const LUT_STEPS: usize = 6;
 /// sRGB bytes for every grid point, indexed `((c * 6 + m) * 6 + y) * 6 + k`.
 static CMYK_LUT: &[u8; LUT_STEPS * LUT_STEPS * LUT_STEPS * LUT_STEPS * 3] = include_bytes!("cmyk_srgb.lut");
 
-/// Display sRGB (0..1) of a CMYK colour (components 0..1).
+/// Display sRGB (0..1) of a CMYK color (components 0..1).
 pub fn cmyk_to_srgb(c: f32, m: f32, y: f32, k: f32) -> [f32; 3] {
     let axis = |v: f32| {
         let t = if v.is_finite() { v.clamp(0.0, 1.0) } else { 0.0 } * (LUT_STEPS - 1) as f32;
@@ -63,7 +63,7 @@ pub fn color_value_rgb(c: ColorValue) -> [f32; 3] {
     }
 }
 
-/// Ink percentage: CMYK and gray scale their components, RGB mixes towards white.
+/// Ink percentage: CMYK and gray scale their components, RGB mixes toward white.
 fn tinted(c: ColorValue, tint: f32) -> ColorValue {
     let t = tint.clamp(0.0, 1.0);
     if (t - 1.0).abs() < f32::EPSILON {
@@ -95,7 +95,7 @@ impl Paint {
         matches!(name, "[None]" | "[Black]" | "[Paper]" | "[Registration]") || self.by_name.contains_key(name)
     }
 
-    /// True when the swatch (or the swatch a tint is based on) is a CMYK colour.
+    /// True when the swatch (or the swatch a tint is based on) is a CMYK color.
     pub fn is_cmyk(&self, name: &str) -> bool {
         self.is_cmyk_depth(name, 0)
     }
@@ -112,7 +112,7 @@ impl Paint {
         }
     }
 
-    /// The colour of a swatch at a tint. `None` for `[None]` and for unknown swatches.
+    /// The color of a swatch at a tint. `None` for `[None]` and for unknown swatches.
     pub fn resolve(&self, name: &str, tint: f32) -> Option<Rgba> {
         self.resolve_depth(name, tint, 0)
     }
@@ -150,7 +150,7 @@ impl Paint {
         }
     }
 
-    /// The colour of a gradient stop with its own opacity.
+    /// The color of a gradient stop with its own opacity.
     pub fn stop_color(stop: &GradientStop) -> Rgba {
         let [r, g, b] = color_value_rgb(stop.color);
         Rgba { r, g, b, a: stop.opacity.clamp(0.0, 1.0) }

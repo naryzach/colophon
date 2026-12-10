@@ -137,7 +137,7 @@ pub struct Form {
     pub font: Option<(String, Option<String>)>,
     /// Timing lists of a button (chunk 0x2056E).
     pub timing: Vec<TimingList>,
-    /// Behaviours in the order of chunk 0x15601.
+    /// Behaviors in the order of chunk 0x15601.
     pub behaviors: Vec<Behavior>,
 }
 
@@ -440,9 +440,9 @@ pub struct Graphic {
     pub attrs: Attrs,
     /// Image properties (chunk 0x1708 of an image).
     pub image: Option<ImageProperties>,
-    /// Colour profile code (chunk 0x7C0F, u32 at 0).
+    /// Color profile code (chunk 0x7C0F, u32 at 0).
     pub profile: Option<u32>,
-    /// Grey, RGB, grey again and CMYK vector policy codes of a PDF or EPS
+    /// Gray, RGB, gray again and CMYK vector policy codes of a PDF or EPS
     /// (chunk 0x7C42, four u32); only the RGB and CMYK codes are known.
     pub vector_policies: Option<[u32; 4]>,
     /// PDF placement (chunk 0x251B): page number, transparent background
@@ -479,9 +479,9 @@ fn alpha_channel(enc: Encoding, d: &[u8]) -> Option<String> {
 /// properties.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct ImageProperties {
-    /// Key 0x67: 1 grey, 2 RGB, 4 CMYK.
+    /// Key 0x67: 1 gray, 2 RGB, 4 CMYK.
     pub color_space: Option<u32>,
-    /// Key 0x6F (a colour table) is present.
+    /// Key 0x6F (a color table) is present.
     pub indexed: bool,
     /// Keys 0x6C and 0x6D, 16.16 fixed point.
     pub resolution: Option<[f64; 2]>,
@@ -550,7 +550,7 @@ pub struct TextFramePreferences {
     pub minimum_sizes: Option<([bool; 2], [f64; 2], bool)>,
     /// Chunk 0x3730: u16 ignore text wrap.
     pub ignore_wrap: Option<bool>,
-    /// Column rule (chunk 0x22646): f64 width at 28, u32 colour at 36.
+    /// Column rule (chunk 0x22646): f64 width at 28, u32 color at 36.
     pub column_rule: Option<(f64, u32)>,
     /// Column rule override: u32 at 0 of chunk 0x22646, 1 for true.
     pub column_rule_override: Option<bool>,
@@ -561,7 +561,7 @@ pub struct TextFramePreferences {
     pub footnote_span: bool,
     /// Baseline frame grid (chunk 0x2834); `None` without the chunk.
     pub baseline_grid: Option<BaselineGrid>,
-    /// The interface colour that the grid's colour UID names.
+    /// The interface color that the grid's color UID names.
     pub baseline_rgb: Option<[f64; 3]>,
     /// Inset spacing (the frame's chunk 0x3723): top, left, bottom, right.
     pub inset: [f64; 4],
@@ -585,7 +585,7 @@ pub struct BaselineGrid {
     pub relative: u16,
     /// f64 at 12: `BaselineFrameGridIncrement`.
     pub increment: f64,
-    /// u32 at 20: UID of an interface colour; 0 for the document's colour.
+    /// u32 at 20: UID of an interface color; 0 for the document's color.
     pub color: u32,
 }
 

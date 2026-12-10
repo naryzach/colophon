@@ -96,7 +96,7 @@ fn catalog_paths_are_relative_to_resources_and_point_at_real_entries() {
 
     let (rows, names) = catalog(&out);
     // logo, inline (only mentioned in text), g1, g2, bg (only in the CSS), cover, and the font.
-    assert_eq!(rows.len(), 7, "every file the book points at is catalogued, and nothing else: {rows:?}");
+    assert_eq!(rows.len(), 7, "every file the book points at is cataloged, and nothing else: {rows:?}");
     for (id, path) in &rows {
         // The regression: this used to be `Resources/images/x.png`, so the file was never found again.
         assert!(!path.starts_with("Resources/"), "{path}");
@@ -201,7 +201,7 @@ fn two_files_with_the_same_name_do_not_collide() {
 }
 
 #[test]
-fn a_reference_to_a_missing_file_is_not_catalogued() {
+fn a_reference_to_a_missing_file_is_not_cataloged() {
     let dir = tempfile::tempdir().unwrap();
     let mut p = Project::create(dir.path().join("gone.colophon"), "Gone").unwrap();
     let id = p.book.new_id("o");

@@ -14,7 +14,7 @@ pub fn elements<'a, 'b>(n: Node<'a, 'b>) -> impl Iterator<Item = Node<'a, 'b>> {
     n.children().filter(|c| c.is_element())
 }
 
-/// First element child (the colour inside a `solidFill`, the shape inside a `Choice`, ...).
+/// First element child (the color inside a `solidFill`, the shape inside a `Choice`, ...).
 pub fn first_element<'a, 'b>(n: Node<'a, 'b>) -> Option<Node<'a, 'b>> {
     n.children().find(|c| c.is_element())
 }

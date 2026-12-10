@@ -7,8 +7,8 @@
 use super::*;
 use crate::model::{ClippingPath, GraphicLayer, Name};
 
-/// `Space` of an image by its colour space code (and whether it has a
-/// colour table).
+/// `Space` of an image by its color space code (and whether it has a
+/// color table).
 fn color_space(code: u32, indexed: bool) -> Option<&'static str> {
     match (code, indexed) {
         (1, _) => Some("$ID/#Links_Grayscale"),
@@ -29,7 +29,7 @@ fn profile(code: Option<u32>) -> Option<&'static str> {
     }
 }
 
-/// A vector colour policy code of chunk 0x7C42.
+/// A vector color policy code of chunk 0x7C42.
 fn vector_policy(code: u32) -> Option<&'static str> {
     match code {
         1 => Some("IgnoreAll"),
@@ -215,9 +215,9 @@ impl Writer<'_> {
         x.end();
     }
 
-    /// The vector colour policies of a PDF or EPS: from chunk 0x7C42, or
-    /// without it from the document's colour policies (`objects.md`,
-    /// vector colour policies).
+    /// The vector color policies of a PDF or EPS: from chunk 0x7C42, or
+    /// without it from the document's color policies (`objects.md`,
+    /// vector color policies).
     fn vector_policies(&self, g: &Graphic) -> [Option<&'static str>; 2] {
         let document = |name: &str| {
             self.doc
@@ -512,7 +512,7 @@ mod tests {
     }
 
     #[test]
-    fn names_colour_spaces() {
+    fn names_color_spaces() {
         assert_eq!(color_space(2, true), Some("$ID/#Links_Indexed RGB"));
         assert_eq!(color_space(4, false), Some("$ID/#Links_CMYK"));
         assert_eq!(color_space(3, false), None);

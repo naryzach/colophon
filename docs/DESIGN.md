@@ -95,7 +95,7 @@ book check after a successful import and shows the report in a dialog.
 
 * `Contents/project.xml`: `<SCProject>` with `overlayPages` (masters) and `pages`; each page has
   `<objects>` in z-order; each object has `<SCProperties><SCProperty name type><val>`; geometry is
-  `x/y/w/h` with values like `-33@1` (number before `@`). Colours are `RRGGBBTT`, **TT = transparency**
+  `x/y/w/h` with values like `-33@1` (number before `@`). Colors are `RRGGBBTT`, **TT = transparency**
   (`00` opaque).
 * Object types seen: SCText (`htmlText`, `vAlign`, `padding`, `columnCount`), SCRectangle, SCImage
   (`image` = asset id, `autoCropMode`, `imageZoom`), SCImageGallery (+Item), SCQuiz/Question/Answer,
@@ -117,7 +117,7 @@ book check after a successful import and shows the report in a dialog.
 | Geometry | one `@page ::nth-instance { ::slot(id) { left; top; width; height; z-index } }` per landscape page | `sf:geometry`, bezier paths and wraps per drawable, plus a second (portrait) layout |
 | Widgets | plain `data-*` attributes and child elements (gallery items with captions, review answers with weights, pop-over text) | `sl:gallery-widget-info`, `sl:multi-choice-question`, ... as cross-referenced model objects |
 | Flowing text | the page breaks are marked in the text (`<a class="pageShape" id="pageN">`) | one text frame that "overflows" onto generated pages |
-| Stability | EPUB 2 plus Apple extensions; the same across iBooks Author releases | a private serialisation (this file is `sl:version 122015020600`); a reader would have to re-implement Apple's style inheritance |
+| Stability | EPUB 2 plus Apple extensions; the same across iBooks Author releases | a private serialization (this file is `sl:version 122015020600`); a reader would have to re-implement Apple's style inheritance |
 | What only it has | | original-resolution art, authoring-only placeholders, thumbnails (none of which a book needs) |
 
 `colophon import ibooks book.iba x` stops with a message that says to export from iBooks Author (File > Export > iBooks) and import that.
@@ -128,7 +128,7 @@ What the importer relies on (all measured on the Neuroanatomy book):
 * **Type**: font sizes are percentages of 12 pt (`125%` = 15 px). `line-height: 1.40em` is a multiple of the font's *natural* line height, not of its size; from the line positions iBooks recorded itself (`assets/hints/*.plist`, `IBLF` records) body text at 16 px with `1.40em` is 25.2 pt per line, so the importer writes a unitless `em x 1.13`. A paragraph's space-before is ignored at the top of a text frame (CSS does not), so the first paragraph's top margin is zeroed.
 * **Body text across pages**: the whole section's text is one flow; the `pageShape` anchors cut it into one text box per page (inline markup is closed and reopened at the cut). Blank spacer paragraphs at the end of a page are dropped; at the start they are kept (authors use them to push text below a widget).
 * **Wrapping**: slots with `-ibooks-box-wrap-exterior-path` make the body text flow around them. A float cannot start part-way down a frame, so each wrapped object becomes a one-pixel "gap" float of the right height followed by a float of the object's size (`<div data-cl="wrap">`, first column only). Multi-column body frames are written as `<div data-cl="columns" style="height:..;column-fill:auto">` because the text box's `columns` setting balances.
-* **Fills and strokes**: `fill`, `stroke`, `stroke-width`, `box-shadow` on the shape classes; gradients (`url(#SVG_DEF_n)`) become the average of their stops (read from `assets/svg/contentN.svg`); every iBooks style carries a grey 1 pt stroke, so thin strokes are not drawn around pictures; a `clip-path` smaller than the picture is applied as a crop of the picture's box.
+* **Fills and strokes**: `fill`, `stroke`, `stroke-width`, `box-shadow` on the shape classes; gradients (`url(#SVG_DEF_n)`) become the average of their stops (read from `assets/svg/contentN.svg`); every iBooks style carries a gray 1 pt stroke, so thin strokes are not drawn around pictures; a `clip-path` smaller than the picture is applied as a crop of the picture's box.
 * **Widgets**: `object[data-widget-type=...]`
 
   | iBooks | Colophon |
@@ -145,8 +145,8 @@ What the importer relies on (all measured on the Neuroanatomy book):
 * **Keynote widgets**: the `.kpf` folder has `header.json` (`slideList`, slide size), `thumbnail.jpeg`, one `<slideId>/<slideId>.json` per slide and `global/shared.pdf`. Each slide JSON lists its tap targets (`events[].hyperlinks[]`: a `?slideid=<id>` jump or a web address, with a `targetRectangle`), so the navigation graph is recoverable, but the slide art is a tree of layers whose textures are *pages of the vector PDF* (439 in one deck): drawing them needs a PDF renderer, which Colophon does not have. The `.iba` holds the same bundles as folders at its root. The fixtures contain no external `.key` or `.pages` documents (only these bundles), so there is nothing external to follow. A deck can be rebuilt as tagged objects with the existing PowerPoint route.
 * **Not imported**: Keynote slides beyond the cover, picture frames (`-ibooks-stroke: frame`), equations, the search index, the portrait layout, the line-hint plists, text shapes with non-rectangular outlines (3 open curves in the Neuroanatomy book), pop-over links inside body text.
 
-The import report lists what was converted (counts per widget kind), what was not (per source kind) and every judgement call as a warning.
+The import report lists what was converted (counts per widget kind), what was not (per source kind) and every judgment call as a warning.
 
 ## Open questions for the author
 
-* Project name (working title "Colophon"), licence (currently MIT OR Apache-2.0), repository location.
+* Project name (working title "Colophon"), license (currently MIT OR Apache-2.0), repository location.

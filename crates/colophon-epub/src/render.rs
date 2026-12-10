@@ -3,7 +3,7 @@
 //! The same renderer feeds the exported EPUB and the editor canvas, so what the author sees
 //! while editing is, by construction, what the reader gets. The markup is valid and complete
 //! without JavaScript (first quiz question and first gallery image are already "on"); the
-//! runtime only adds behaviour.
+//! runtime only adds behavior.
 
 use colophon_core::geom::fmt_num;
 use colophon_core::xhtml::{escape_attr, escape_text, normalize_fragment_with, plain_text};
@@ -38,7 +38,7 @@ impl RenderOptions {
 pub struct Collected {
     /// Asset paths referenced by the page.
     pub assets: BTreeSet<String>,
-    /// The page uses behaviour that needs `colophon.js`.
+    /// The page uses behavior that needs `colophon.js`.
     pub runtime: bool,
     /// The page contains `<script>` (EPUB requires the `scripted` manifest property).
     pub scripted: bool,
@@ -146,7 +146,7 @@ impl Renderer<'_> {
         format!("{}{}", self.opts.asset_prefix, url_path(src))
     }
 
-    /// Rich text: normalise to XHTML and point `assets/...` references at the package.
+    /// Rich text: normalize to XHTML and point `assets/...` references at the package.
     fn rich(&mut self, html: &str) -> String {
         let prefix = self.opts.asset_prefix.clone();
         let mut found: Vec<String> = vec![];
@@ -691,7 +691,7 @@ mod tests {
     }
 
     #[test]
-    fn text_object_is_positioned_and_normalised() {
+    fn text_object_is_positioned_and_normalized() {
         let mut o = Object::new("o1", "t", Rect::new(10.0, 20.5, 300.0, 40.0), Kind::Text(TextBox::new("<p>a&nbsp;b<br>c</p>")));
         o.opacity = 0.5;
         let (_, html) = page_with(o);

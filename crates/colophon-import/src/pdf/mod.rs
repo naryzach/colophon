@@ -3,7 +3,7 @@
 //! `colophon import pdf book.pdf my-book.colophon [--mode image|text]`
 //!
 //! Every PDF page becomes one Colophon page, sized from the PDF page (points to pixels at 96 dpi, scaled
-//! down when huge; a book has one page size, so pages of another size are scaled to fit and centred).
+//! down when huge; a book has one page size, so pages of another size are scaled to fit and centered).
 //!
 //! * **Image mode** (default): the page is drawn by `hayro` at twice the page size and placed as a locked
 //!   picture. The page's text goes over it as an invisible, selectable text layer (a locked group), so
@@ -240,7 +240,7 @@ fn run(src: &Path, dest: &Path, opts: &PdfOptions, data: &PdfData, pdf: &Pdf) ->
     });
     let n_different = different.count();
     if n_different > 0 {
-        warn(&mut report, format!("{n_different} of {n_pages} pages are not {}x{} points like most of the book; they were scaled to fit the page and centred", canon.0, canon.1));
+        warn(&mut report, format!("{n_different} of {n_pages} pages are not {}x{} points like most of the book; they were scaled to fit the page and centered", canon.0, canon.1));
     }
     if capped {
         warn(&mut report, format!("the PDF pages are large ({}x{} points); the book page size was scaled down to {}x{} px", canon.0, canon.1, book.0, book.1));

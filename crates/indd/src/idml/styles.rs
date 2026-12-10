@@ -415,7 +415,7 @@ impl Writer<'_> {
     }
 
     /// Whether swatch `uid` puts ink on the page: a swatch other than
-    /// `None` and `Paper`, and not a white process colour (CMYK 0 0 0 0 or
+    /// `None` and `Paper`, and not a white process color (CMYK 0 0 0 0 or
     /// RGB 255 255 255; objects.md, object style overprint).
     pub(super) fn carries_ink(&self, uid: u32) -> bool {
         let Some(r) = self.doc.swatches.get(&uid) else {
@@ -447,7 +447,7 @@ impl Writer<'_> {
     }
 
     /// `OverprintFill`, `OverprintStroke` and `OverprintGap` of an object
-    /// style or the page item defaults: where the colour carries ink (never
+    /// style or the page item defaults: where the color carries ink (never
     /// on the root style), and from 21.4 always (objects.md, object style
     /// overprint; preferences.md, page item defaults).
     pub(super) fn overprint_attrs(&self, attrs: &Attrs, root: bool) -> Vec<(&'static str, String)> {
@@ -487,7 +487,7 @@ impl Writer<'_> {
             values::object_style(major)
         };
         // Every object style has the preferences' baseline frame grid
-        // colour (preferences.md, baseline frame grid colour).
+        // color (preferences.md, baseline frame grid color).
         if let Some(c) = self
             .doc
             .prefs
@@ -769,7 +769,7 @@ impl Writer<'_> {
                 });
             }
             // The style's baseline frame grid (objects.md, baseline frame
-            // grid of text frames); the colour stays the preferences'.
+            // grid of text frames); the color stays the preferences'.
             if let Some(g) = fr.baseline_grid
                 && node.child("BaselineFrameGridOption").is_some()
             {
@@ -1033,7 +1033,7 @@ impl Writer<'_> {
                 extra = p.children.clone();
             }
         }
-        // The style's preview colour (objects.md, styles) in place of the
+        // The style's preview color (objects.md, styles) in place of the
         // observed one; the root styles have none.
         if !is_root && let Some(c) = s.preview_color {
             let node = match c {

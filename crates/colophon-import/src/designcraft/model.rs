@@ -771,7 +771,7 @@ pub struct CharacterStyle {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Swatches and colour
+// Swatches and color
 // ---------------------------------------------------------------------------------------------
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -807,7 +807,7 @@ pub enum SwatchValue {
     Unknown,
 }
 
-/// A colour in its authoring model; components are 0..=1.
+/// A color in its authoring model; components are 0..=1.
 #[derive(Debug, Clone, Copy, Deserialize)]
 #[serde(tag = "model", rename_all = "lowercase")]
 pub enum ColorValue {

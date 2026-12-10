@@ -391,7 +391,7 @@ impl<'c> Collector<'c> {
             self.last_fill = None;
             return;
         }
-        // Stroke width is centred on the edge; CSS draws the border inside the box.
+        // Stroke width is centered on the edge; CSS draws the border inside the box.
         let grown = r.inflate(f64::from(width) / 2.0, f64::from(width) / 2.0);
         self.add_rect_shape(grown, None, Some((color, width)), ShapeGeom::Rect, blend);
     }

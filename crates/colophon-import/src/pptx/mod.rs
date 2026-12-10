@@ -4,7 +4,7 @@
 //! `ppt/slides/slideN.xml` per slide, the layouts and master they inherit from, the theme and the
 //! media. This reads the real shapes, not pictures of the slides:
 //!
-//! * text boxes with their runs (bold, italic, underline, colour, size, font, alignment, bullets,
+//! * text boxes with their runs (bold, italic, underline, color, size, font, alignment, bullets,
 //!   spacing), placeholders resolved through layout and master, pictures (crop, rotation, flips),
 //!   rectangles, rounded rectangles, ellipses, custom shapes and lines (as inline SVG), shadows,
 //!   groups (flattened with their transforms), tables, video and audio, backgrounds;

@@ -141,7 +141,7 @@ def leaves(el, path, out, order):
             leaves(c, path + (c.tag,), out, order)
 
 
-def analyse():
+def analyze():
     decoded = decoded_names()
     pairs, idmls = corpus_idmls()
     doms = [d for d, _ in idmls]
@@ -196,7 +196,7 @@ def style_ref(v):
     return m and m.group(0).lstrip(">") not in ROOT_STYLES
 
 
-def analyse_preferences(idmls, doms):
+def analyze_preferences(idmls, doms):
     values = defaultdict(dict)
     order = defaultdict(dict)
     tags = OrderedDict()
@@ -243,7 +243,7 @@ docs/format/idml-values.md.
 """
 
 
-def analyse_object_styles(idmls, doms):
+def analyze_object_styles(idmls, doms):
     """Values of the object styles other than the root style. A file
     contributes a value for a key when all its such styles have the key
     with one value; the key is kept when every file with such styles from
@@ -375,7 +375,7 @@ def write(kept, order, first):
 
 
 def main():
-    pairs, idmls, doms, kept, left_out, order = analyse()
+    pairs, idmls, doms, kept, left_out, order = analyze()
     print(f"{pairs} pairs, {len(idmls)} distinct IDML files, DOM versions {sorted(set(doms))}")
     for tag in TARGETS:
         counts = defaultdict(int)
@@ -386,7 +386,7 @@ def main():
             print(f"  {k:4} values, the same in {n} of {n} IDML files with DOM >= {since}")
         for why, names in left_out[tag].items():
             print(f"  {len(names):4} left out ({why}): {', '.join(sorted(names))}")
-    tags, pkept, pleft, porder = analyse_preferences(idmls, doms)
+    tags, pkept, pleft, porder = analyze_preferences(idmls, doms)
     print("\nPreferences:")
     total = defaultdict(int)
     for tag in tags:
@@ -399,7 +399,7 @@ def main():
         print(f"  {tag}: {len(pkept[tag])} kept, left out {counts}")
         if pleft[tag].get("refers to a style") or pleft[tag].get("read from the INDD"):
             print(f"      {pleft[tag].get('refers to a style', [])} {pleft[tag].get('read from the INDD', [])}")
-    files, styles, okept, oleft, oorder = analyse_object_styles(idmls, doms)
+    files, styles, okept, oleft, oorder = analyze_object_styles(idmls, doms)
     print(f"\nObject styles other than [None]: {styles} in {len(files)} IDML files")
     counts = defaultdict(int)
     for _, _, since in okept:

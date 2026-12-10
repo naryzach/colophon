@@ -176,7 +176,7 @@ impl Book {
         self.masters.iter().find(|m| m.id == id)
     }
 
-    /// The master that applies to a page, honouring `no_master` and the book default.
+    /// The master that applies to a page, honoring `no_master` and the book default.
     pub fn master_for(&self, page: &Page) -> Option<&Master> {
         if page.no_master {
             return None;
@@ -396,7 +396,7 @@ pub enum VAlign {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct TextBox {
-    /// Rich text as an HTML fragment (normalised to XHTML on export).
+    /// Rich text as an HTML fragment (normalized to XHTML on export).
     pub html: String,
     #[serde(default, skip_serializing_if = "is_default")]
     pub valign: VAlign,

@@ -3,7 +3,7 @@
 //! Rich text in a book (text boxes, quiz answers, captions, HTML embeds) is stored as
 //! an HTML fragment. EPUB pages are parsed as XML, so a single stray `&nbsp;`, `<br>` or
 //! bare `&` breaks the whole page. Everything that reaches the exporter goes through
-//! [`normalize_fragment`], which parses the HTML the way a browser would and re-serialises
+//! [`normalize_fragment`], which parses the HTML the way a browser would and re-serializes
 //! it as XML, so malformed output is impossible by construction.
 
 use html5ever::tendril::TendrilSink;
@@ -16,7 +16,7 @@ const VOID: &[&str] = &[
     "area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "param", "source", "track", "wbr",
 ];
 
-/// Parses an HTML fragment and serialises it as well-formed XHTML (no wrapper element).
+/// Parses an HTML fragment and serializes it as well-formed XHTML (no wrapper element).
 pub fn normalize_fragment(html: &str) -> String {
     normalize_fragment_with(html, &mut |_, _| None)
 }

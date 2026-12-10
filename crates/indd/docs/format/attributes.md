@@ -311,7 +311,7 @@ code 1 rests on one style; that style's line ends are mapped by their
 own IDs, which leaves 0x6E84.
 
 **On page items** IDML writes these attributes, the stroke type and the
-stroke alignment by the rule of the fill and stroke colour: the value
+stroke alignment by the rule of the fill and stroke color: the value
 the item stores (or that of the base list) where it differs from the
 applied object style's effective value, every value where the style
 turns the category off, and every value without a style (above). Groups
@@ -555,7 +555,7 @@ the evidence that tells the attribute apart is in the other styles:
 | `Position` | 20 ranges in one pair |
 | `GradientFill*` | 3 styles in one pair (angle −90, distinct length and start), 2 ranges in another |
 | `RuleAbove*Indent`, `RuleAboveWidth` | 13 styles in one pair (left −1.13, right −2.83) |
-| `RuleBelowColor` | 36 styles in 2 pairs, four colours |
+| `RuleBelowColor` | 36 styles in 2 pairs, four colors |
 | `RuleBelow` | 5 styles in one pair (4 true, 1 false) |
 | `ParagraphBreakType` | 19 ranges in one pair |
 | `SingleWordJustification` | 2 styles in one pair with code 0 |
@@ -771,7 +771,7 @@ print PDF:
   (as story text, `objects.md`). The text is a short reading of the
   run's characters.
 - In the PDF, each such text appears in small type in a narrow column
-  right beside the run's characters and centred on them, as ruby is set
+  right beside the run's characters and centered on them, as ruby is set
   beside vertical text.
 - The converter decodes the value of 0x422E by this layout, whatever its
   length.
@@ -794,8 +794,8 @@ evidence for 1 is a sample typeset vertically and its print PDF:
   without it is drawn turned sideways: the PDF text matrix is a quarter
   turn, and the letters follow each other down the column.
 - The glyphs of each run with 1 are drawn upright (identity text
-  matrix), side by side on one baseline, and the group is centred on the
-  column's centre line to 0.01 pt. That is horizontal-in-vertical
+  matrix), side by side on one baseline, and the group is centered on the
+  column's center line to 0.01 pt. That is horizontal-in-vertical
   setting.
 
 **Shatai (0x4278 to 0x427B).** In every public file the root paragraph
@@ -1080,7 +1080,7 @@ them, so which ID is which is assumed from their order. 0x1BD4 is told
 from 0x1BD8 by one document whose shading is overprinted (0x1BD4 1,
 0x1BD8 0). 0x4233 and 0x4257 are told apart in the one document that
 sets them by the class of the stored UID: a font family (class 0x3E03)
-and a colour. `ParagraphBorderType` uses the stroke type codes of page
+and a color. `ParagraphBorderType` uses the stroke type codes of page
 items: 0x5A29 `Solid` in 1,042 files, 0x5A3F `Japanese Dots` in one.
 0x1BD4 and 0x1BFD are absent exactly where IDML has no attribute.
 
@@ -1266,7 +1266,7 @@ number of rows. 0x427E is `WarichuLines`: value type 0x1B10 is used
 only by 0x427E, 0x428E and 0x428F, and 0x427E is the remaining one.
 
 **Other IDs of the block.** The 24 default ranges also hold IDs for the
-ruby and kenten fonts, colours, tints, overprint, weights, Y scales and
+ruby and kenten fonts, colors, tints, overprint, weights, Y scales and
 offsets, kenten placement and characters, and two warichu IDs (0x428E,
 0x428F; 2 and 2 in every IDML range). Each holds the default value in
 every pair, and several IDs hold the same value, so their values cannot
@@ -1301,7 +1301,7 @@ assigned in order within each gap, this gives one assignment in every
 gap but four. The payload type has to fit: a `true` or `false` value
 needs a 2-byte value of type 0x1B03, 0x1B04, 0x1B09 or 0x1B1F, a number
 an f64 equal to the IDML value (or to it divided by 100 for a
-percentage), and a colour or font in `Properties` a UID (type 0x1B05).
+percentage), and a color or font in `Properties` a UID (type 0x1B05).
 In the four gaps the type decides:
 
 - 0x1B79–0x1B7D, five IDs for four attributes: 0x1B7A has type 0x1B0D
@@ -1323,7 +1323,7 @@ the converter writes equal to the reference IDML's, and those it writes
 with another value or where the IDML has none (Differ). Every value of
 these attributes that the IDML has on a matched style or range is
 written. Encodings: bool =
-u16, 0 `false`, 1 `true`; pct = f64 fraction, written ×100; colour =
+u16, 0 `false`, 1 `true`; pct = f64 fraction, written ×100; color =
 swatch UID, 0 `Text Color`; code = u16 or u32, by the listed codes. The
 second part of the encoding column is the value type.
 
@@ -1344,7 +1344,7 @@ separates them too.
 | 0x1B6C | `OTFOrdinal` | bool, 0x1B04 | 1,252 | 8 | 23 | 0 | `false` (1,283) | order only |
 | 0x1B6D | `OTFFraction` | bool, 0x1B04 | 1,252 | 8 | 56 | 0 | `false` (1,283), `true` (33) | order, values |
 | 0x1B79 | `RuleAboveGapOverprint` | bool, 0x1B04 | 1,252 | – | – | 0 | `false` (1,252) | order only |
-| 0x1B7B | `RuleBelowGapColor` (Properties) | colour, 0x1B05 | 1,252 | 10 | 357 | 0 | `Swatch/None` (1,252), `Text Color` (367) | order, values |
+| 0x1B7B | `RuleBelowGapColor` (Properties) | color, 0x1B05 | 1,252 | 10 | 357 | 0 | `Swatch/None` (1,252), `Text Color` (367) | order, values |
 | 0x1B7C | `RuleBelowGapTint` | f64, 0x1BB1 | 1,252 | – | – | 0 | `-1` (1,252) | order only |
 | 0x1B7D | `RuleBelowGapOverprint` | bool, 0x1B04 | 1,252 | – | – | 0 | `false` (1,252) | order only |
 | 0x1B82 | `OTFMark` | bool, 0x1B03 | 1,252 | – | 23 | 0 | `true` (1,275) | order only |
@@ -1352,7 +1352,7 @@ separates them too.
 | 0x1B88 | `OTFSlashedZero` | bool, 0x1B04 | 1,252 | 7 | 32 | 0 | `false` (1,282), `true` (9) | order, values |
 | 0x1B8A | `OTFHistorical` | bool, 0x1B04 | 1,252 | 7 | 23 | 0 | `false` (1,282) | order only |
 | 0x1B90 | `UnderlineGapTint` | f64, 0x1BB1 | 1,252 | 7 | 23 | 0 | `-1` (1,282) | order only |
-| 0x1B97 | `StrikeThroughGapColor` (Properties) | colour, 0x1B05 | 1,252 | 17 | 729 | 0 | `Swatch/None` (1,282), `Text Color` (716) | order, values |
+| 0x1B97 | `StrikeThroughGapColor` (Properties) | color, 0x1B05 | 1,252 | 17 | 729 | 0 | `Swatch/None` (1,282), `Text Color` (716) | order, values |
 | 0x1B98 | `StrikeThroughGapOverprint` | bool, 0x1B04 | 1,252 | 7 | 23 | 0 | `false` (1,282) | order only |
 | 0x1B99 | `StrikeThroughGapTint` | f64, 0x1BB1 | 1,252 | 7 | 23 | 0 | `-1` (1,282) | order only |
 | 0x1B9B | `StrikeThroughOverprint` | bool, 0x1B04 | 1,252 | 7 | 23 | 0 | `false` (1,282) | order only |
@@ -1365,10 +1365,10 @@ separates them too.
 | 0x4237 | `RubyYScale` | pct, 0x1B16 | 1,252 | 7 | 23 | 0 | `100` (1,282) | order only |
 | 0x4238 | `RubyXOffset` | f64, 0x1B14 | 1,252 | 7 | 23 | 0 | `0` (1,282) | order only |
 | 0x423D | `RubyOverhang` | bool, 0x1B04 | 1,252 | 7 | 23 | 0 | `false` (1,282) | order only |
-| 0x4240 | `RubyFill` (Properties) | colour, 0x1B05 | 1,252 | 7 | 23 | 0 | `Text Color` (1,282) | order only |
+| 0x4240 | `RubyFill` (Properties) | color, 0x1B05 | 1,252 | 7 | 23 | 0 | `Text Color` (1,282) | order only |
 | 0x4241 | `RubyTint` | f64, 0x1BB1 | 1,252 | 7 | 23 | 0 | `-1` (1,282) | order only |
 | 0x4242 | `RubyOverprintFill` | u16 code 0xFFFF `Auto`; 0x1BBB | 1,252 | – | 23 | 0 | `Auto` (1,275) | order only |
-| 0x4243 | `RubyStroke` (Properties) | colour, 0x1B05 | 1,252 | 7 | 23 | 0 | `Text Color` (1,282) | order only |
+| 0x4243 | `RubyStroke` (Properties) | color, 0x1B05 | 1,252 | 7 | 23 | 0 | `Text Color` (1,282) | order only |
 | 0x4244 | `RubyStrokeTint` | f64, 0x1BB1 | 1,252 | 7 | 23 | 0 | `-1` (1,282) | order only |
 | 0x4245 | `RubyOverprintStroke` | u16 code 0xFFFF `Auto`; 0x1BBB | 1,252 | – | 23 | 0 | `Auto` (1,275) | order only |
 | 0x4246 | `RubyWeight` | f64, 0x1BB6 | 1,252 | 7 | 23 | 0 | `-1` (1,282) | order only |
@@ -1381,7 +1381,7 @@ separates them too.
 | 0x4253 | `KentenCharacterSet` | u16 code 0 `CharacterInput`; 0x1B0D | 1,252 | 7 | 23 | 0 | `CharacterInput` (1,282) | order only |
 | 0x4258 | `KentenTint` | f64, 0x1BB1 | 1,252 | 7 | 23 | 0 | `-1` (1,282) | order only |
 | 0x4259 | `KentenOverprintFill` | u16 code 0xFFFF `Auto`; 0x1BBB | 1,252 | – | 23 | 0 | `Auto` (1,275) | order only |
-| 0x425A | `KentenStrokeColor` (Properties) | colour, 0x1B05 | 1,252 | 7 | 23 | 0 | `Text Color` (1,282) | order only |
+| 0x425A | `KentenStrokeColor` (Properties) | color, 0x1B05 | 1,252 | 7 | 23 | 0 | `Text Color` (1,282) | order only |
 | 0x425B | `KentenStrokeTint` | f64, 0x1BB1 | 1,252 | 7 | 23 | 0 | `-1` (1,282) | order only |
 | 0x425C | `KentenOverprintStroke` | u16 code 0xFFFF `Auto`; 0x1BBB | 1,252 | – | 23 | 0 | `Auto` (1,275) | order only |
 | 0x425D | `KentenWeight` | f64, 0x1BB6 | 1,252 | 7 | 23 | 0 | `-1` (1,282) | order only |

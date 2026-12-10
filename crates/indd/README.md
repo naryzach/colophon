@@ -97,10 +97,10 @@ Each area below links to the document that holds the evidence.
 | Pages and masters | Page bounds, transforms, applied master, margins and columns, page names, ruler guides, master names and prefixes, primary text frames. [`objects.md`](docs/format/objects.md) |
 | Page items and graphics | Text frames (with threading), rectangles, ovals, polygons, graphic lines and groups: transforms, paths, fill and stroke, corners, applied object style, text wrap, frame fitting, anchored objects, text on a path. EPS text. Placed images, PDF, EPS, SVG and InDesign pages with their bounds, clipping path settings and links; graphics pasted without a link keep their data. Transparency: blending, drop shadow, inner shadow, outer and inner glow and gradient feather where the samples tell the attributes apart. [`objects.md`](docs/format/objects.md), [`attributes.md`](docs/format/attributes.md), [`transparency.md`](docs/format/transparency.md) |
 | Text and typography | Story text, paragraph and character ranges with their local formatting (about 200 text attributes, among them font, size, leading, tracking, indents, spacing, hyphenation, keeps, tabs, rules, underline and strikethrough, shading, borders, bullets and numbering lists, nested styles, span columns, directions, OpenType and CJK settings, languages), story settings, text frame settings, text variables and their instances, footnotes and endnotes with their options, notes, tracked changes, ruby (text, type, alignment, position, offsets, scaling and spacing), kenten kind and size, warichu, tate-chu-yoko. [`attributes.md`](docs/format/attributes.md), [`text-variables.md`](docs/format/text-variables.md) |
-| Interactive elements | Buttons, check boxes, radio buttons, text boxes, combo boxes, signature fields and multi-state objects with their states; button behaviours; timing lists, motion presets and animation settings; placed movies and sounds. [`objects.md`](docs/format/objects.md) |
+| Interactive elements | Buttons, check boxes, radio buttons, text boxes, combo boxes, signature fields and multi-state objects with their states; button behaviors; timing lists, motion presets and animation settings; placed movies and sounds. [`objects.md`](docs/format/objects.md) |
 | Articles and accessibility | Articles and their members, alternative text and tagging of page items and object styles, EPUB accessibility settings. [`objects.md`](docs/format/objects.md), [`idml-values.md`](docs/format/idml-values.md) |
 | Styles | Paragraph, character, object, cell and table styles, with style groups, `BasedOn` and `NextStyle`; transparency and text wrap of object styles; style mappings. [`objects.md`](docs/format/objects.md), [`tables.md`](docs/format/tables.md) |
-| Colours and swatches | Process, spot and registration colours, tints, gradients, inks, colour groups, the `None` swatch. [`objects.md`](docs/format/objects.md) |
+| Colors and swatches | Process, spot and registration colors, tints, gradients, inks, color groups, the `None` swatch. [`objects.md`](docs/format/objects.md) |
 | Tables | Tables in stories and in cells: rows, columns, headers and footers, cells with spans, cell text, cell and table formatting, applied styles. [`tables.md`](docs/format/tables.md) |
 | Links and cross-references | Hyperlinks with text, paragraph and page item sources; text, page, URL and external page destinations; bookmarks; cross-reference sources and formats; story links with their options and placed-text import options. [`hyperlinks.md`](docs/format/hyperlinks.md), [`cross-references.md`](docs/format/cross-references.md) |
 | Fonts | Font families and fonts with their names (including built-in and native-script names), styles, types, PostScript names and Typekit IDs; missing fonts; composite fonts and their entries. [`fonts.md`](docs/format/fonts.md) |
@@ -108,7 +108,7 @@ Each area below links to the document that holds the evidence.
 | XML | Tags, the XML structure with elements placed in story text, the backing story. [`xml.md`](docs/format/xml.md) |
 | Index | The index with its topics, page references in the text, index options and header groups, index sort groups. [`index.md`](docs/format/index.md), [`preferences.md`](docs/format/preferences.md) |
 | Document lists | TOC styles, trap presets, numbering lists, the language list, named grids, document users, the document label. [`objects.md`](docs/format/objects.md), [`idml-values.md`](docs/format/idml-values.md) |
-| Preferences | Document setup, view, guides, grids, text, margins, pasteboard, colour settings, default styles and grids, print and booklet print settings, chapter numbering, dictionary, EPUB version and identifier, from the INDD. The other preference values, and the values every InDesign export has on the root styles, are written as observed in all reference IDML files. [`preferences.md`](docs/format/preferences.md), [`idml-values.md`](docs/format/idml-values.md) |
+| Preferences | Document setup, view, guides, grids, text, margins, pasteboard, color settings, default styles and grids, print and booklet print settings, chapter numbering, dictionary, EPUB version and identifier, from the INDD. The other preference values, and the values every InDesign export has on the root styles, are written as observed in all reference IDML files. [`preferences.md`](docs/format/preferences.md), [`idml-values.md`](docs/format/idml-values.md) |
 
 ## What does not convert
 
@@ -124,7 +124,7 @@ Reasons:
 |---|---|
 | Conditional text | Not in public samples |
 | Constant flags of check boxes, radio buttons, text boxes, combo boxes and signature fields (`ReadOnly`, `PrintableInPdf`, …) | Not provable (fewer than 10 files each) |
-| Ruby and kenten fonts, colours, weights and Y scales; kenten placement and characters; warichu characters before and after a break | Not provable (every sample has the default value) |
+| Ruby and kenten fonts, colors, weights and Y scales; kenten placement and characters; warichu characters before and after a break | Not provable (every sample has the default value) |
 | XML attributes, comments, processing instructions, DTDs | Not in public samples (left out with a warning) |
 | Hyperlink sources that span paragraphs or hold an anchored object | The IDML schema has no place for them (left out with a warning) |
 | Most transparency effects (bevel, satin, feathers other than gradient, some glow values), drop shadow offsets | Not provable |
@@ -206,10 +206,10 @@ in nearly every sample, so that their INDD fields cannot be located.
 - `python3 -I tools/inventory.py corpus/` lists each sample's InDesign
   version and whether it has a matching IDML file.
 
-## Licence
+## License
 
 Dual-licensed under [MIT](LICENSE-MIT) or [Apache-2.0](LICENSE-APACHE), at
 your option. Copyright (c) 2026 aiongg and the indd-utils contributors.
 The repository contains no sample files. The test fixtures are
-downloaded from their sources and keep their own licences; see
+downloaded from their sources and keep their own licenses; see
 `tests/fixtures/README.md`.

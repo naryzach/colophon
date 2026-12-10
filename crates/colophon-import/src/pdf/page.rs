@@ -166,7 +166,7 @@ fn link_objects(links: &[PdfLink], base: &Affine, plan: &Plan, page_idx: usize, 
         let _ = page_idx;
         items.push((rect, action, label));
     }
-    // Merge neighbours with the same target (a link over two lines of text, or text plus its underline).
+    // Merge neighbors with the same target (a link over two lines of text, or text plus its underline).
     let mut merged: Vec<(Rect, Action, String)> = vec![];
     for (rect, action, label) in items {
         match merged.iter_mut().find(|(r, a, _)| *a == action && overlaps(r, &rect, 2.0)) {
@@ -332,7 +332,7 @@ fn build_text_mode(out: &mut PageOut, plan: &Plan, sh: &Shared<'_>, lines: &[Lin
     }
 
     // Polygons, curves and diagonal lines have no editable form. Each cluster of them is drawn again, alone, into a
-    // transparent picture, so it keeps its place and colour without hiding the text and photos around it.
+    // transparent picture, so it keeps its place and color without hiding the text and photos around it.
     let drawable: Vec<&ComplexRec> = complex.iter().filter(|c| !c.pattern).collect();
     let patterned = complex.len() - drawable.len();
     out.unsupported("gradient or pattern fills (left out)", patterned);

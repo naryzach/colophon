@@ -251,7 +251,7 @@ mod tests {
         for ext in ["pubcoder", "ibooks", "iba", "idml", "indd", "indt", "designcraft", "key", "pages", "pptx", "pdf"] {
             assert!(Filter::Books.extensions().contains(&ext));
         }
-        // Without native dialogs the UI falls back to a typed path and recognises this message.
+        // Without native dialogs the UI falls back to a typed path and recognizes this message.
         let err = Editor::new().call("pick_files", json!({"filter": "books"})).unwrap_err();
         assert!(err.contains("dialogs"), "{err}");
     }
@@ -397,7 +397,7 @@ mod tests {
         let err = e.call("import_book", json!({"file": txt, "dest_dir": out})).unwrap_err();
         assert!(err.contains(".txt") && err.contains(".pubcoder"), "{err}");
 
-        // Recognised by the file dialog but with no importer yet.
+        // Recognized by the file dialog but with no importer yet.
         let ib = d.path().join("book.ibooks");
         std::fs::write(&ib, "x").unwrap();
         let err = e.call("import_book", json!({"file": ib, "dest_dir": out})).unwrap_err();

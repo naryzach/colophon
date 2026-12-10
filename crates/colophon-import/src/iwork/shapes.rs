@@ -330,12 +330,12 @@ pub fn outline(src: &Msg, w: f32, h: f32) -> Outline {
     Outline::Rect
 }
 
-/// Inline SVG for a path outline. `fill` of `None` means unfilled; `stroke` is `(colour, width, dash)`.
+/// Inline SVG for a path outline. `fill` of `None` means unfilled; `stroke` is `(color, width, dash)`.
 pub fn svg(d: &str, bbox: (f32, f32, f32, f32), flip: (bool, bool), fill: Option<Color>, stroke: Option<(Color, f32, &str)>, closed: bool, shadow: Option<&colophon_core::Shadow>) -> String {
     let (bx, by, bw, bh) = bbox;
     let transform = (flip.0 || flip.1).then(|| {
         let (sx, sy) = (if flip.0 { -1 } else { 1 }, if flip.1 { -1 } else { 1 });
-        // Mirror about the centre of the box.
+        // Mirror about the center of the box.
         let (tx, ty) = (if flip.0 { 2.0 * bx + bw } else { 0.0 }, if flip.1 { 2.0 * by + bh } else { 0.0 });
         format!(" transform=\"translate({} {}) scale({sx} {sy})\"", fmt_num(tx), fmt_num(ty))
     });
@@ -522,7 +522,7 @@ mod tests {
 
     #[test]
     fn exported_svg_is_well_formed_xml() {
-        // The exporter serialises embedded HTML as XML: html5ever adds the SVG namespace itself, so a
+        // The exporter serializes embedded HTML as XML: html5ever adds the SVG namespace itself, so a
         // hand-written xmlns attribute would come out as ":xmlns" and break the page.
         let s = svg("M0 0L10 0L5 5Z", (0.0, 0.0, 10.0, 5.0), (false, true), Some(Color::WHITE), Some((Color::BLACK, 1.0, " stroke-dasharray=\"8 5\"")), true, None);
         let xhtml = colophon_core::xhtml::normalize_fragment(&s);

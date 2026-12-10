@@ -1,5 +1,5 @@
 //! `designmap.xml`: the document element and the document-level elements
-//! written there (languages, colour groups, TOC styles, cross-reference
+//! written there (languages, color groups, TOC styles, cross-reference
 //! formats, hyperlinks, bookmarks, text variables, index options, sections).
 //!
 //! Evidence: `docs/format/objects.md`, `hyperlinks.md`,
@@ -191,7 +191,7 @@ impl Writer<'_> {
         if let Some(l) = doc.active_layer {
             x.attr("ActiveLayer", uref(Some(l)));
         }
-        // Colour settings (`model::prefs`).
+        // Color settings (`model::prefs`).
         for v in doc.prefs.values.iter().filter(|v| v.element == "Document") {
             x.attr(v.name, &v.value);
         }
@@ -457,7 +457,7 @@ impl Writer<'_> {
         }
         // Document users. IDML names `$ID/Unknown User Name` a user whose
         // name is the saving edition's name for an unknown user; without
-        // the edition, a user with flag 2. The colours are left out
+        // the edition, a user with flag 2. The colors are left out
         // (docs/format/objects.md, document users and saving edition).
         let unknown = self.saving_edition().map(Edition::unknown_user);
         for (i, (flag, name)) in doc.users.iter().enumerate() {
@@ -807,10 +807,10 @@ impl Writer<'_> {
         }
     }
 
-    /// Colour groups and their swatches. See `docs/format/objects.md`.
+    /// Color groups and their swatches. See `docs/format/objects.md`.
     pub(super) fn color_groups(&self, x: &mut Xml) {
         for (i, g) in self.doc.color_groups.iter().enumerate() {
-            // Named by UID before DOM 11.3 (objects.md, colour groups).
+            // Named by UID before DOM 11.3 (objects.md, color groups).
             let id = if self.dom_version() < (11, 3) {
                 uref(Some(g.uid))
             } else {

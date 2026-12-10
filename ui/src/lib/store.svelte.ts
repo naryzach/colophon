@@ -57,7 +57,7 @@ class EditorStore {
   recent = $state<Recent[]>([]);
   busy = $state(false);
   opening = $state<string | null>(null);
-  /** Import: the toolbar's dialog is open / the name of the file being imported / the report to show afterwards. */
+  /** Import: the toolbar's dialog is open / the name of the file being imported / the report to show afterward. */
   importOpen = $state(false);
   importing = $state<string | null>(null);
   importReport = $state<ImportReport | null>(null);

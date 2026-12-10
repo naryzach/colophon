@@ -1,4 +1,4 @@
-//! Spreads, pages, page settings, guides, layers, sections and UI colours,
+//! Spreads, pages, page settings, guides, layers, sections and UI colors,
 //! and the page layout that pages take from their masters.
 //!
 //! Evidence: `docs/format/objects.md` (spreads, pages, guides, layers,
@@ -25,15 +25,15 @@ pub struct LayerSettings {
     pub lock_guides: bool,
     pub ui: bool,
     pub ignore_wrap: bool,
-    /// The layer colour (an interface colour object).
+    /// The layer color (an interface color object).
     pub color: Option<[f64; 3]>,
 }
 
-/// A colour setting that names an interface colour (class 0x1F11), or
+/// A color setting that names an interface color (class 0x1F11), or
 /// one of two codes. See `docs/format/objects.md`.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
 pub enum UiColorRef {
-    /// Code 1, or no chunk: the colour of the master.
+    /// Code 1, or no chunk: the color of the master.
     #[default]
     UseMaster,
     /// Code 0.
@@ -179,7 +179,7 @@ pub struct Guide {
     pub fit_to_page: bool,
     /// Stored view threshold (0.05 in every sample).
     pub view_threshold: f64,
-    /// Colour code (6 in every sample).
+    /// Color code (6 in every sample).
     pub color: u32,
     /// 0 ruler guide, 1 liquid guide; none in 40-byte records.
     pub guide_type: Option<u32>,
@@ -283,7 +283,7 @@ pub(super) fn resolve_page_layout(spreads: &mut [Spread], masters: &mut [Spread]
 }
 
 impl<'a> Reader<'a> {
-    /// An interface colour (class 0x1F11): chunk 0x1F01 holds u32 space
+    /// An interface color (class 0x1F11): chunk 0x1F01 holds u32 space
     /// (5 = RGB), u16 count and the components as f64 fractions.
     pub(super) fn ui_color(&self, uid: u32) -> Result<Option<[f64; 3]>, Error> {
         if self.class(uid) != Some(class::UI_COLOR) {
@@ -385,7 +385,7 @@ impl<'a> Reader<'a> {
 
     /// The settings in chunk 0x304 when the name is at offset 19, as in
     /// all corpus pairs: u16 printable at 4, u16 lock guides at 6, u32
-    /// colour at 10, u16 UI at 14; after the name, u16 ignore wrap.
+    /// color at 10, u16 UI at 14; after the name, u16 ignore wrap.
     pub(super) fn layer_settings(&self, data: &[u8]) -> Result<Option<LayerSettings>, Error> {
         if self.enc().big_endian() || data.len() < 23 || data[19] != 2 {
             return Ok(None);
@@ -407,7 +407,7 @@ impl<'a> Reader<'a> {
         }))
     }
 
-    /// A colour setting: 0 none, 1 the master's, else an interface colour.
+    /// A color setting: 0 none, 1 the master's, else an interface color.
     pub(super) fn ui_color_ref(&self, code: u32) -> Result<UiColorRef, Error> {
         Ok(match code {
             0 => UiColorRef::Nothing,
@@ -509,7 +509,7 @@ impl<'a> Reader<'a> {
 
     /// A ruler guide from chunk 0x3308: f64 position, u32 owner (page or
     /// spread), u16 orientation (1 horizontal), f64 view threshold, u32
-    /// colour, u16 fit to page, f64, u32, u32 guide type, f64. Records of
+    /// color, u16 fit to page, f64, u32, u32 guide type, f64. Records of
     /// 40 bytes, from InDesign 3.0 to 7.0, end before the guide type.
     pub(super) fn guide(&self, uid: u32, layer: u32) -> Result<Option<Guide>, Error> {
         let Some(d) = self.chunk(uid, chunk::GUIDE)? else {

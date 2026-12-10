@@ -4,12 +4,12 @@ use super::keynote::*;
 use colophon_core::geom::Rect;
 use testkit::*;
 
-/// A hand-made bundle: a few one-colour PDF pages and slide JSON that uses them.
+/// A hand-made bundle: a few one-color PDF pages and slide JSON that uses them.
 pub(super) mod testkit {
     use serde_json::{Value, json};
     use std::collections::HashMap;
 
-    /// A PDF whose pages are filled with one colour (`(width, height, "r g b")`, components 0..1).
+    /// A PDF whose pages are filled with one color (`(width, height, "r g b")`, components 0..1).
     pub fn pdf(pages: &[(u32, u32, &str)]) -> Vec<u8> {
         let mut body = String::from("%PDF-1.4\n");
         let mut offsets: Vec<usize> = vec![];
@@ -206,7 +206,7 @@ fn links_come_from_the_last_event_and_are_cleaned_up() {
     let clamped = a.taps.iter().find(|t| t.link == Link::Slide("sc".into())).unwrap();
     assert_eq!(clamped.rect, Rect::new(180.0, 80.0, 20.0, 20.0));
     assert_eq!(a.taps.iter().filter(|t| t.link == Link::Slide("sc".into())).count(), 1);
-    // spoken names: the text whose rectangle holds the tap's centre
+    // spoken names: the text whose rectangle holds the tap's center
     assert_eq!(a.taps[0].label, "Next");
     assert_eq!(a.taps[1].label, "A picture");
     assert_eq!(a.alt, "Next, A picture");

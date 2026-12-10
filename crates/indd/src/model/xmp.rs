@@ -45,7 +45,7 @@ pub fn dates(packet: &[u8]) -> Vec<XmpDate> {
     out
 }
 
-/// A colour of the packet's `xmpTPg:Colorants` list.
+/// A color of the packet's `xmpTPg:Colorants` list.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Colorant {
     pub name: String,
@@ -80,7 +80,7 @@ fn property(item: &str, name: &str) -> Option<String> {
     )
 }
 
-/// The colours of the `xmpTPg:Colorants` list of `packet`. Items without
+/// The colors of the `xmpTPg:Colorants` list of `packet`. Items without
 /// a name or a mode are left out.
 pub fn colorants(packet: &[u8]) -> Vec<Colorant> {
     let text = String::from_utf8_lossy(packet);
@@ -119,9 +119,9 @@ pub fn colorants(packet: &[u8]) -> Vec<Colorant> {
 }
 
 /// The name the packet gives the black swatch: the one colorant that is
-/// not a tint, is a process colour, has the mode and values of `black`
+/// not a tint, is a process color, has the mode and values of `black`
 /// (as IDML writes them: CMYK in percent, RGB 0–255) and whose name no
-/// other colour of the document (`others`) has. `None` if there is no
+/// other color of the document (`others`) has. `None` if there is no
 /// such colorant or more than one.
 pub fn black_name(
     colorants: &[Colorant],

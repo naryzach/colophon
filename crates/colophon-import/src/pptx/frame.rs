@@ -94,7 +94,7 @@ impl<R: Read + Seek> Conv<R> {
         let k = self.k;
         let cols: Vec<f64> = child(tbl, "tblGrid").map(|g| children(g, "gridCol").map(|c| attr_f64(c, "w").unwrap_or(0.0) * k).collect()).unwrap_or_default();
         if child(tbl, "tblPr").and_then(|p| child(p, "tableStyleId")).is_some() {
-            self.warn(format!("{}: the table's style (banding, header colours) is not applied; only formatting set on the cells is kept", if frame_name.is_empty() { "a table" } else { frame_name }));
+            self.warn(format!("{}: the table's style (banding, header colors) is not applied; only formatting set on the cells is kept", if frame_name.is_empty() { "a table" } else { frame_name }));
         }
         let mut html = String::from("<table style=\"border-collapse:collapse;table-layout:fixed;");
         let total_w: f64 = cols.iter().sum();

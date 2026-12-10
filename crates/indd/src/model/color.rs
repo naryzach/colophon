@@ -1,4 +1,4 @@
-//! Colours and swatches. See `docs/format/objects.md`.
+//! Colors and swatches. See `docs/format/objects.md`.
 
 use crate::Error;
 use crate::object::{Name, builtin_key};
@@ -12,23 +12,23 @@ pub mod class {
 }
 
 pub mod chunk {
-    /// Spot colours of a mixed ink: u32 count, then colour UIDs.
+    /// Spot colors of a mixed ink: u32 count, then color UIDs.
     pub const MIXED_INK_SPOTS: u32 = 0x102D;
     pub const COLOR_VALUE: u32 = 0x1F01;
     pub const COLOR_MODEL: u32 = 0x1F09;
     pub const COLOR_NAME: u32 = 0x1F10;
-    /// Alternate colour: as 0x1F01.
+    /// Alternate color: as 0x1F01.
     pub const COLOR_ALTERNATE: u32 = 0x1F0A;
-    /// f64 tint value (−1 for colours), then u32 colour override.
+    /// f64 tint value (−1 for colors), then u32 color override.
     pub const COLOR_OVERRIDE: u32 = 0x1F24;
-    /// Base colour of a tint.
+    /// Base color of a tint.
     pub const TINT_BASE: u32 = 0x117;
     pub const GRADIENT_STOPS: u32 = 0x5503;
     pub const GRADIENT_NAME: u32 = 0x5505;
     pub const INK: u32 = 0x1F0D;
     pub const COLOR_GROUP_NAME: u32 = 0x13C;
     pub const COLOR_GROUP_SWATCHES: u32 = 0x1F60;
-    /// In the preferences object: u32 list of the colour groups, the root
+    /// In the preferences object: u32 list of the color groups, the root
     /// group first.
     pub const COLOR_GROUPS: u32 = 0x1F61;
 }
@@ -128,8 +128,8 @@ impl Gradient {
     }
 }
 
-/// A tint swatch: a colour object with a base colour and a tint value
-/// instead of a name and colour values.
+/// A tint swatch: a color object with a base color and a tint value
+/// instead of a name and color values.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Tint {
     pub uid: u32,
@@ -166,7 +166,7 @@ impl Tint {
         }))
     }
 
-    /// IDML `Name`: the base colour's name and the tint value, with the
+    /// IDML `Name`: the base color's name and the tint value, with the
     /// black swatch written as `[Black]`.
     pub fn idml_name(&self, base: &Color) -> String {
         if base.color_override == 2 {
@@ -176,7 +176,7 @@ impl Tint {
         }
     }
 
-    /// The name of this tint of a colour written `base`.
+    /// The name of this tint of a color written `base`.
     pub fn named(&self, base: &str) -> String {
         format!("{base} {}%", crate::idml::num(self.value))
     }
@@ -210,8 +210,8 @@ fn override_name(code: u32) -> &'static str {
     }
 }
 
-/// A mixed ink (a colour of model code 3, or a member of a mixed ink
-/// group: colour space 9 and chunk 0x117) or a mixed ink group (model code
+/// A mixed ink (a color of model code 3, or a member of a mixed ink
+/// group: color space 9 and chunk 0x117) or a mixed ink group (model code
 /// 3 with chunk 0x1F24). See `docs/format/objects.md`, mixed inks.
 #[derive(Debug, Clone, PartialEq)]
 pub struct MixedInk {
@@ -223,9 +223,9 @@ pub struct MixedInk {
     /// Ink UIDs (chunk 0x1F09 after u32 3: count and UIDs), of the group
     /// for a member.
     pub inks: Vec<u32>,
-    /// The fraction of each ink (chunk 0x1F01, colour space 9).
+    /// The fraction of each ink (chunk 0x1F01, color space 9).
     pub percentages: Vec<f64>,
-    /// Spot colour UIDs (chunk 0x102D), of the group for a member.
+    /// Spot color UIDs (chunk 0x102D), of the group for a member.
     pub spots: Vec<u32>,
     pub editable: bool,
     pub removable: bool,
@@ -234,7 +234,7 @@ pub struct MixedInk {
 }
 
 impl MixedInk {
-    /// The mixed ink of a colour read as `color`; `group` is the object of
+    /// The mixed ink of a color read as `color`; `group` is the object of
     /// a member's group. `None` if `color` is not a mixed ink.
     pub fn read(
         color: &Color,
@@ -281,7 +281,7 @@ impl MixedInk {
     }
 
     /// The IDML reference: `MixedInk/<name>` or `MixedInkGroup/<name>`,
-    /// escaped as colour names.
+    /// escaped as color names.
     pub fn reference(&self) -> String {
         let kind = if self.group {
             "MixedInkGroup"
@@ -303,7 +303,7 @@ pub enum Space {
     Rgb,
     Cmyk,
     Lab,
-    /// Hue, saturation and brightness as fractions; IDML writes the colour
+    /// Hue, saturation and brightness as fractions; IDML writes the color
     /// as RGB with `ConvertToHsb="true"`.
     Hsb,
     Other(u32),
@@ -312,7 +312,7 @@ pub enum Space {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Color {
     pub uid: u32,
-    /// Empty for unnamed colours, which IDML names by UID.
+    /// Empty for unnamed colors, which IDML names by UID.
     pub name: String,
     /// The name is an InDesign key, written with `$ID/` in IDML.
     pub builtin_name: bool,
@@ -326,13 +326,13 @@ pub struct Color {
     pub color_override: u32,
     /// `SwatchCreatorID`: the u32 at the end of chunk 0x1F10.
     pub creator: Option<u32>,
-    /// The alternate colour (chunk 0x1F0A): space code and components.
+    /// The alternate color (chunk 0x1F0A): space code and components.
     pub alternate: Option<(u32, Vec<f64>)>,
 }
 
-/// Red, green and blue fractions of a colour given as hue (a fraction of
+/// Red, green and blue fractions of a color given as hue (a fraction of
 /// a full turn), saturation and brightness: the hue picks the side of the
-/// colour hexagon, saturation mixes towards white and brightness scales.
+/// color hexagon, saturation mixes toward white and brightness scales.
 fn hsb_to_rgb(h: f64, s: f64, b: f64) -> [f64; 3] {
     let h6 = (h.rem_euclid(1.0)) * 6.0;
     let sector = h6.floor();
@@ -349,7 +349,7 @@ fn hsb_to_rgb(h: f64, s: f64, b: f64) -> [f64; 3] {
 }
 
 impl Color {
-    /// The IDML reference for this colour (`Color/<name>` or `Color/u<hex>`).
+    /// The IDML reference for this color (`Color/<name>` or `Color/u<hex>`).
     pub fn reference(&self) -> String {
         if self.name.is_empty() {
             format!("Color/u{:x}", self.uid)
@@ -534,7 +534,7 @@ impl Ink {
     }
 }
 
-/// A colour group (class 0x1F39): chunk 0x13C is a flag byte and the name,
+/// A color group (class 0x1F39): chunk 0x13C is a flag byte and the name,
 /// chunk 0x1F60 a UID list of its swatches.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ColorGroup {

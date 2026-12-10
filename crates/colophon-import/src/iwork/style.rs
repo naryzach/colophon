@@ -1,4 +1,4 @@
-//! Styles: colours, fills, strokes, shadows and the character/paragraph property bags, resolved
+//! Styles: colors, fills, strokes, shadows and the character/paragraph property bags, resolved
 //! through the style's parent chain (a style stores only what it overrides).
 
 use super::archive::Doc;
@@ -7,7 +7,7 @@ use super::ty;
 use colophon_core::geom::Color;
 use colophon_core::{Border, BorderStyle, Shadow};
 
-/// `TSP.Color` -> colour. Floats are 0..1; the P3 space is treated as sRGB.
+/// `TSP.Color` -> color. Floats are 0..1; the P3 space is treated as sRGB.
 pub fn color(m: &Msg) -> Option<Color> {
     let to8 = |v: f32| (v.clamp(0.0, 1.0) * 255.0).round() as u8;
     let alpha = m.f32(6).unwrap_or(1.0);
@@ -123,7 +123,7 @@ impl CharProps {
 
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ParaProps {
-    /// 0 left, 1 right, 2 centre, 3 justify, 4 natural.
+    /// 0 left, 1 right, 2 center, 3 justify, 4 natural.
     pub align: Option<u8>,
     pub left_indent: Option<f32>,
     pub first_indent: Option<f32>,
@@ -305,7 +305,7 @@ mod tests {
     }
 
     #[test]
-    fn colours() {
+    fn colors() {
         let b = rgb(1.0, 0.5, 0.0);
         assert_eq!(color(&Msg::parse(&b).unwrap()), Some(Color::rgb(255, 128, 0)));
         let mut w = field_varint(1, 3);

@@ -1,9 +1,9 @@
-//! Affine maths and path bounds in DesignCraft's coordinate system (points, y down).
+//! Affine math and path bounds in DesignCraft's coordinate system (points, y down).
 
 use super::model::{Item, PathData};
 
 /// `[a, b, c, d, e, f]`: `x' = a*x + c*y + e`, `y' = b*x + d*y + f` (the order kurbo and
-/// DesignCraft serialise).
+/// DesignCraft serialize).
 pub type Affine = [f64; 6];
 
 pub const IDENTITY: Affine = [1.0, 0.0, 0.0, 1.0, 0.0, 0.0];
@@ -164,7 +164,7 @@ pub fn item_bounds(it: &Item, parent: &Affine) -> Option<Bounds> {
 /// A transform split into the pieces Colophon can store: a box, a rotation and a flip.
 #[derive(Debug, Clone, Copy)]
 pub struct Placement {
-    /// Centre of the item in the target space (points).
+    /// Center of the item in the target space (points).
     pub center: [f64; 2],
     /// Size of the unrotated box in points, scale applied (the stroke outset is added by the caller).
     pub width: f64,
@@ -262,11 +262,11 @@ mod tests {
 
     #[test]
     fn placement_of_a_rotated_translated_box() {
-        // A 100x40 box at the origin, rotated 30 degrees about its own centre and moved.
-        let centre = [50.0, 20.0];
+        // A 100x40 box at the origin, rotated 30 degrees about its own center and moved.
+        let center = [50.0, 20.0];
         let rot = rotate(30.0);
-        let to_origin = [1.0, 0.0, 0.0, 1.0, -centre[0], -centre[1]];
-        let back = [1.0, 0.0, 0.0, 1.0, centre[0] + 200.0, centre[1] + 100.0];
+        let to_origin = [1.0, 0.0, 0.0, 1.0, -center[0], -center[1]];
+        let back = [1.0, 0.0, 0.0, 1.0, center[0] + 200.0, center[1] + 100.0];
         let full = mul(&back, &mul(&rot, &to_origin));
         let p = place(&full, &Bounds { x0: 0.0, y0: 0.0, x1: 100.0, y1: 40.0 }).unwrap();
         assert!((p.rotation - 30.0).abs() < 1e-9, "{p:?}");
@@ -281,7 +281,7 @@ mod tests {
         let p = place(&full, &Bounds { x0: 330.0, y0: 560.0, x1: 500.0, y1: 640.0 }).unwrap();
         assert!(p.flipped);
         assert_eq!(p.rotation, 0.0);
-        // The box is mirrored about x = 415, so its centre moves from 415 to 415.
+        // The box is mirrored about x = 415, so its center moves from 415 to 415.
         assert!((p.center[0] - 415.0).abs() < 1e-9);
         assert!((p.width - 170.0).abs() < 1e-9);
     }
@@ -301,7 +301,7 @@ mod tests {
     }
 
     #[test]
-    fn angles_are_normalised() {
+    fn angles_are_normalized() {
         assert_eq!(normalize_degrees(270.0), -90.0);
         assert_eq!(normalize_degrees(-180.0), 180.0);
         assert_eq!(normalize_degrees(359.9999999), 0.0);

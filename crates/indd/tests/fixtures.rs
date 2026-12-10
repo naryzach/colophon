@@ -125,7 +125,7 @@ fn big_endian_fixtures_convert() {
     // InDesign 3.0 and 4.0. Neither has an IDML, so check values that can
     // be seen otherwise: the flyer's print PDF shows a letter-size page and
     // these headings; BlueSquare is a letter-size page with one blue square.
-    // Fonts, the XML root element and colour names exercise big-endian
+    // Fonts, the XML root element and color names exercise big-endian
     // strings, and the font records of both versions.
     for (rel, expected) in [
         (

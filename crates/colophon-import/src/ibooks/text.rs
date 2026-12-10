@@ -480,7 +480,7 @@ mod tests {
     }
 
     #[test]
-    fn colours_and_fonts() {
+    fn colors_and_fonts() {
         assert_eq!(css_color("#EBEBEB"), Some(Color::rgb(235, 235, 235)));
         assert_eq!(css_color("rgba(0,0,0,0.500000)"), Some(Color::rgba(0, 0, 0, 128)));
         assert_eq!(css_color("none"), None);

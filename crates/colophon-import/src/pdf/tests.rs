@@ -197,7 +197,7 @@ fn image_mode_makes_a_picture_a_text_layer_links_and_chapters() {
     assert_eq!(goto.len(), 2, "{links:?}");
     assert_eq!(report.unsupported.get("link to another PDF file"), Some(&1));
 
-    // Page two is A4: scaled to fit the Letter-sized book and centred.
+    // Page two is A4: scaled to fit the Letter-sized book and centered.
     let second = &b.pages[1];
     let pic = &second.objects[0];
     assert!(pic.frame.x > 30.0 && pic.frame.x < 40.0 && pic.frame.y == 0.0, "{:?}", pic.frame);
@@ -256,7 +256,7 @@ fn text_mode_rebuilds_paragraphs_shapes_and_images() {
     // Links still work.
     assert_eq!(link_actions(&page.objects).len(), 3);
 
-    // Page two has the picture, scaled and centred.
+    // Page two has the picture, scaled and centered.
     let second = &p.book.pages[1];
     let imgs: Vec<&Object> = second.objects.iter().filter(|o| matches!(o.kind, Kind::Image(_))).collect();
     assert_eq!(imgs.len(), 1);
@@ -324,11 +324,11 @@ fn vector_artwork_is_drawn_into_a_transparent_picture_and_text_stays_editable() 
     let file = p.asset_path(&i.src);
     assert!(file.exists());
     assert!(i.src.ends_with(".png"));
-    // Transparent where nothing was drawn: the corner pixel is fully transparent, the triangle's centre is green.
+    // Transparent where nothing was drawn: the corner pixel is fully transparent, the triangle's center is green.
     let img = image::open(&file).unwrap().to_rgba8();
     assert_eq!(img.get_pixel(1, 1)[3], 0);
-    let centre = img.get_pixel(img.width() / 2, img.height() * 6 / 10);
-    assert!(centre[3] == 255 && centre[1] > 100 && centre[0] < 50, "{centre:?}");
+    let center = img.get_pixel(img.width() / 2, img.height() * 6 / 10);
+    assert!(center[3] == 255 && center[1] > 100 && center[0] < 50, "{center:?}");
     // Text, including the label inside the artwork, is still editable text.
     let mut all: Vec<String> = texts(&page.objects).iter().map(|t| plain(t)).collect();
     all.sort();

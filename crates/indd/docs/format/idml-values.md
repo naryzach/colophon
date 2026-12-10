@@ -82,7 +82,7 @@ InDesign version or later (`MinimumVersion` in the file).
 
 The converter reads many of these from the INDD: the object style
 settings (`objects.md`, object style settings and named grids), the
-baseline frame grid colour (`preferences.md`), the attributes of the
+baseline frame grid color (`preferences.md`), the attributes of the
 root table style (`tables.md`), the paragraph border and shading
 values (`attributes.md`), and the style unique IDs and export settings
 (`objects.md`, styles).
@@ -107,7 +107,7 @@ The cell and table root styles are written as new elements in
 ## Document attributes
 
 `AccurateLABSpots="false"` is on the `Document` element of all 654
-corpus pairs' IDML files. The converter writes it. The colour settings
+corpus pairs' IDML files. The converter writes it. The color settings
 next to it are read from the INDD (`preferences.md`).
 
 `Name` (the package's file name) is on the `Document` element from DOM
@@ -393,7 +393,7 @@ all of them have; the converter writes it in the order of the IDML files.
 | `TextFrameFootnoteOptionsObject` | 12 | all 4 | |
 | `LinkedStoryOption` | 8 | all 4 | |
 | `LinkedPageItemOption` | 8 | all 7 | |
-| `WatermarkPreference` | 7 | 11 | the font family, style and colour |
+| `WatermarkPreference` | 7 | 11 | the font family, style and color |
 | `TaggedPDFPreference` | 8 | (element only) | `StructureOrder` |
 | `AdjustLayoutPreference` | 14 | 4 | `EnableAdjustLayout`, `EnableAutoAdjustMargins`, `AllowFontSizeAndLeadingAdjustment` |
 | `HTMLFXLExportPreference` | 10.1 | both | |
@@ -489,12 +489,12 @@ These exceptions follow no stored value. The converter writes the
 common value, `''` and `""`, for Japanese, Korean and Hebrew languages
 without the chunk as a default ([Defaults](#defaults)).
 
-Colours are keyed by `Model`: every spot colour has
+Colors are keyed by `Model`: every spot color has
 `SpotInkAliasSpotColorReference="n"` (5,182 of 5,182 in the 1,689
 distinct corpus IDML files outside the privately held samples, DOM 8 to
-21), and no process (46,211) or registration (1,685) colour has the
+21), and no process (46,211) or registration (1,685) color has the
 attribute. No ink of the corpus has an alias. The converter writes it
-after `ColorOverride` on spot colours: 5,090 of 5,090 values of the
+after `ColorOverride` on spot colors: 5,090 of 5,090 values of the
 trustworthy pairs.
 
 Pasted smooth shades are keyed the same way by `ContentsType`: every
@@ -548,8 +548,8 @@ pairs.
 | `Gradient` | `SwatchCreatorID="7937"` (and the flags, which the converter reads) from DOM 7 |
 | `Swatch` (`None`) | `SwatchCreatorID="7937"` from DOM 7 |
 
-Colours have their creator and alternate colour in the INDD
-(`objects.md`, colours).
+Colors have their creator and alternate color in the INDD
+(`objects.md`, colors).
 
 ### Trap presets
 
@@ -783,8 +783,8 @@ Defaults of other elements are documented with their objects:
 - Movies and sounds: `objects.md`, [movies and
   sounds](objects.md#movies-and-sounds-classes-0x14801-and-0x14f01),
   "Values without a stored field".
-- Button behaviours: `objects.md`, [button
-  behaviours](objects.md#button-behaviours), "Values with no stored
+- Button behaviors: `objects.md`, [button
+  behaviors](objects.md#button-behaviors), "Values with no stored
   field".
 - Timing lists, motion presets and animation settings: `objects.md`,
   [values without a stored

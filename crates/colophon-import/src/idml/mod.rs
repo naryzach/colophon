@@ -5,7 +5,7 @@
 //! styles). Each page of each spread becomes a Colophon page; frames and shapes become
 //! absolutely positioned objects in the same stacking order; text keeps its paragraph and
 //! character styling as inline CSS; master spreads become masters (page-number markers become
-//! the page-number field); hyperlinks, buttons and show/hide behaviours become actions.
+//! the page-number field); hyperlinks, buttons and show/hide behaviors become actions.
 //!
 //! What is *not* reproduced (effects other than drop shadows, text on a path, text wrap,
 //! tab stops, drop caps, exact line breaking, ...) is counted in the report's `unsupported`
@@ -126,7 +126,7 @@ pub(crate) struct State {
     next_master: u64,
     /// IDML item Self -> what an action must address to reach it.
     pub targets: HashMap<String, Target>,
-    /// Buttons: object id and the behaviours to turn into actions.
+    /// Buttons: object id and the behaviors to turn into actions.
     pub pending: Vec<(String, Vec<Behavior>)>,
     pub off_page: usize,
     /// IDML picture Self -> index into `preview_data` (InDesign's stored preview of a linked picture).
@@ -418,7 +418,7 @@ fn convert(sh: &mut Shared, st: &mut State, spread_texts: &[(String, String)], m
     }
     let unsupported_swatches: Vec<String> = sh.swatches.unsupported.borrow().clone();
     if !unsupported_swatches.is_empty() {
-        st.warn(format!("colours that could not be read (mixed inks or unknown swatches) were dropped: {}", unsupported_swatches.join(", ")));
+        st.warn(format!("colors that could not be read (mixed inks or unknown swatches) were dropped: {}", unsupported_swatches.join(", ")));
     }
 
     book.meta.title = title.clone();

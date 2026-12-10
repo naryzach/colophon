@@ -147,7 +147,7 @@ pub fn base64_decode(s: &str) -> Option<Vec<u8>> {
     Some(out)
 }
 
-/// File extension for the picture formats we recognise by their first bytes.
+/// File extension for the picture formats we recognize by their first bytes.
 pub fn sniff_ext(b: &[u8]) -> Option<&'static str> {
     if b.starts_with(&[0x89, b'P', b'N', b'G']) {
         Some("png")
@@ -201,7 +201,7 @@ mod tests {
     }
 
     #[test]
-    fn recognises_binary_indd() {
+    fn recognizes_binary_indd() {
         let mut head = INDD_MAGIC.to_vec();
         head.extend_from_slice(b"DOCUMENT");
         assert!(is_indd(&head));

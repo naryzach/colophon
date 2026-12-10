@@ -425,7 +425,7 @@ mod tests {
     #[test]
     fn decodes_big_endian_data() {
         let be = Encoding::new(ByteOrder::Big, Version { major: 4, minor: 0 });
-        // A colour name from the InDesign 4.0 fixture: 2, flag 0, 0, length
+        // A color name from the InDesign 4.0 fixture: 2, flag 0, 0, length
         // 5, then a single-byte segment, and a u32 after it.
         let data = [
             2, 0, 0, 0, 5, 0x40, 5, b'B', b'l', b'a', b'c', b'k', 0, 0, 0, 0x0A,

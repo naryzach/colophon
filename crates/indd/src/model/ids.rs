@@ -92,9 +92,9 @@ pub mod class {
     pub const NUMBERING_LIST: u32 = 0x1A483;
     pub const GUIDE: u32 = 0x3301;
     pub const XML_TAG: u32 = 0xBF19;
-    /// A colour used in the interface (XML tags).
+    /// A color used in the interface (XML tags).
     pub const UI_COLOR: u32 = 0x1F11;
-    /// A colour profile: its name (chunk 0x13C).
+    /// A color profile: its name (chunk 0x13C).
     pub const COLOR_PROFILE: u32 = 0x7D03;
     /// Page item defaults.
     pub const ITEM_DEFAULTS: u32 = 0x6E07;
@@ -129,7 +129,7 @@ pub mod chunk {
     pub const RANGE_ENDNOTE: u32 = 0x2261A;
     pub const DOC_SECTIONS: u32 = 0x4C01;
     /// Document users: u32 count, then per user a flag byte, the name
-    /// and u32 colour.
+    /// and u32 color.
     pub const DOC_USERS: u32 = 0xA443;
     /// Document save history: u32 count, then one record per session.
     pub const DOC_HISTORY: u32 = 0x1D8;
@@ -164,7 +164,7 @@ pub mod chunk {
     pub const PAGE_GRID_USE: u32 = 0xCD04;
     /// Layout rule: u32, then u32 code.
     pub const PAGE_LAYOUT_RULE: u32 = 0x563;
-    /// Page colour: u32 0 none, 1 the master's, else an interface colour.
+    /// Page color: u32 0 none, 1 the master's, else an interface color.
     pub const PAGE_COLOR: u32 = 0x5FF;
     pub const PAGE_MASTER: u32 = 0x140F;
     pub const PAGE_TRANSFORM: u32 = 0x5CC;
@@ -360,13 +360,13 @@ pub mod chunk {
     pub const TEXT_WRAP_PATH_INFO: u32 = 0x3709;
     pub const CONTOUR_OPTION: u32 = 0x373D;
     pub const CLIPPING_PATH: u32 = 0x2C1A;
-    /// Image properties: record list (pixels, colour space, resolution).
+    /// Image properties: record list (pixels, color space, resolution).
     pub const IMAGE_PROPERTIES: u32 = 0x1708;
-    /// Colour profile of an image: u32 code, then a name.
+    /// Color profile of an image: u32 code, then a name.
     pub const IMAGE_PROFILE: u32 = 0x7C0F;
     /// Image import options: clipping path flag, alpha channel name.
     pub const IMAGE_IMPORT: u32 = 0x1714;
-    /// Vector colour policies of a PDF or EPS: four u32.
+    /// Vector color policies of a PDF or EPS: four u32.
     pub const VECTOR_POLICIES: u32 = 0x7C42;
     /// PDF placement: page number, transparent background, crop.
     pub const PDF_PLACEMENT: u32 = 0x251B;
@@ -405,10 +405,10 @@ pub mod chunk {
     pub const SPREAD_TIMING: u32 = 0x2056D;
     /// Timing lists of a button.
     pub const BUTTON_TIMING: u32 = 0x2056E;
-    /// A form field's behaviours: u32 group count, then per group u32
-    /// event code, u32 count and the behaviour UIDs.
+    /// A form field's behaviors: u32 group count, then per group u32
+    /// event code, u32 count and the behavior UIDs.
     pub const FORM_BEHAVIORS: u32 = 0x15601;
-    /// A behaviour's label, with the layout of the document label.
+    /// A behavior's label, with the layout of the document label.
     pub const BEHAVIOR_LABEL: u32 = 0x156E1;
     /// Animation of a page item; `00 00` for none.
     pub const ANIMATION: u32 = 0x2055F;

@@ -1,18 +1,18 @@
 //! Text forms of IDML values: numbers, matrices, base64 data, object
-//! references, escaped names, UI colours and `<Properties>` children. These
+//! references, escaped names, UI colors and `<Properties>` children. These
 //! follow the IDML specification; they hold no INDD facts.
 
 use super::*;
 use crate::model::xmp::{XmpDate, civil_from_days, day_of_year};
 
-/// The IDML name of an XML tag colour (red, green, blue fractions);
-/// `None` for colours without evidence. See `docs/format/objects.md`.
+/// The IDML name of an XML tag color (red, green, blue fractions);
+/// `None` for colors without evidence. See `docs/format/objects.md`.
 pub(super) fn xml_tag_color(rgb: [f64; 3]) -> Option<&'static str> {
     ui_color_name(rgb)
 }
 
-/// The IDML name of an interface colour (class 0x1F11) by its red, green
-/// and blue fractions. See `docs/format/objects.md`, interface colours.
+/// The IDML name of an interface color (class 0x1F11) by its red, green
+/// and blue fractions. See `docs/format/objects.md`, interface colors.
 pub(super) fn ui_color_name(rgb: [f64; 3]) -> Option<&'static str> {
     const NAMES: [([f64; 3], &str); 29] = [
         ([0.31, 0.6, 1.0], "LightBlue"),
@@ -51,7 +51,7 @@ pub(super) fn ui_color_name(rgb: [f64; 3]) -> Option<&'static str> {
         .map(|(_, n)| *n)
 }
 
-/// The `PageColor` property of a page colour.
+/// The `PageColor` property of a page color.
 pub(super) fn page_color(c: &UiColorRef) -> Option<Node> {
     let name = match c {
         UiColorRef::UseMaster => "UseMasterColor",
@@ -67,8 +67,8 @@ pub(super) fn page_color(c: &UiColorRef) -> Option<Node> {
     })
 }
 
-/// The `BaselineFrameGridColor` property of a baseline frame grid colour
-/// (preferences.md, baseline frame grid colour).
+/// The `BaselineFrameGridColor` property of a baseline frame grid color
+/// (preferences.md, baseline frame grid color).
 pub(super) fn frame_grid_color(c: crate::model::prefs::FrameGridColor) -> Option<Node> {
     use crate::model::prefs::FrameGridColor;
     let name = match c {
@@ -163,9 +163,9 @@ pub(super) fn prop_node(p: &Property) -> Node {
     n
 }
 
-/// A `Properties` child for an interface colour: its name as an
-/// enumeration, or, for a colour of whole 255ths without a name, the three
-/// numbers as a list. `None` for other colours.
+/// A `Properties` child for an interface color: its name as an
+/// enumeration, or, for a color of whole 255ths without a name, the three
+/// numbers as a list. `None` for other colors.
 pub(super) fn ui_color_property(tag: &str, rgb: [f64; 3]) -> Option<Node> {
     if let Some(name) = ui_color_name(rgb) {
         return Some(Node {
@@ -446,7 +446,7 @@ mod tests {
     }
 
     #[test]
-    fn sets_the_baseline_frame_grid_colour() {
+    fn sets_the_baseline_frame_grid_color() {
         use crate::model::prefs::FrameGridColor;
         let mut node = Node {
             tag: "BaselineFrameGridOption".into(),

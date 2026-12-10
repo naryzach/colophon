@@ -743,15 +743,15 @@ const STOPS: &[(u32, &str)] = &[
     (0x1EB9E, "FillTransparencySetting"),
 ];
 
-/// The applied flag of each effect whose colour is written only when the
+/// The applied flag of each effect whose color is written only when the
 /// effect is applied.
 const COLOR_APPLIED: &[(&str, u32)] = &[("InnerShadowSetting", 0x1084D)];
 
 /// The drop shadow's `EffectColor`. Where the object style stores no
-/// swatch (0), IDML writes the item's colour, except for the one item
-/// whose colour is Black; the converter leaves Black out there, as the
+/// swatch (0), IDML writes the item's color, except for the one item
+/// whose color is Black; the converter leaves Black out there, as the
 /// samples do not show why (`docs/format/transparency.md`, drop shadow
-/// colour).
+/// color).
 const DROP_SHADOW_COLOR: u32 = 0x10837;
 
 /// The drop shadow's `KnockedOut`. An item or object style chain that

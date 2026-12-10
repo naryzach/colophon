@@ -120,7 +120,7 @@ impl Project {
         // book.json carries only the id lists, not the page contents.
         let mut head = match serde_json::to_value(&self.book).map_err(json_err(&self.root))? {
             Value::Object(m) => m,
-            _ => unreachable!("Book serialises to an object"),
+            _ => unreachable!("Book serializes to an object"),
         };
         let ids = |v: Vec<&str>| Value::Array(v.into_iter().map(|s| Value::String(s.to_string())).collect());
         head.insert("pages".into(), ids(self.book.pages.iter().map(|p| p.id.as_str()).collect()));

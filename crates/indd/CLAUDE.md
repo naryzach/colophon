@@ -2,12 +2,12 @@
 
 Rust reader for INDD files (Adobe InDesign's native format) and converter
 to IDML. Crate and command: `indd`. Repo: `storytold/indd-utils` (public).
-Licence: MIT OR Apache-2.0.
+License: MIT OR Apache-2.0.
 
 ## Clean-room rules (read `CLEANROOM.md`)
 
 - Never commit downloaded sample files of any kind (INDD, IDML, PDF,
-  images, archives), whatever their licence. They can be downloaded
+  images, archives), whatever their license. They can be downloaded
   elsewhere; the repo records only how to get them. `corpus/` is
   git-ignored and stays local.
 - Every fact about the INDD format goes in `docs/format/` with the evidence
@@ -21,7 +21,7 @@ Licence: MIT OR Apache-2.0.
 - No golden output files derived from third-party samples. Corpus tests
   compare against the sibling IDML at run time.
 - Openly licensed corpus sources may be listed in a committed fetch
-  manifest (pinned URL, hash, licence) so contributors can rebuild that
+  manifest (pinned URL, hash, license) so contributors can rebuild that
   part of the corpus. Do not name any other source in committed files.
   The full provenance record is `corpus/SOURCES.md` (local).
 
@@ -84,7 +84,7 @@ separately (rule and evidence: `docs/measurement.md`).
   path must not use `std::fs`, clocks or threads.
 - `python3 -I tools/fetch_fixtures.py`: fetch the fixture files before
   `cargo test`. To add a fixture, add its pinned URL, size and SHA-256 to
-  `tests/fixtures/manifest.json` and its licence and source to
+  `tests/fixtures/manifest.json` and its license and source to
   `tests/fixtures/README.md`.
 - `cargo run -q -- info <file>`, `indd convert in.indd out.idml`,
   `indd objects <file>`, `indd dump <file> <uid>...`, `indd uids <file>`,

@@ -24,7 +24,7 @@ git-ignored `corpus/` directory.
 
 ## Files
 
-| Path under `files/` | InDesign version | Licence | Source |
+| Path under `files/` | InDesign version | License | Source |
 |---|---|---|---|
 | `opf-neddy-flyer/Neddy_Flyer_HeatherRyan.indd` | 3.0 (big-endian) | CC0, Heather Ryan (waiver in [the README next to it](https://github.com/openpreserve/format-corpus/blob/0bd37b0d10f397e0c2a7785befa2253f912b77fc/desktop-publishing/InDesign/Neddy_Flyer_README_HeatherRyan.md.rtf)) | [openpreserve/format-corpus](https://github.com/openpreserve/format-corpus/tree/0bd37b0d10f397e0c2a7785befa2253f912b77fc/desktop-publishing/InDesign) @ `0bd37b0d10f3` |
 | `opf-neddy-flyer/Neddy_Flyer_HeatherRyan.pdf` | Print PDF of the flyer | As above | As above |

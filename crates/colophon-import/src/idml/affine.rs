@@ -1,4 +1,4 @@
-//! 2D affine maths for IDML `ItemTransform` matrices.
+//! 2D affine math for IDML `ItemTransform` matrices.
 //!
 //! IDML writes `a b c d tx ty` in the PostScript/SVG convention: `x' = a*x + c*y + tx`,
 //! `y' = b*x + d*y + ty`, with y growing downwards. A positive rotation angle in InDesign's

@@ -22,7 +22,7 @@ pub struct TextOut {
     pub base_size: Option<f32>,
     pub base_color: Option<Color>,
     pub line_height: Option<f32>,
-    /// Alignment of the first paragraph (0 left, 1 right, 2 centre, 3 justified, 4 natural).
+    /// Alignment of the first paragraph (0 left, 1 right, 2 center, 3 justified, 4 natural).
     pub align: Option<u8>,
 }
 

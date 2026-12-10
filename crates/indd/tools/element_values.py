@@ -278,7 +278,7 @@ def ranges(per_dom, files_per_dom, newest):
     return kept
 
 
-def analyse(scans):
+def analyze(scans):
     doms = sorted({d for d, _, _, _ in scans})
     newest = doms[-1]
     # (path, key) -> dom -> Counter of per-file status
@@ -360,7 +360,7 @@ def analyse(scans):
     return doms, files, kept, left_out, presence, order, elements, counts, written
 
 
-def analyse_lists(scans, doms):
+def analyze_lists(scans, doms):
     newest = doms[-1]
     files = Counter(d for d, _, _, _ in scans)
     out = {}
@@ -396,7 +396,7 @@ tools/element_values.py; evidence in docs/format/idml-values.md.
 """
 
 
-def analyse_keyed(scans):
+def analyze_keyed(scans):
     """{tag: [(key value, [(attr, value)], files)]} for KEYED."""
     out = {}
     for tag, (key, attrs) in KEYED.items():
@@ -488,7 +488,7 @@ def main():
     idmls = corpus_idmls()
     with ProcessPoolExecutor() as pool:
         scans = list(pool.map(scan, idmls, chunksize=4))
-    doms, files, kept, left_out, presence, order, elements, counts, written = analyse(scans)
+    doms, files, kept, left_out, presence, order, elements, counts, written = analyze(scans)
     print(f"{len(idmls)} distinct IDML files; files per DOM version: "
           + ", ".join(f"{d}: {files[d]}" for d in doms))
     if "--key" in sys.argv:
@@ -525,11 +525,11 @@ def main():
         print(f"{path} ({counts[path]} elements): kept {line}{extra}")
         if left_out.get(path):
             print(f"    left out ({len(left_out[path])}): {', '.join(sorted(k[1:] if k[0] == '@' else k for k in left_out[path]))}")
-    lists = analyse_lists(scans, doms)
+    lists = analyze_lists(scans, doms)
     for tag, rs in lists.items():
         print(f"list {tag}: " + ", ".join(
             f"{len(v)} elements, {f}{'+' if l is None else f'-{l}'} ({n} files)" for f, l, v, n in rs))
-    keyed = analyse_keyed(scans)
+    keyed = analyze_keyed(scans)
     for tag, rows in keyed.items():
         n_attrs = Counter(n for _, attrs, _ in rows for n, _ in attrs)
         print(f"keyed {tag} by {KEYED[tag][0]}: {len(rows)} values, kept {dict(n_attrs)}")

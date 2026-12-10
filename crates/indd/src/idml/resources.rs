@@ -1,4 +1,4 @@
-//! `Resources/Graphic.xml` (colours, tints, gradients, inks, stroke styles),
+//! `Resources/Graphic.xml` (colors, tints, gradients, inks, stroke styles),
 //! `Resources/Fonts.xml` and `Resources/Preferences.xml`.
 //!
 //! Evidence: `docs/format/objects.md` (swatches), `fonts.md`,
@@ -75,7 +75,7 @@ fn pref_node(n: &crate::model::prefs::PrefNode) -> Node {
 }
 
 impl Writer<'_> {
-    /// `SwatchColorGroupReference` of each swatch in a colour group: the
+    /// `SwatchColorGroupReference` of each swatch in a color group: the
     /// `ColorGroupSwatch` that names it. See `docs/format/objects.md`.
     pub(super) fn group_swatches(&self) -> std::collections::HashMap<String, String> {
         let mut out = std::collections::HashMap::new();
@@ -91,10 +91,10 @@ impl Writer<'_> {
     }
 
     /// `Resources/Graphic.xml`. `refs` are the references to unnamed
-    /// colours and gradients in the other parts of the package: IDML
-    /// writes an unnamed colour or gradient only when something refers to
+    /// colors and gradients in the other parts of the package: IDML
+    /// writes an unnamed color or gradient only when something refers to
     /// it or the page item defaults name it (`docs/format/objects.md`,
-    /// colours).
+    /// colors).
     pub(super) fn graphic(&self, refs: &std::collections::HashSet<String>) -> String {
         use crate::model::color::class;
         let mut x = Xml::new();
@@ -126,7 +126,7 @@ impl Writer<'_> {
                 })
                 .collect()
         };
-        // Colours that the stops of any gradient, written or not, and the
+        // Colors that the stops of any gradient, written or not, and the
         // tints refer to.
         let mut used: std::collections::HashSet<u32> = named(class::COLOR);
         used.extend(
@@ -139,7 +139,7 @@ impl Writer<'_> {
         let colors = self.doc.colors.iter().filter(|c| {
             !c.name.is_empty() || used.contains(&c.uid) || refs.contains(&c.reference())
         });
-        // IDML names the colour group swatch of every swatch from DOM 12
+        // IDML names the color group swatch of every swatch from DOM 12
         // on (`n` for none).
         let group_ref = |x: &mut Xml, reference: &str| {
             if self.doc.version.major >= 12 {
@@ -195,7 +195,7 @@ impl Writer<'_> {
             group_ref(&mut x, &c.reference());
             x.end();
         }
-        // The schema puts inks after the colours.
+        // The schema puts inks after the colors.
         for i in &self.doc.inks {
             let mut attrs = vec![
                 ("Self", format!("Ink/{}", self_name(&i.name.idml()))),
@@ -379,7 +379,7 @@ impl Writer<'_> {
                 .attr("BaseColor", base)
                 .attr("Name", name)
                 .attr("ColorOverride", t.override_name());
-            // The alternate colour of the base colour (objects.md, tints).
+            // The alternate color of the base color (objects.md, tints).
             if let Some((space, values)) = self
                 .doc
                 .colors

@@ -16,7 +16,7 @@ Booleans stored as a u16 are 0 (`false`) or 1 (`true`). Several of them
 are chunks that only some documents have; a document without the chunk
 has the value given as "absent".
 
-## Colour settings (`Document` in designmap.xml)
+## Color settings (`Document` in designmap.xml)
 
 | Chunk | Layout | IDML |
 |---|---|---|
@@ -185,8 +185,8 @@ values follow the edition (values of the exporting edition, below):
 
 Chunk 0x16344 (621 files): from offset 10, the font family and the font
 style, each a u32 length in code units followed by text segments, then
-u32 point size and u32 UID of an interface colour (`objects.md`,
-interface colours), written as `WatermarkFontColor`. Family, style and
+u32 point size and u32 UID of an interface color (`objects.md`,
+interface colors), written as `WatermarkFontColor`. Family, style and
 size match 621 of 621. In files without the chunk the font follows the
 language of the assignment name (values of the exporting edition,
 below); the other values are the observed ones.
@@ -239,27 +239,27 @@ other and to both IDML values in 803 of 803 pairs (161 `true`, 642
 `false`). Which byte is which is not known, so the converter writes
 both attributes only when the bytes are equal (0 `false`, 1 `true`).
 
-**Baseline frame grid colour.** The `BaselineFrameGridColor` of the
+**Baseline frame grid color.** The `BaselineFrameGridColor` of the
 `BaselineFrameGridOption` preference follows an observed rule over
 stored data, not a decoded field. Over the 803 pairs of the corpus of
 2026-10:
 
-| Stored data | Pairs | IDML colour |
+| Stored data | Pairs | IDML color |
 |---|---:|---|
-| Chunk 0x2834 (24 bytes), u32 at 20 not 0: the UID of an interface colour object (as for layers, `objects.md`) | 11 | that colour (`Charcoal` in all 11) |
+| Chunk 0x2834 (24 bytes), u32 at 20 not 0: the UID of an interface color object (as for layers, `objects.md`) | 11 | that color (`Charcoal` in all 11) |
 | u32 at 20 is 0, offset 168 of chunk 0x280 is 1 | 154 | `Charcoal` |
 | u32 at 20 is 0, offset 168 is 0 | 513 | `LightBlue` |
 | No chunk 0x2834 (offset 168 is 0 in all) | 125 | `LightBlue` |
 
-No stored field was found that holds the colour when the u32 is 0. Both
-the colour and offset 168 appear to be defaults of an edition. In the
+No stored field was found that holds the color when the u32 is 0. Both
+the color and offset 168 appear to be defaults of an edition. In the
 corpus of 2026-10 offset 168 is 1 exactly when the first session of the
-save history is of a Japanese or Chinese edition, while the IDML colour
+save history is of a Japanese or Chinese edition, while the IDML color
 follows the last one; the converter uses the rule of the exporting
 edition (below) where the u32 is 0. Every object style's `BaselineFrameGridColor`
 equals the preference's in 803 of 803 pairs (3,515 object styles), so
-the converter writes this colour in the preference and in every object
-style. A UID that is not an interface colour, or another byte at 168,
+the converter writes this color in the preference and in every object
+style. A UID that is not an interface color, or another byte at 168,
 leaves the observed value (`LightBlue`).
 
 Chunk 0x28BE (14 bytes, 16 from InDesign 18), u8 flags: 4
@@ -318,7 +318,7 @@ Chunk 0x5D2: f64 horizontal and vertical margin at 0 and 8, written as
 `PasteboardMargins`; the vertical one is also
 `MinimumSpaceAboveAndBelow`. 130 of 130 files with the chunk; the 524
 without it have `-1 72` and 72, except one stale pair. Four u32 UIDs of
-interface colours follow; the IDML colours (`LightGray`, `GridBlue`) are
+interface colors follow; the IDML colors (`LightGray`, `GridBlue`) are
 not in the table of `objects.md`, so they are not written.
 
 From DOM 9 the chunk has 34 bytes, and byte 32 is
@@ -391,12 +391,12 @@ the converter writes it from 7.5.
 ## Default XML tags (`XMLPreference`)
 
 Chunk 0xBF4F: five entries, each a name (u32 length, text segments) and
-the u32 UID of an interface colour: the story, table, untagged
+the u32 UID of an interface color: the story, table, untagged
 (`[None]`, not in IDML), cell and image tags. `DefaultStoryTagName`,
 `DefaultTableTagName`, `DefaultCellTagName` and `DefaultImageTagName`
 match 654 of 654; the names are in the language of the InDesign that
 made the document (`Story`, `Article`, `Textabschnitt`, ...). The
-colours are written as `Default…TagColor`.
+colors are written as `Default…TagColor`.
 
 ## Grids in back
 
@@ -409,10 +409,10 @@ The object of class 0x6E07 has a chunk 0x6E07: u32, u32, u32 *n*, *n*
 12-byte entries, then a page item attribute list (u32 count, records;
 `attributes.md`), then u32, u32, u32 *m* and *m* entries of the same
 layout. An entry is u32 class, u32 UID, u32 UID. In every sample the
-first table has entries for classes 0x1F05 (colour), 0x5503 (gradient),
-0x5533, 0x6E0B (`None`) and 0x6E11. The entries name the unnamed colours
+first table has entries for classes 0x1F05 (color), 0x5503 (gradient),
+0x5533, 0x6E0B (`None`) and 0x6E11. The entries name the unnamed colors
 and gradients that IDML writes though nothing refers to them
-(`objects.md`, colours). The list has the attribute IDs of page
+(`objects.md`, colors). The list has the attribute IDs of page
 items. Written with the page item attribute table, it gives
 `PageItemDefault` `StrokeWeight` in 628 of 628 files in which an
 analysis script found the list; over all pairs the converter reproduces
@@ -454,10 +454,10 @@ on). The line end code 0x5A0C is `SquareSolidArrowHead` (5 files).
 The overprint IDs 0x6E67, 0x6E6A and 0x6E8B are 0 in every list. IDML
 writes them by the rule of object styles (`objects.md`, object style
 overprint): `OverprintStroke`, `OverprintFill` and `OverprintGap` where
-the list's stroke, fill or gap colour carries ink, and all three in
+the list's stroke, fill or gap color carries ink, and all three in
 documents saved by 21.4 or later. Over all 1,462 pairs, 4 lists have a
-stroke colour that carries ink (`Color/Black` and process colours) and
-none a fill or gap colour that does (one gap colour is `Paper`); with
+stroke color that carries ink (`Color/Black` and process colors) and
+none a fill or gap color that does (one gap color is `Paper`); with
 the 12 documents of 21.4 and 21.5 this gives 16 `OverprintStroke` and
 12 `OverprintFill` and `OverprintGap` values, every one `false` as in
 the IDML, and no extra value.
@@ -870,7 +870,7 @@ the one that saved it last; the counts give them. Over the corpus of
 
 | Value | Rule | Matches |
 |---|---|---|
-| `BaselineFrameGridColor` (preference and object styles) where chunk 0x2834 names no colour | `Charcoal` when the last session's language code is 0x0101, else `LightBlue` | 1,112 of 1,209 (1,318 of 1,416); the byte-168 rule matched 892. 96 exceptions are two collections of one Korean publisher (code 0x0101, IDML `LightBlue`) |
+| `BaselineFrameGridColor` (preference and object styles) where chunk 0x2834 names no color | `Charcoal` when the last session's language code is 0x0101, else `LightBlue` | 1,112 of 1,209 (1,318 of 1,416); the byte-168 rule matched 892. 96 exceptions are two collections of one Korean publisher (code 0x0101, IDML `LightBlue`) |
 | `DocumentPreference` `ColumnGuideColor` without chunk 0x555 | `Lavender` for code 0x0101, else `Violet` | 822 of 845 (965 of 989); 22 exceptions in the same collections |
 | `GridPreference` gridline divisions and subdivisions without chunk 0x545 | code 0x0101: `56.69291338582678` (20 mm) and `10`; else `72` and `8` | with the documents that have the chunk, 1,152 of 1,251 for each of the four values (915 with 72 and 8 for every document); 96 of the 99 exceptions are the same two collections, 3 are other documents (one with code 0x0101 and 72, one with another code and 20 mm, one with 28.35) |
 | `MarginPreference` `ColumnGutter` without chunk 0x555 | code 0x0101: `14.173228346456694` (5 mm); else `12` | with the documents that have the chunk, 1,223 of 1,251 (1,021 with 12 for every document); 22 of the 28 exceptions are the two collections, 6 others have 17, 20 or 5 mm with another code |
@@ -879,7 +879,7 @@ the one that saved it last; the counts give them. Over the corpus of
 | `PublishExportPreference` `ImageExportResolution`, `PublishPdf` | by the last session's version: 11.0 `Ppi72` and no `PublishPdf`; 11.1 `Ppi96` and no `PublishPdf`; 11.2 and later `Ppi96` and `PublishPdf="false"` | 1,021 of 1,023 trustworthy pairs from 11.0 (the two exceptions have an IDML of another release than the last session); by the header version 5 more fail, among them 3 files of header 11.4 last saved by 11.0 |
 | `AdjustLayoutPreference` `EnableAdjustLayout` without chunk 0x7020 | `true` when the last session's version string starts with 14.0.0 or 14.0.1, else `false` | 634 of 634 files from version 14 without the chunk (547 trustworthy) |
 | `IndexOptions` `Title` and `BetweenEntriesSeparator` without chunk 0x13010 | the title by the saving edition (`objects.md`, saving edition); without a black name, and for the separator, by the assignment name: Japanese `索引` and `、`; Chinese `索引` and `; `; Korean `색인` and `; `; English, French, German, Dutch `Index` and `; `; Italian `Indice` and `; `; other languages `; ` and no title; English with a last session of code 0x0101 `; ` and no title | title 1,250 of 1,251 (by the assignment name 1,096 of 1,155 written, 59 English documents saved by a Korean or Italian edition, 30 left out); separator 1,183 of 1,185 |
-| `LayoutAdjustmentPreference` `SnapZone` without chunk 0x7006 | `0.70866141732283` (0.25 mm) when the horizontal ruler unit is millimetres or centimetres or the assignment name is not English, else `2` | 1,172 of 1,183 (1,358 of 1,377); the exceptions are English documents in picas, points, inches or pixels |
+| `LayoutAdjustmentPreference` `SnapZone` without chunk 0x7006 | `0.70866141732283` (0.25 mm) when the horizontal ruler unit is millimeters or centimeters or the assignment name is not English, else `2` | 1,172 of 1,183 (1,358 of 1,377); the exceptions are English documents in picas, points, inches or pixels |
 | `DOMVersion` of every part | by the last session's version (`idml-values.md`, DOM version) | 1,164 of 1,251 |
 | `KeyboardShortcut` of a style with a digit key | by the platform of the last session (`objects.md`, styles) | 3,154 of 3,154 character and 6,927 of 6,928 paragraph styles |
 
@@ -897,8 +897,8 @@ with either code.
 
 ## Default styles, grids and other settings
 
-Chunks of the preferences object, trustworthy pairs. A colour is the UID
-of an interface colour (`objects.md`, interface colours).
+Chunks of the preferences object, trustworthy pairs. A color is the UID
+of an interface color (`objects.md`, interface colors).
 
 **Default styles.** Each chunk is a list of u32 UIDs; the third is the
 default:
@@ -934,12 +934,12 @@ in another form, `fonts.md`).
 | 0x5A6 | u16: 1 `true`, 0 `false` | `DocumentPreference` `AllowPageShuffle` | (in every file) | 489 of 489 |
 | 0x568 | u16 | `GuidePreference` `GuidesShown` | `true` | 114 of 114; 375 of 375 |
 | 0x55A | u8 at 0, u8 at 2 | `GuidePreference` `GuidesSnapto`, `GridPreference` `DocumentGridSnapto` | `true`, `false` | 26 of 26; 463 of 463 |
-| 0x53F (22 bytes) | u8 at 0; colour at 18 | `GuidePreference` `GuidesInBack`, `RulerGuidesColor` | (in every file) | 489 of 489 |
-| 0x55F | colour at 30; u8 at 34: 0 `TopOfPageOfBaselineGridRelativeOption`, 1 `TopOfMarginOfBaselineGridRelativeOption` | `GridPreference` `BaselineColor`, `BaselineGridRelativeOption` | (in every file) | 489 of 489 |
-| 0x545 | colour at 32 | `GridPreference` `GridColor` | `LightGray` | 14 of 14; 475 of 475 |
-| 0x550 | colour at 36 | `DocumentPreference` `MarginGuideColor` | `Magenta` | 388 of 388; 101 of 101 |
-| 0x555 | colour at 18 | `DocumentPreference` `ColumnGuideColor` | (observed value) | 72 of 72 |
-| 0x5D2 | colours at 20, 24, 28 | `PasteboardPreference` `BleedGuideColor`, `SlugGuideColor`, `PreviewBackgroundColor` | `Fiesta`, `GridBlue`, `LightGray` | 80 of 80; 409 of 409 |
+| 0x53F (22 bytes) | u8 at 0; color at 18 | `GuidePreference` `GuidesInBack`, `RulerGuidesColor` | (in every file) | 489 of 489 |
+| 0x55F | color at 30; u8 at 34: 0 `TopOfPageOfBaselineGridRelativeOption`, 1 `TopOfMarginOfBaselineGridRelativeOption` | `GridPreference` `BaselineColor`, `BaselineGridRelativeOption` | (in every file) | 489 of 489 |
+| 0x545 | color at 32 | `GridPreference` `GridColor` | `LightGray` | 14 of 14; 475 of 475 |
+| 0x550 | color at 36 | `DocumentPreference` `MarginGuideColor` | `Magenta` | 388 of 388; 101 of 101 |
+| 0x555 | color at 18 | `DocumentPreference` `ColumnGuideColor` | (observed value) | 72 of 72 |
+| 0x5D2 | colors at 20, 24, 28 | `PasteboardPreference` `BleedGuideColor`, `SlugGuideColor`, `PreviewBackgroundColor` | `Fiesta`, `GridBlue`, `LightGray` | 80 of 80; 409 of 409 |
 | 0x54A (18 bytes) | f64 at 0, f64 at 8 | `Document` `ZeroPoint` | `0 0` | 46 of 46; 443 of 443 |
 | 0x7006 (20 bytes) | u8 at 0; f64 at 12 | `LayoutAdjustmentPreference` `EnableLayoutAdjustment`, `SnapZone` | `false` (1,377 of 1,377 in the corpus of 2026-10), `SnapZone` below | 24 of 24 |
 | 0xCA0B | u16 1 | `ViewPreference` `ShowTextThreads` `true`, INDD version 21.1 on | `false` | IDML has the attribute only from version 21.1: 26 of 26 (28 of 28 in all pairs) |

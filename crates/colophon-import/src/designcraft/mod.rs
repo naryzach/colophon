@@ -259,7 +259,7 @@ pub fn import(src: &Path, dest: &Path) -> Result<ImportReport> {
     if pages.is_empty() {
         return Err(Error::Msg("the document has no pages".into()));
     }
-    imp.summarise();
+    imp.summarize();
 
     let mut book = Book::new(&title);
     book.pages.clear();
@@ -590,7 +590,7 @@ impl<'d> Importer<'d> {
     }
 
     /// End-of-import notes that are about the whole document.
-    fn summarise(&mut self) {
+    fn summarize(&mut self) {
         let doc = self.doc;
         if self.off_page > 0 {
             self.notes.warn(format!("{} object(s) lie completely outside the pages (on the pasteboard) and were not imported", self.off_page));
@@ -639,7 +639,7 @@ impl<'d> Importer<'d> {
         }
         let cmyk = doc.swatches.iter().any(|s| self.paint.is_cmyk(&s.name));
         if cmyk {
-            self.notes.warn("CMYK colours were converted to sRGB with a table measured from DesignCraft's default colour settings; if the document uses other colour settings, or another reading system manages colour differently, inks will look slightly different");
+            self.notes.warn("CMYK colors were converted to sRGB with a table measured from DesignCraft's default color settings; if the document uses other color settings, or another reading system manages color differently, inks will look slightly different");
         }
     }
 }

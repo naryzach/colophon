@@ -539,7 +539,7 @@ def story_text(story):
 
 
 def norm(v):
-    """Normalise numbers so 1 == 1.0 and tiny float noise is ignored."""
+    """Normalize numbers so 1 == 1.0 and tiny float noise is ignored."""
     def fix(tok):
         try:
             f = float(tok)
@@ -551,7 +551,7 @@ def norm(v):
 
 def canon(el):
     """A structured property (TabList, AllNestedStyles, ...) as one string:
-    each leaf as tag=text with numbers normalised, in document order."""
+    each leaf as tag=text with numbers normalized, in document order."""
     if len(el) == 0 and el.get("type") != "list":
         return f"{el.tag}={norm(el.text or '')}"
     return el.tag + "[" + ",".join(canon(c) for c in el) + "]"
@@ -596,7 +596,7 @@ EXCLUDED = [
     ("Document/{http://ns.adobe.com/AdobeInDesign/idml/1.0/packaging}*", "src",
      "file names of the package parts, chosen by the IDML writer"),
     ("DocumentUser", "P.UserColor",
-     "colour the exporting InDesign gives each user, not the colour in the INDD"),
+     "color the exporting InDesign gives each user, not the color in the INDD"),
     ("Assignment", "Name",
      "the exporting InDesign's name for unassigned content, which depends on its language"),
     ("Link", "LinkImportTime", "local time of the exporting computer; the INDD stores UTC"),
@@ -663,7 +663,7 @@ def excluded(tag, key):
 
 def tree(el):
     """An element with its attributes, text and descendants as one string,
-    numbers normalised: the value of a structured <Properties> child such as
+    numbers normalized: the value of a structured <Properties> child such as
     PathGeometry."""
     attrs = ",".join(f"{k}={norm(v)}" for k, v in sorted(el.attrib.items()) if k != "type")
     kids = ",".join(tree(c) for c in el)
@@ -1301,7 +1301,7 @@ def main():
     other_invalid = []
     invalid = []
     # Paired outputs whose only schema errors are InDesign's endnote
-    # markup: (name, errors, normalised errors, reference IDML, path). They
+    # markup: (name, errors, normalized errors, reference IDML, path). They
     # pass if the reference has the same errors.
     endnote_pending = []
     with tempfile.TemporaryDirectory() as tmp:

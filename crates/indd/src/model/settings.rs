@@ -1,5 +1,5 @@
 //! Document-level settings and lists: document preferences, bullets,
-//! colour group order, index groups, smooth shades, named grids, document
+//! color group order, index groups, smooth shades, named grids, document
 //! users and languages.
 //!
 //! Evidence: `docs/format/objects.md` and `preferences.md`.
@@ -168,7 +168,7 @@ impl<'a> Reader<'a> {
         Ok(out)
     }
 
-    /// The colour groups listed in the preferences object (chunk 0x1F61).
+    /// The color groups listed in the preferences object (chunk 0x1F61).
     pub(super) fn color_group_order(&self) -> Result<Vec<u32>, Error> {
         let Some(&(uid, _)) = self
             .db
@@ -725,7 +725,7 @@ fn axial_shading_be(enc: Encoding, data: &[u8]) -> Result<Vec<u8>, Error> {
     };
     f64s(&mut c, &mut out, 6)?;
     u16s(&mut c, &mut out, 4)?;
-    expect(&mut c, &mut out, "colour space", 2)?;
+    expect(&mut c, &mut out, "color space", 2)?;
     let functions = u32_be(&mut c, &mut out)? as usize;
     if functions > c.remaining() / 50 {
         return Err(Error::Corrupt(format!("{functions} shading functions")));
@@ -907,7 +907,7 @@ mod shading_tests {
         let le = bytes(&f, false);
         let got = axial_shading_be(Encoding::default(), &le).unwrap();
         assert_eq!(got, bytes(&f, true));
-        // A byte left over, or a colour space other than 2, is refused.
+        // A byte left over, or a color space other than 2, is refused.
         let mut long = le.clone();
         long.push(0);
         assert!(axial_shading_be(Encoding::default(), &long).is_err());

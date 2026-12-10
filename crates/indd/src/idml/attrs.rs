@@ -2059,8 +2059,8 @@ impl Writer<'_> {
     }
 
     /// Edge values of a cell written as IDML writes them: a weight is 0
-    /// when the edge's colour is the `None` swatch. `values` follows
-    /// `CELL_EDGE_ATTRS` (weights first, colours third).
+    /// when the edge's color is the `None` swatch. `values` follows
+    /// `CELL_EDGE_ATTRS` (weights first, colors third).
     fn edge_values(values: &mut [[Option<String>; 4]]) {
         let (weights, rest) = values.split_at_mut(1);
         for (weight, color) in weights[0].iter_mut().zip(&rest[1]) {
@@ -2449,9 +2449,9 @@ mod tests {
             }
         };
         // A cell spanning two columns. Both positions have a top weight
-        // of 2 with the None colour and the same bottom colour; its own
+        // of 2 with the None color and the same bottom color; its own
         // set has a left tint of -1 and a priority on the left only; the
-        // covered position has a right colour and priority.
+        // covered position has a right color and priority.
         let formats = vec![
             format(vec![
                 (0xB647, Value::Double(2.0)),

@@ -82,7 +82,7 @@ pub fn shape_style(fill: (f32, f32, f32), stroke: (f32, f32, f32)) -> Vec<u8> {
     field_bytes(1, &[field_bytes(1, &[]), field_bytes(11, &props)].concat())
 }
 
-/// A slide style (KN.SlideStyleArchive) with a background colour.
+/// A slide style (KN.SlideStyleArchive) with a background color.
 pub fn slide_style(rgb: (f32, f32, f32)) -> Vec<u8> {
     let props = field_bytes(1, &field_bytes(1, &color(rgb.0, rgb.1, rgb.2)));
     let mut s = field_bytes(1, &[]);
@@ -119,7 +119,7 @@ pub fn png_bytes() -> Vec<u8> {
     super::images::encode_png(2, 2, png::ColorType::Rgb, &[255, 0, 0, 0, 255, 0, 0, 0, 255, 9, 9, 9]).unwrap()
 }
 
-/// A two-slide deck: slide 1 has a labelled hotspot linking to slide 2 and a picture; slide 2 has a
+/// A two-slide deck: slide 1 has a labeled hotspot linking to slide 2 and a picture; slide 2 has a
 /// group whose shape links back to the first slide.
 pub fn keynote_deck(dir: &Path) -> PathBuf {
     let slide_node = |slide: u64, thumb: u64| {
@@ -246,7 +246,7 @@ fn keynote_deck_mode_puts_slides_on_one_page_with_tags() {
     assert_eq!(b.pages.len(), 1);
     let objs = &b.pages[0].objects;
     // Slide 1 objects: tags dk-neuro + dk-neuro-s1, visible; slide 2: s2, hidden, plus a background
-    // rectangle because its colour differs from the first slide's (which is the page background).
+    // rectangle because its color differs from the first slide's (which is the page background).
     let s1: Vec<_> = objs.iter().filter(|o| o.tags.contains(&"dk-neuro-s1".to_string())).collect();
     let s2: Vec<_> = objs.iter().filter(|o| o.tags.contains(&"dk-neuro-s2".to_string())).collect();
     assert_eq!(s1.len(), 2);

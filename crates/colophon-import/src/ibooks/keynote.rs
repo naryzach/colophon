@@ -10,7 +10,7 @@
 //!   wrapped in a PDF page, sized exactly like the layer that shows it).
 //!
 //! The importer draws each slide's layer tree into one picture with `hayro` (a pure-Rust PDF
-//! rasteriser, so nothing platform-specific is needed), then emits the deck pattern Colophon already
+//! rasterizer, so nothing platform-specific is needed), then emits the deck pattern Colophon already
 //! uses: one group of objects per slide sharing a tag (`kp3-s2`), slide 1 visible and the others
 //! hidden, a transparent button per tap rectangle that hides its own slide and shows the target.
 //!
@@ -34,7 +34,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 /// Slides are drawn at this multiple of the widget's on-page size (never above the slide's own size).
 /// 1.0 is the stage size; 2.0 would be sharp on a 2x screen at four times the pixels.
 pub(super) const DECK_PIXEL_RATIO: f32 = 1.5;
-/// JPEG quality of the rendered slides (4:4:4, so coloured text stays crisp).
+/// JPEG quality of the rendered slides (4:4:4, so colored text stays crisp).
 const JPEG_QUALITY: u8 = 86;
 
 /// Guard rails against a corrupt or hostile bundle.
@@ -409,7 +409,7 @@ pub(super) fn render_deck(deck: &Deck, pdf: Vec<u8>, w: u16, h: u16, encode: Enc
 // ---------------------------------------------------------------------------------------
 
 fn transparent_button(label: &str) -> Button {
-    // The title is the spoken name of the tap target; it is drawn in a fully transparent colour.
+    // The title is the spoken name of the tap target; it is drawn in a fully transparent color.
     Button { title: label.to_string(), font_family: None, font_size: Some(12.0), color: Some(Color::rgba(0, 0, 0, 0)) }
 }
 

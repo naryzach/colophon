@@ -129,7 +129,7 @@ pub fn text_asset_refs(s: &str) -> Vec<String> {
     let mut rest = s;
     while let Some(i) = rest.find("assets/") {
         let after = &rest[i + "assets/".len()..];
-        // A quoted or parenthesised path may contain spaces; a bare one ends at whitespace.
+        // A quoted or parenthesized path may contain spaces; a bare one ends at whitespace.
         let end = match rest[..i].chars().next_back() {
             Some(q @ ('"' | '\'')) => after.find(|c: char| c == q || matches!(c, '?' | '#')),
             Some('(') => after.find(|c: char| matches!(c, ')' | '"' | '\'' | '?' | '#')),

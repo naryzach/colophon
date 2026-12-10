@@ -307,7 +307,7 @@ def trim_offset(b):
 
 
 def raster(pdf, outdir, last, first=1, dpi=DPI):
-    """Greyscale page images; {page: path}."""
+    """Grayscale page images; {page: path}."""
     outdir.mkdir(parents=True, exist_ok=True)
     run(["pdftoppm", "-r", str(dpi), "-gray", "-f", str(first), "-l", str(last), str(pdf),
          str(outdir / "p")], TOOL_TIMEOUT)
@@ -1233,7 +1233,7 @@ def images(args):
                         iw, ih, px = im[k]
                         parts.append(px[y * iw:(y + 1) * iw] if y < ih else b"\xff" * iw)
                 rows.append((b"\x80" * gap).join(parts))
-            write_png(out / "images" / f"{tid}-p{page}.png", w, h, rows, grey=True)
+            write_png(out / "images" / f"{tid}-p{page}.png", w, h, rows, gray=True)
             if "A" in im and "B" in im:
                 aw, ah, apx = im["A"]
                 bw, bh, bpx = im["B"]
@@ -1251,18 +1251,18 @@ def images(args):
                         else:            # darker in B: B only
                             row += bytes((30, 60, 220))
                     rows.append(bytes(row))
-                write_png(out / "images" / f"{tid}-p{page}-ab.png", w2, h2, rows, grey=False)
+                write_png(out / "images" / f"{tid}-p{page}-ab.png", w2, h2, rows, gray=False)
             print(f"{tid} page {page}: images/{tid}-p{page}.png"
                   + (f", images/{tid}-p{page}-ab.png" if "A" in im and "B" in im else ""))
 
 
-def write_png(path, w, h, rows, grey):
+def write_png(path, w, h, rows, gray):
     def chunk(kind, data):
         c = kind + data
         return struct.pack(">I", len(data)) + c + struct.pack(">I", zlib.crc32(c) & 0xffffffff)
     raw = b"".join(b"\x00" + r for r in rows)
     path.write_bytes(b"\x89PNG\r\n\x1a\n"
-                     + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 0 if grey else 2, 0, 0, 0))
+                     + chunk(b"IHDR", struct.pack(">IIBBBBB", w, h, 8, 0 if gray else 2, 0, 0, 0))
                      + chunk(b"IDAT", zlib.compress(raw, 6)) + chunk(b"IEND", b""))
 
 

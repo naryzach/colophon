@@ -7,7 +7,7 @@ colophon import pdf <file.pdf> <dest.colophon> [--mode image|text] [--password <
 Turns a PDF into a Colophon project, so you can start from an existing handout or manual and add the
 interactivity (buttons, show/hide, quizzes, galleries) in the editor. Code: `crates/colophon-import/src/pdf/`.
 
-This document has the library decision (written before the code), then the behaviour, what converts and what
+This document has the library decision (written before the code), then the behavior, what converts and what
 does not, and how it was verified.
 
 | Option | Default | Meaning |
@@ -23,20 +23,20 @@ From Rust: `colophon_import::import_pdf(src, dest)` or `import_pdf_with(src, des
 
 ## Decision: which PDF stack
 
-Requirements: permissive licence (Colophon is MIT OR Apache-2.0, so nothing AGPL/GPL, **not MuPDF**), builds
+Requirements: permissive license (Colophon is MIT OR Apache-2.0, so nothing AGPL/GPL, **not MuPDF**), builds
 on Windows, macOS and Linux with `cargo build` alone, no runtime download, ideally pure Rust, and enough
 of the PDF model to (1) draw a page to a bitmap, (2) read positioned text with Unicode, (3) read images and
 simple vector shapes, (4) walk the document catalog for bookmarks, links and metadata, (5) open encrypted
 files, (6) not hold a huge file in memory twice.
 
-| Candidate | Licence | Pure Rust | Renders pages | Positioned text | Verdict |
+| Candidate | License | Pure Rust | Renders pages | Positioned text | Verdict |
 |---|---|---|---|---|---|
-| **hayro 0.8** (`hayro-syntax` + `hayro-interpret` + `hayro`) | Apache-2.0 OR MIT | yes (`forbid(unsafe_code)` in the interpreter and renderer) | yes (CPU rasteriser, `vello_cpu`) | yes, through a `Device` trait that receives glyph runs with Unicode, images and paths | **chosen** |
+| **hayro 0.8** (`hayro-syntax` + `hayro-interpret` + `hayro`) | Apache-2.0 OR MIT | yes (`forbid(unsafe_code)` in the interpreter and renderer) | yes (CPU rasterizer, `vello_cpu`) | yes, through a `Device` trait that receives glyph runs with Unicode, images and paths | **chosen** |
 | `lopdf` 0.45 | MIT | yes | no | only a flat text dump, no positions or font sizes without writing a content-stream interpreter and font metrics ourselves | rejected: cannot produce the image mode, and text mode would need a second interpreter |
 | `pdf` (pdf-rs) 0.10 | MIT | yes | no (the separate renderer is not maintained as a library) | partial | rejected |
 | `pdf_oxide` 0.3 | MIT OR Apache-2.0 | yes | optional `rendering` feature (tiny-skia) that resolves fonts through the *system* font database, so the picture would differ per machine | yes | not chosen: young, and system-font dependent rendering is the opposite of a repeatable import |
 | `pdfium-render` 0.9 | MIT OR Apache-2.0 (PDFium itself is BSD-3 / Apache-2.0) | no (binds to the PDFium C++ library) | yes, best fidelity | yes | not chosen: the crate does not contain PDFium. A `pdfium` shared library per OS and CPU (about 5 to 10 MB each) has to be built or downloaded and shipped next to the app and loaded at run time. Acceptable only if bundling is made clean; kept as the fallback if hayro turns out too weak |
-| MuPDF (`mupdf-rs`), Ghostscript | AGPL-3.0 | no | yes | yes | **excluded by licence** |
+| MuPDF (`mupdf-rs`), Ghostscript | AGPL-3.0 | no | yes | yes | **excluded by license** |
 | Poppler, pdf.js | GPL / needs a JS engine | no | yes | yes | excluded |
 
 Why hayro:
@@ -58,11 +58,11 @@ Why hayro:
 * **Bundled fonts are permissive.** With the `embed-fonts` feature hayro ships substitutes for the 14 standard
   PDF fonts: the Foxit fonts from PDFium (BSD-3-Clause), about 240 KB. The CMYK/Lab ICC profiles are CC0.
 * **Whole dependency tree checked** (`cargo metadata`, 140 crates): every crate is MIT, Apache-2.0, BSD-3,
-  Zlib, 0BSD, Unicode-3.0 or a dual licence that includes one of these. No GPL/AGPL/LGPL-only crate.
+  Zlib, 0BSD, Unicode-3.0 or a dual license that includes one of these. No GPL/AGPL/LGPL-only crate.
 
 Known weaknesses of the choice (and what they mean for the importer):
 
-* hayro is young (0.x). Its own notes list missing blending/isolation groups, knockout groups and colour-key
+* hayro is young (0.x). Its own notes list missing blending/isolation groups, knockout groups and color-key
   masking. Pages that rely on them can render slightly wrong. Import still works and the report cannot see it.
   Check the first pages of an import by eye.
 * No CJK fallback font is bundled. A PDF that uses a CJK font *without embedding it* renders those characters

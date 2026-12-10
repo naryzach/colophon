@@ -111,7 +111,7 @@ pub struct Document {
     pub cjk_tables: Vec<CjkTable>,
     /// Inks, in UID order.
     pub inks: Vec<Ink>,
-    /// Colour groups in document order, the root group first.
+    /// Color groups in document order, the root group first.
     pub color_groups: Vec<ColorGroup>,
     /// The bullet characters offered for lists (preferences chunk 0x1A488).
     pub bullets: Vec<Bullet>,
@@ -193,7 +193,7 @@ impl Document {
     }
 }
 
-/// An XML tag: its name and colour (red, green, blue).
+/// An XML tag: its name and color (red, green, blue).
 pub type XmlTag = (String, Option<[f64; 3]>);
 
 /// The objects read from the class list, before they are put together
@@ -710,7 +710,7 @@ impl<'a> Reader<'a> {
         Ok(())
     }
 
-    /// A colour object (class 0x200): a colour or a tint.
+    /// A color object (class 0x200): a color or a tint.
     fn color_object(&self, out: &mut ClassObjects, uid: u32) -> Result<(), Error> {
         let obj = self.object(uid)?;
         if let Some(c) = Color::read(uid, &obj)? {
@@ -733,7 +733,7 @@ impl<'a> Reader<'a> {
             }
             if c.model_name().is_none() {
                 self.warn(format!(
-                    "colour {uid}: colour model code {} is not known; left out",
+                    "color {uid}: color model code {} is not known; left out",
                     c.model
                 ));
             }
@@ -869,7 +869,7 @@ impl<'a> Reader<'a> {
     }
 
     /// The tint swatches, with their IDML reference and name. Each tint
-    /// is added to `objects.swatches`; a tint whose base colour has no
+    /// is added to `objects.swatches`; a tint whose base color has no
     /// name is left out with a warning.
     fn tints(&self, objects: &mut ClassObjects) -> Vec<(Tint, String, String)> {
         let mut tints = Vec::new();
@@ -885,7 +885,7 @@ impl<'a> Reader<'a> {
                     tints.push((t.clone(), reference, t.idml_name(base)));
                 }
                 None => self.warn(format!(
-                    "tint {}: left out: base colour {} has no name",
+                    "tint {}: left out: base color {} has no name",
                     t.uid, t.base
                 )),
             }
@@ -893,9 +893,9 @@ impl<'a> Reader<'a> {
         tints
     }
 
-    /// An XML tag (class 0xBF19): its name and colour. Chunk 0xBF2F: u32
+    /// An XML tag (class 0xBF19): its name and color. Chunk 0xBF2F: u32
     /// length, then the name as text segments; chunk 0x117: the UID of
-    /// the tag's colour.
+    /// the tag's color.
     fn xml_tag(&self, uid: u32) -> Result<Option<XmlTag>, Error> {
         let Some(d) = self.chunk(uid, chunk::XML_TAG_NAME)? else {
             return Ok(None);

@@ -270,7 +270,7 @@ impl<'a> Drawer<'a> {
             Some(FillRes::Solid(c)) => o.appearance.fill = Some(*c),
             Some(FillRes::Gradient(c)) => {
                 o.appearance.fill = Some(*c);
-                warn(&mut self.report, "a gradient fill was replaced by its first colour");
+                warn(&mut self.report, "a gradient fill was replaced by its first color");
             }
             Some(FillRes::Image(_)) => {
                 unsupported(&mut self.report, "picture fill".to_string());
@@ -414,7 +414,7 @@ impl<'a> Drawer<'a> {
         let lines: Vec<&str> = t.plain.lines().collect();
         if f.w < 1.0 {
             // Keynote stores no size for a text box that sizes itself to its text: one line per
-            // paragraph, sitting at the anchor (centred, or running right or left from it).
+            // paragraph, sitting at the anchor (centered, or running right or left from it).
             let longest = lines.iter().map(|l| l.chars().count()).max().unwrap_or(1).max(1);
             let w = longest as f32 * char_w * 1.1 + 2.0 * pad + 6.0;
             f.x -= match t.align {

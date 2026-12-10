@@ -1,4 +1,4 @@
-//! DrawingML colours, fills and lines, and the theme they refer to.
+//! DrawingML colors, fills and lines, and the theme they refer to.
 
 use super::xml::{attr, attr_f64, child, children, first_element, name, val};
 use colophon_core::geom::Color;
@@ -6,7 +6,7 @@ use roxmltree::{Document, Node};
 use std::collections::HashMap;
 
 // ---------------------------------------------------------------------------------------
-// Theme and colour map
+// Theme and color map
 // ---------------------------------------------------------------------------------------
 
 #[derive(Debug, Clone, Default)]
@@ -116,7 +116,7 @@ impl ClrMap {
     }
 }
 
-/// What a colour reference needs to become an sRGB value.
+/// What a color reference needs to become an sRGB value.
 #[derive(Clone, Copy)]
 pub struct Env<'a> {
     pub theme: &'a Theme,
@@ -124,7 +124,7 @@ pub struct Env<'a> {
 }
 
 // ---------------------------------------------------------------------------------------
-// Colours
+// Colors
 // ---------------------------------------------------------------------------------------
 
 pub fn parse_hex(s: &str) -> Option<(u8, u8, u8)> {
@@ -140,7 +140,7 @@ pub fn parse_hex(s: &str) -> Option<(u8, u8, u8)> {
 pub enum Base {
     Rgb(u8, u8, u8),
     Scheme(String),
-    /// `phClr`: the colour supplied by the style reference that uses this fill or line.
+    /// `phClr`: the color supplied by the style reference that uses this fill or line.
     Placeholder,
 }
 
@@ -179,7 +179,7 @@ fn preset_color(n: &str) -> (u8, u8, u8) {
 }
 
 impl ColorSpec {
-    /// `n` is the colour element itself (`srgbClr`, `schemeClr`, ...).
+    /// `n` is the color element itself (`srgbClr`, `schemeClr`, ...).
     pub fn parse(n: Node) -> Option<ColorSpec> {
         let base = match name(n) {
             "srgbClr" => {
@@ -218,7 +218,7 @@ impl ColorSpec {
         Some(ColorSpec { base, ops })
     }
 
-    /// The colour inside a `solidFill`-like parent.
+    /// The color inside a `solidFill`-like parent.
     pub fn in_parent(p: Node) -> Option<ColorSpec> {
         p.children().filter(|c| c.is_element()).find_map(ColorSpec::parse)
     }
@@ -274,7 +274,7 @@ impl ColorSpec {
     }
 }
 
-/// Mixes `c` towards `to` by `t` in linear light (what PowerPoint's tint and shade do).
+/// Mixes `c` toward `to` by `t` in linear light (what PowerPoint's tint and shade do).
 fn blend_linear(c: (u8, u8, u8), to: (u8, u8, u8), t: f64) -> (u8, u8, u8) {
     let lin = |v: u8| (f64::from(v) / 255.0).powf(2.2);
     let enc = |v: f64| (v.clamp(0.0, 1.0).powf(1.0 / 2.2) * 255.0).round() as u8;
@@ -359,7 +359,7 @@ pub enum Fill {
     Solid(ColorSpec),
     Grad(Grad),
     Blip(BlipFill),
-    /// Pattern fill, approximated by its foreground colour.
+    /// Pattern fill, approximated by its foreground color.
     Patt(ColorSpec),
 }
 
@@ -404,7 +404,7 @@ impl Fill {
         }
     }
 
-    /// The solid colour this fill stands for (the first gradient stop for gradients).
+    /// The solid color this fill stands for (the first gradient stop for gradients).
     pub fn flat(&self, env: Env, ph: Option<Color>) -> Option<Color> {
         match self {
             Fill::Solid(c) | Fill::Patt(c) => Some(c.resolve(env, ph)),
@@ -476,7 +476,7 @@ mod tests {
     }
 
     #[test]
-    fn scheme_colours_follow_the_colour_map_and_theme() {
+    fn scheme_colors_follow_the_color_map_and_theme() {
         let theme = Theme::parse(r#"<a:theme xmlns:a="x"><a:themeElements><a:clrScheme name="t"><a:dk1><a:srgbClr val="101010"/></a:dk1><a:lt1><a:sysClr val="window" lastClr="FFFFFF"/></a:lt1><a:accent1><a:srgbClr val="FF0000"/></a:accent1></a:clrScheme><a:fontScheme><a:majorFont><a:latin typeface="Georgia"/></a:majorFont><a:minorFont><a:latin typeface="Calibri"/></a:minorFont></a:fontScheme></a:themeElements></a:theme>"#);
         let map = ClrMap::default();
         let env = Env { theme: &theme, map: &map };
@@ -491,7 +491,7 @@ mod tests {
     }
 
     #[test]
-    fn colour_transforms() {
+    fn color_transforms() {
         let theme = Theme::default().with_defaults();
         let map = ClrMap::default();
         let env = Env { theme: &theme, map: &map };
@@ -505,7 +505,7 @@ mod tests {
         // hueOff rotates the hue: red + 120 degrees is green.
         let green = spec(r#"<a:srgbClr xmlns:a="x" val="FF0000"><a:hueOff val="7200000"/></a:srgbClr>"#).resolve(env, None);
         assert_eq!((green.r, green.g, green.b), (0, 255, 0));
-        // phClr takes the colour of the style reference.
+        // phClr takes the color of the style reference.
         let ph = spec(r#"<a:schemeClr xmlns:a="x" val="phClr"><a:alpha val="50000"/></a:schemeClr>"#).resolve(env, Some(Color::rgb(0, 0, 255)));
         assert_eq!((ph.r, ph.g, ph.b, ph.a), (0, 0, 255, 128));
     }

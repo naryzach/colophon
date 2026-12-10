@@ -74,7 +74,7 @@ pub enum Value {
 #[derive(Debug, Clone, PartialEq)]
 pub struct TabStop {
     pub position: f64,
-    /// 0 left, 1 centre, 2 right, 3 on a character.
+    /// 0 left, 1 center, 2 right, 3 on a character.
     pub alignment: u16,
     /// The character of a stop aligned on one (code 3).
     pub character: Option<String>,

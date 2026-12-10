@@ -32,14 +32,14 @@ this change; see "Binary .indd" below.)
 |---|---|
 | Each page of each spread (facing pages are split) | One page each, in order. Page size from the first page's geometry, points to px at 96 dpi (x 4/3); a page whose long edge would exceed 2400 px is scaled down and the report says by how much. Pages of other sizes keep their objects' positions on the book's single page size, with a warning. |
 | Stacking order | Kept: objects are emitted in the spread's order, groups flattened in place. |
-| Objects that straddle the spine | Shapes and pictures appear on both pages (the page clips them); text frames go to the page holding their centre. Objects entirely on the pasteboard are left out and counted. |
-| Rectangles, ovals, rounded corners | Shape objects with fill, border (stroke weight, centred/inside/outside alignment, dashed/dotted), corner radius, rotation, opacity, drop shadow. |
+| Objects that straddle the spine | Shapes and pictures appear on both pages (the page clips them); text frames go to the page holding their center. Objects entirely on the pasteboard are left out and counted. |
+| Rectangles, ovals, rounded corners | Shape objects with fill, border (stroke weight, centered/inside/outside alignment, dashed/dotted), corner radius, rotation, opacity, drop shadow. |
 | Polygons, lines, curves, skewed or mirrored items | Inline SVG with the transform baked into the path (exact geometry), fill/gradient, stroke, caps, joins, dashes. |
-| Colours | Swatches (CMYK, RGB, Lab), tints, solid and gradient fills. CMYK is converted with a fixed SWOP-like table, not colour-managed (see below). Linear and radial gradients become CSS (or SVG) gradients using InDesign's start, length and angle. |
+| Colors | Swatches (CMYK, RGB, Lab), tints, solid and gradient fills. CMYK is converted with a fixed SWOP-like table, not color-managed (see below). Linear and radial gradients become CSS (or SVG) gradients using InDesign's start, length and angle. |
 | Item transforms | `ItemTransform` matrices including nested groups: position, scale and rotation become the object's frame and rotation. |
 | Groups | Flattened; every member carries a tag `group-<name>` so a show/hide action can address the group. A hidden group hides its members. |
-| Text frames | Text boxes with the story's text. Insets become padding, columns and gutter, vertical alignment (top/centre/bottom), fill and stroke carry over. |
-| Paragraph and character styles | Resolved through `BasedOn` chains and baked into inline styles: font family and style (bold/italic/semibold/light...), size, leading, colour/tint, tracking, capitals and small capitals, underline, strike-through, super/subscript, baseline shift, alignment (incl. justified-with-last-line), space before/after, indents, bullets and numbered lists, paragraph rules above and below. |
+| Text frames | Text boxes with the story's text. Insets become padding, columns and gutter, vertical alignment (top/center/bottom), fill and stroke carry over. |
+| Paragraph and character styles | Resolved through `BasedOn` chains and baked into inline styles: font family and style (bold/italic/semibold/light...), size, leading, color/tint, tracking, capitals and small capitals, underline, strike-through, super/subscript, baseline shift, alignment (incl. justified-with-last-line), space before/after, indents, bullets and numbered lists, paragraph rules above and below. |
 | Heading styles | Styles named `Heading 1`..`Heading 6` (or `H1`..) become `<h1>`..`<h6>` and the page takes the first level 1-2 heading as its title. |
 | Threaded text frames | A story that runs through several frames is split across them at word boundaries. This is an **estimate** (average glyph width = half the font size); see below. |
 | Tables | HTML tables: column widths, row heights, spans, cell fills, cell and outer-border strokes, vertical alignment, cell insets, cell text. Kept whole inside a column. |
@@ -67,11 +67,11 @@ the importer meets it.
   all of their text.
 * **Anchored objects** other than picture frames (anchored text frames and groups).
 * **Strokes:** arrow heads on lines, stroke styles other than solid/dashed/dotted, stroke gradients
-  (first colour is used), overprint.
+  (first color is used), overprint.
 * **Corners** other than plain rounded ones; different radii per corner (the largest is used).
 * **Pictures:** PSD, AI, EPS and PDF placements (a web view cannot show them; export PNG/JPEG),
   CMYK TIFFs the image decoder cannot read, clipping paths, alpha channels, a picture rotated or
-  flipped inside its frame, colour profiles (no colour management).
+  flipped inside its frame, color profiles (no color management).
 * **Interactive:** buttons' hover/focus events, animations and page transitions, multi-state
   objects (the first state only), form fields, media options such as posters and play-on-page-turn.
 * **Document:** sections and roman or prefixed page numbers (the field counts 1..n), bleed, slug,
@@ -82,14 +82,14 @@ the importer meets it.
 
 * **Threaded frames.** Without InDesign's composer there is no way to know where a line breaks.
   The text is split across the frames of a thread by estimating line count (characters per line
-  from the font size) and cutting at a space; keep-with rules and break characters are honoured.
+  from the font size) and cutting at a space; keep-with rules and break characters are honored.
   Check where each frame's text ends. Over-long stories put the remainder in the last frame.
 * **CMYK to RGB** interpolates between the eight full-strength process mixes
-  (cyan #00AEEF, magenta #EC008C, yellow #FFF200, ...). Black (K only) is a plain grey ramp so black text
-  is exactly #000000. Rich blacks and spot colours are close, not exact.
+  (cyan #00AEEF, magenta #EC008C, yellow #FFF200, ...). Black (K only) is a plain gray ramp so black text
+  is exactly #000000. Rich blacks and spot colors are close, not exact.
 * **Numbered lists** restart after any interrupting paragraph.
 * **Footnotes** are placed after the text of the frame, not pinned to its bottom.
-* **Frames with strokes**: a centred InDesign stroke is reproduced by growing the frame by half the
+* **Frames with strokes**: a centered InDesign stroke is reproduced by growing the frame by half the
   stroke and drawing a CSS border; text insets are reduced accordingly.
 
 ## How it works (for maintainers)
@@ -128,7 +128,7 @@ Run `cargo test -p colophon-import idml` (55 tests) and `cargo clippy -p colopho
   magazine.idml`, DesignCraft commit `fc36957`; its authors say its IDML export is hand-verified in
   InDesign) imports to 4 pages, 29 objects and 2 assets. Pages were compared by eye with
   DesignCraft's own renders of the same pages: cover, feature page, three-column page and swatch
-  page match in layout, colours, gradients, embedded pictures, paragraph rules and master folios.
+  page match in layout, colors, gradients, embedded pictures, paragraph rules and master folios.
   Differences seen: fonts (the sample uses fonts not installed here), text wrap around the pull
   quote (not supported), and the line breaks.
 
@@ -139,7 +139,7 @@ Run `cargo test -p colophon-import idml` (55 tests) and `cargo clippy -p colopho
   above that did not come from a real InDesign export (including the DesignCraft sample, which is a
   third-party writer's idea of IDML) is unverified against InDesign itself. Please export that
   document as IDML and run the importer on it.
-* The element and attribute names for **buttons and their behaviours** (`GotoURLBehavior`,
+* The element and attribute names for **buttons and their behaviors** (`GotoURLBehavior`,
   `ShowHideFieldsBehavior`, ...), for **page items as hyperlink sources**
   (`HyperlinkPageItemSource`), and for **placed movies and sounds** are written from the scripting
   object model and the specification, not from a real file; the importer reads them tolerantly.

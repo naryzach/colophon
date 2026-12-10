@@ -36,7 +36,7 @@ units:
 - Text: UTF-16 code units are big-endian. The 3.0 file names the font
   family `小塚明朝 Std` and the 4.0 file `小塚明朝 Pro`, each with seven
   styles; read as UTF-16LE these names are not text.
-- Numbers: page bounds, matrices and colour values read as big-endian
+- Numbers: page bounds, matrices and color values read as big-endian
   give the values in the tables below (for example the US Letter page
   size of the flyer's PDF).
 
@@ -44,7 +44,7 @@ units:
 by a flag byte (1 = built-in key, `$ID/` in IDML): flag, 2, u8, u16
 length, segments (`objects.md`). In big-endian data the flag and the 2
 are swapped: 2, flag, u8, u16 length, segments. So the flag and the 2
-form a u16 with the 2 in the high byte. Example, the name of colour 11
+form a u16 with the 2 in the high byte. Example, the name of color 11
 in the 4.0 file (chunk 0x1F10):
 
 ```

@@ -46,7 +46,7 @@
   </label>
 </div>
 <div class="row" style="margin-top:8px">
-  <div class="grow"><ColorField label="Accent colour" value={quiz.accent} alpha={false} onchange={(v) => change('Quiz colour', (q) => (q.accent = v))} /></div>
+  <div class="grow"><ColorField label="Accent color" value={quiz.accent} alpha={false} onchange={(v) => change('Quiz color', (q) => (q.accent = v))} /></div>
 </div>
 <label class="check"><input type="checkbox" checked={quiz.show_missed !== false} onchange={(e) => change('Quiz option', (q) => (q.show_missed = e.currentTarget.checked))} /> Reveal correct answers that were missed</label>
 <label class="check"><input type="checkbox" checked={quiz.allow_reset !== false} onchange={(e) => change('Quiz option', (q) => (q.allow_reset = e.currentTarget.checked))} /> Show a Reset button</label>

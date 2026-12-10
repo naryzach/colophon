@@ -1,9 +1,9 @@
-//! Swatches (`Resources/Graphic.xml`): colours, tints and gradients, converted to sRGB.
+//! Swatches (`Resources/Graphic.xml`): colors, tints and gradients, converted to sRGB.
 //!
 //! CMYK is converted by interpolating between the sRGB values InDesign shows for the eight
 //! full-strength process combinations (the usual SWOP-to-sRGB look: cyan #00AEEF, magenta
-//! #EC008C, yellow #FFF200 ...). It is an approximation, not a colour-managed conversion; pure
-//! black (K only) maps to a plain grey ramp so black text stays #000000.
+//! #EC008C, yellow #FFF200 ...). It is an approximation, not a color-managed conversion; pure
+//! black (K only) maps to a plain gray ramp so black text stays #000000.
 
 use colophon_core::geom::Color;
 use roxmltree::Document;
@@ -106,7 +106,7 @@ impl Swatches {
         }
     }
 
-    /// Solid colour only (text, strokes). Gradients fall back to their first stop.
+    /// Solid color only (text, strokes). Gradients fall back to their first stop.
     pub fn solid(&self, id: &str, tint: Option<f64>) -> Option<Option<Color>> {
         match self.paint(id, tint) {
             Some(Paint::None) => Some(None),
@@ -126,7 +126,7 @@ impl Swatches {
         }
     }
 
-    /// `Some(None)`: paper (white); `Some(Some((space, tint%)))`: a colour; `None`: not a colour.
+    /// `Some(None)`: paper (white); `Some(Some((space, tint%)))`: a color; `None`: not a color.
     #[allow(clippy::type_complexity)]
     fn space(&self, id: &str, depth: u8) -> Option<Option<(Space, f64)>> {
         if depth > 8 {
@@ -144,7 +144,7 @@ impl Swatches {
     }
 }
 
-/// Converts a colour at `tint` percent (100 = full strength) to sRGB.
+/// Converts a color at `tint` percent (100 = full strength) to sRGB.
 pub fn to_srgb(space: Space, tint: f64) -> Color {
     let t = (tint / 100.0).clamp(0.0, 1.0);
     let byte = |v: f64| v.round().clamp(0.0, 255.0) as u8;
@@ -167,7 +167,7 @@ pub fn to_srgb(space: Space, tint: f64) -> Color {
     }
 }
 
-/// sRGB of the process colour with the given 0..1 inks.
+/// sRGB of the process color with the given 0..1 inks.
 fn cmyk_to_rgb(c: f64, m: f64, y: f64, k: f64) -> [f64; 3] {
     // sRGB of CMY at full strength, indexed by bits (c, m, y).
     const CORNERS: [[f64; 3]; 8] = [
@@ -187,7 +187,7 @@ fn cmyk_to_rgb(c: f64, m: f64, y: f64, k: f64) -> [f64; 3] {
             *o += w * v;
         }
     }
-    // Black ink darkens towards the "K only" level InDesign shows (about 14 % of white).
+    // Black ink darkens toward the "K only" level InDesign shows (about 14 % of white).
     let f = 1.0 - 0.863 * k;
     [rgb[0] * f, rgb[1] * f, rgb[2] * f]
 }
@@ -246,7 +246,7 @@ mod tests {
         assert_eq!(s.paint("Tint/half-black", None), Some(Paint::Solid(Color::rgb(128, 128, 128))));
         // An extra tint on the object multiplies with the tint swatch.
         assert_eq!(s.paint("Color/Black", Some(25.0)), Some(Paint::Solid(Color::rgb(191, 191, 191))));
-        // 100 % and "no tint" (-1 in IDML) leave the colour alone.
+        // 100 % and "no tint" (-1 in IDML) leave the color alone.
         assert_eq!(s.paint("Color/Brand", Some(-1.0)), Some(Paint::Solid(Color::rgb(1, 164, 189))));
     }
 

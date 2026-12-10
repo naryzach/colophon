@@ -236,7 +236,7 @@ pub struct TextCtx<'a, 'l> {
     pub px_per_emu: f64,
     pub style: &'a TextStyle,
     pub body: &'a BodyProps,
-    /// Colour from the shape's `fontRef` (white on a default PowerPoint shape).
+    /// Color from the shape's `fontRef` (white on a default PowerPoint shape).
     pub default_color: Option<Color>,
     pub resolve_link: &'l mut dyn FnMut(Node) -> RunLink,
 }

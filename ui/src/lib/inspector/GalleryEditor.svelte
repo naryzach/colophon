@@ -33,7 +33,7 @@
 {#each toggles as [key, text]}
   <label class="check"><input type="checkbox" checked={g[key] !== false} onchange={(e) => change('Gallery option', (x) => ((x as unknown as Record<string, boolean>)[key as string] = e.currentTarget.checked))} /> {text}</label>
 {/each}
-<ColorField label="Accent colour" value={g.accent} alpha={false} onchange={(v) => change('Gallery colour', (x) => (x.accent = v))} />
+<ColorField label="Accent color" value={g.accent} alpha={false} onchange={(v) => change('Gallery color', (x) => (x.accent = v))} />
 
 <div class="items">
   {#each g.items as it, i (i + it.src)}

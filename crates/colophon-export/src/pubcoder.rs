@@ -318,8 +318,8 @@ fn write_appearance(out: &mut String, a: &Appearance, is_quiz: bool) {
         write_prop_str(out, "viewBackgroundColor", &color_to_pubcoder(fill));
     }
     if a.border.is_some() || a.radius > 0.0 {
-        // PubCoder only honours the corner radius while its border switch is on, so a rounded box with no line
-        // keeps the switch on and simply has no colour.
+        // PubCoder only honors the corner radius while its border switch is on, so a rounded box with no line
+        // keeps the switch on and simply has no color.
         write_prop_bool(out, "viewBorderEnabled", true);
         if let Some(b) = &a.border {
             write_prop_str(out, "viewBorderColor", &color_to_pubcoder(b.color));

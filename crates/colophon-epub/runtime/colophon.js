@@ -1,5 +1,5 @@
 /* Colophon runtime: the only script a page needs. Vanilla JS, no dependencies.
-   Behaviour is attached to markup that is already complete and valid without it. */
+   Behavior is attached to markup that is already complete and valid without it. */
 (function () {
   "use strict";
   var doc = document;

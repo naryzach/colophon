@@ -142,7 +142,7 @@ holds, written because nearly every reference IDML has them
 Over the 1,252 trustworthy pairs the preference, document and language
 defaults of that table reproduce about 8,910 values (0.031 % of
 28,956,596) and write 55 that differ from the reference. The defaults
-of movies, behaviours and animation, which that table links to, add at
+of movies, behaviors and animation, which that table links to, add at
 most about 1,000 (their sample counts over all corpus files).
 
 #### Text ranges inside wrappers
@@ -155,7 +155,7 @@ IDML puts some elements around text ranges or around text inside a range:
 `CharacterStyleRange > Change > ParagraphStyleRange` for a tracked change.
 `compare.py` looks through them: every `ParagraphStyleRange` and
 `CharacterStyleRange` of the story counts, and the text inside a wrapper
-counts towards the offsets. Offsets count `Content` in UTF-16 code units
+counts toward the offsets. Offsets count `Content` in UTF-16 code units
 and every other element inside a character range (`Br`, `Table`,
 `Footnote`, an anchored frame) as one position. `Properties`,
 `XMLAttribute` and elements outside character ranges (`StoryPreference`,
@@ -235,8 +235,8 @@ are left out of the counts (`EXCLUDED` in `compare.py`).
 |---|---|---|
 | `Font` | `Status` | It records whether the font is installed on the computer that exported the IDML. The same document gives a different value on another computer. |
 | `idPkg:Story`, `idPkg:Spread` and the other part references in `designmap.xml` | `src` | The file names of the parts inside the IDML package. The IDML writer chooses them; they are not document content. |
-| `Assignment` | `Name` | The INDD stores the name of the assignment that holds unassigned InCopy content in the language of the computer that made the document (`Unassigned InCopy Content`, `Contenu InCopy non affecté`, …). IDML writes `$ID/UnassignedInCopy` when the exporting InDesign recognises it (476 of 495 trustworthy pairs) and the stored name otherwise (`objects.md`, assignments). |
-| `DocumentUser` | `UserColor` | The colour of each user of the document as the exporting InDesign shows it. The INDD stores a colour for each user (`objects.md`, document users), but the IDML colour does not follow from it: users stored with the same colour get different IDML colours in different files. |
+| `Assignment` | `Name` | The INDD stores the name of the assignment that holds unassigned InCopy content in the language of the computer that made the document (`Unassigned InCopy Content`, `Contenu InCopy non affecté`, …). IDML writes `$ID/UnassignedInCopy` when the exporting InDesign recognizes it (476 of 495 trustworthy pairs) and the stored name otherwise (`objects.md`, assignments). |
+| `DocumentUser` | `UserColor` | The color of each user of the document as the exporting InDesign shows it. The INDD stores a color for each user (`objects.md`, document users), but the IDML color does not follow from it: users stored with the same color get different IDML colors in different files. |
 | `Link` | `LinkImportTime`, `LinkImportModificationTime` | Local time of the exporting computer. The INDD stores each time as a count of 100 ns intervals since 1601-01-01 (the `LinkImportStamp` text `file <n> <size>` repeats the first one in 4,686 of 4,686 links). Read as UTC, it differs from the IDML time by a whole number of hours in 9,009 of 9,385 time values. The offset differs between documents (−8 to +13 hours) and, in 71 of 284 documents, between links of one document with the season of the date: the daylight-saving rule of the exporting computer's time zone. The INDD does not store the time zone. |
 | `PrintPreference`, `PrintBookletPrintPreference` | `BitmapPrinting` | No byte of the print settings, the preferences object or the document object follows it. It follows the platform of the stored print record (Windows record: 102 `false`, 13 `true`; Cocoa: 213 `true`, 4 `false`; Carbon: 57 `true`, 19 `false`; none: 84 `true`, 2 `false`), so the exporting InDesign most likely evaluates it. |
 | `Font` | `NumDesignAxes`, `DesignAxesName`, `DesignAxesValues`, `Properties/DesignAxesRange` | The axes of the variable font file installed on the exporting computer (3,028 values in 27 trustworthy pairs, 3,272 in 33 over all pairs). The font family record holds no axis data, and the axis names and ranges occur nowhere else in those INDD files. A family record that is the same but for the record kind and two unidentified bytes gives axes on all its fonts in one IDML and on none in another. No `Substituted` font has axes (0 of 97), and one family's axis name is `두께` in one IDML and `Weight` in another: the exporting InDesign's language (`fonts.md`, variable fonts). |

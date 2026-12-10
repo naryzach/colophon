@@ -7,7 +7,7 @@
 //!    appended to the open line whose baseline they sit on. A big horizontal jump starts a new line,
 //!    which is what keeps table cells and columns apart. Word gaps become spaces.
 //! 2. **Blocks.** A line joins the block of the line above it when the spacing, type size and
-//!    alignment (left edge, centre or right edge) fit. Each block becomes one text box.
+//!    alignment (left edge, center or right edge) fit. Each block becomes one text box.
 //! 3. **Paragraphs.** Inside a block, a larger gap, an indent after a full line or a bullet starts a new
 //!    `<p>`; ordinary wraps are re-joined (a hyphen at the end of a line is removed when the word continues).
 //!
@@ -264,9 +264,9 @@ pub(crate) fn blocks(lines: &[Line]) -> Vec<Vec<usize>> {
             }
             let left = (lj.x - li.x).abs() <= 0.9 * s;
             let indent = lj.x < li.x && li.x - lj.x <= 3.0 * s || lj.x > li.x && lj.x - li.x <= 3.0 * s && li.len > 12.0 * s;
-            let centre = ((li.x + li.x1()) - (lj.x + lj.x1())).abs() <= 2.0 * s && (li.x - lj.x).abs() > 0.9 * s;
+            let center = ((li.x + li.x1()) - (lj.x + lj.x1())).abs() <= 2.0 * s && (li.x - lj.x).abs() > 0.9 * s;
             let right = (li.x1() - lj.x1()).abs() <= 0.9 * s && (li.x - lj.x).abs() > 0.9 * s;
-            if !(left || indent || centre || right) {
+            if !(left || indent || center || right) {
                 continue;
             }
             if best.is_none_or(|(d, _)| dy < d) {
@@ -380,7 +380,7 @@ fn push_run(out: &mut String, r: &Run, base_family: &str, base_size: f32, base_c
     }
 }
 
-/// The dominant (most characters) family, size and colour of some lines.
+/// The dominant (most characters) family, size and color of some lines.
 fn dominant(lines: &[&Line], fonts: &[FontInfo]) -> (String, f32, Color) {
     let mut tally: Vec<(String, f32, Color, usize)> = vec![];
     for l in lines {
@@ -421,7 +421,7 @@ fn join_wrapped(a: &mut Vec<Run>, b: &[Run]) {
 
 fn runs_html(runs: &[Run], family: &str, size: f32, color: Color, fonts: &[FontInfo]) -> String {
     let mut s = String::new();
-    // Merge neighbours that ended up identical after joining.
+    // Merge neighbors that ended up identical after joining.
     let mut merged: Vec<Run> = vec![];
     for r in runs {
         match merged.last_mut() {
@@ -484,7 +484,7 @@ pub(crate) fn render_block(lines: &[&Line], fonts: &[FontInfo]) -> TextOut {
         } else if align == Align::Left && prev.x1() >= x1 - 4.0 * size {
             join_wrapped(&mut cur, &l.runs);
         } else {
-            // A short line in a left-aligned block, or any line of a centred / right-aligned block, keeps its break.
+            // A short line in a left-aligned block, or any line of a centered / right-aligned block, keeps its break.
             cur.push(Run { text: "\u{1}".into(), font: l.runs[0].font, size: l.runs[0].size, color: l.runs[0].color, bold: false, italic: false });
             cur.extend(l.runs.iter().cloned());
         }
@@ -549,11 +549,11 @@ pub(crate) fn render_line(l: &Line, fonts: &[FontInfo]) -> TextOut {
     let w = l.len + slack;
     let h = size * line_height;
     let off = baseline_offset(size, line_height);
-    // The box is laid out in the line's own frame; rotating about its centre gives the frame in page space.
+    // The box is laid out in the line's own frame; rotating about its center gives the frame in page space.
     let (sin, cos) = l.angle.to_radians().sin_cos();
-    let centre_local = (w / 2.0, h / 2.0 - off);
-    let cx = l.x + centre_local.0 * cos - centre_local.1 * sin;
-    let cy = l.y + centre_local.0 * sin + centre_local.1 * cos;
+    let center_local = (w / 2.0, h / 2.0 - off);
+    let cx = l.x + center_local.0 * cos - center_local.1 * sin;
+    let cy = l.y + center_local.0 * sin + center_local.1 * cos;
     TextOut {
         html: format!("<p style=\"margin:0;\">{body}</p>"),
         frame: Rect::new(cx - w / 2.0, cy - h / 2.0, w, h),
@@ -696,11 +696,11 @@ mod tests {
     }
 
     #[test]
-    fn centred_lines_keep_their_breaks_and_stay_centred() {
+    fn centered_lines_keep_their_breaks_and_stay_centered() {
         let f = fonts();
         let mut g = vec![];
         let mut seq = 0;
-        // Two centred lines around x = 500.
+        // Two centered lines around x = 500.
         text_at(&mut g, "A Title", 500.0 - 17.5, 100.0, 10.0, 0, &mut seq);
         text_at(&mut g, "and a longer subtitle", 500.0 - 52.5, 114.0, 10.0, 0, &mut seq);
         let l = lines(&g, &f);

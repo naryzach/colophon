@@ -67,7 +67,7 @@ fixture test `conversions_on_several_threads_are_independent` checks it.
 | Problem | Result |
 |---|---|
 | The file is not an INDD file, is truncated, or its database structures are damaged | `Err(Error)`: no package |
-| One object cannot be read (a story, spread, page item, style, colour, …) | The object is left out with a warning |
+| One object cannot be read (a story, spread, page item, style, color, …) | The object is left out with a warning |
 | An attribute list cannot be parsed | The list is left out with a warning |
 | A value has no IDML equivalent, or one the samples do not show | The value is left out, with a warning where a reader would miss it; unknown codes are reported to `indd audit` |
 

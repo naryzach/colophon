@@ -1,7 +1,7 @@
 # INDD container layout
 
 Source: Adobe XMP Toolkit SDK, `XMPFiles/source/FileHandlers/InDesign_Handler.cpp`
-(BSD 3-Clause, commit `7093513bd3ca`; licence in
+(BSD 3-Clause, commit `7093513bd3ca`; license in
 `third_party/xmp-toolkit-sdk/LICENSE`). Every fact below was also checked
 against the local corpus (352 files, InDesign 3.0–21.6) and the fixtures.
 
@@ -87,5 +87,5 @@ GUID.
 
 ## Not yet known
 
-- How database pages are organised and how objects are found in them.
+- How database pages are organized and how objects are found in them.
 - What the object UID and class ID values identify.

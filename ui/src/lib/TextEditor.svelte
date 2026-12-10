@@ -237,12 +237,12 @@
     {#each fonts as f}<option value={f}>{f}</option>{/each}
     <option value="Georgia, serif">Georgia</option><option value="Arial, sans-serif">Arial</option><option value="'Courier New', monospace">Courier</option>
   </select>
-  <input type="color" title="Text colour" value={curColor().startsWith('#') ? curColor() : '#000000'} oninput={(e) => run((c) => c.setColor(e.currentTarget.value))} />
+  <input type="color" title="Text color" value={curColor().startsWith('#') ? curColor() : '#000000'} oninput={(e) => run((c) => c.setColor(e.currentTarget.value))} />
   <i></i>
   <button class:on={on('bulletList')} onclick={() => run((c) => c.toggleBulletList())} title="Bulleted list"><Icon name="ul" size={15} /></button>
   <button class:on={on('orderedList')} onclick={() => run((c) => c.toggleOrderedList())} title="Numbered list"><Icon name="ol" size={15} /></button>
   <button class:on={on('paragraph', { textAlign: 'left' })} onclick={() => run((c) => c.setTextAlign('left'))} title="Align left"><Icon name="alignleft" size={15} /></button>
-  <button class:on={on('paragraph', { textAlign: 'center' })} onclick={() => run((c) => c.setTextAlign('center'))} title="Centre"><Icon name="aligncenter" size={15} /></button>
+  <button class:on={on('paragraph', { textAlign: 'center' })} onclick={() => run((c) => c.setTextAlign('center'))} title="Center"><Icon name="aligncenter" size={15} /></button>
   <button class:on={on('paragraph', { textAlign: 'right' })} onclick={() => run((c) => c.setTextAlign('right'))} title="Align right"><Icon name="alignright" size={15} /></button>
   <button class:on={on('paragraph', { textAlign: 'justify' })} onclick={() => run((c) => c.setTextAlign('justify'))} title="Justify"><Icon name="alignjustify" size={15} /></button>
   <i></i>

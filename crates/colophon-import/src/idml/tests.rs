@@ -25,7 +25,7 @@ fn crc32(data: &[u8]) -> u32 {
     !c
 }
 
-/// A solid grey RGB PNG, built by hand (stored deflate blocks).
+/// A solid gray RGB PNG, built by hand (stored deflate blocks).
 pub(crate) fn png(w: u32, h: u32) -> Vec<u8> {
     let mut raw = vec![];
     for _ in 0..h {
@@ -203,7 +203,7 @@ pub(crate) fn sample_files() -> Vec<(&'static str, String)> {
             "<Properties><PathGeometry><GeometryPathType PathOpen=\"false\"><PathPointArray><PathPointType Anchor=\"200 -60\" LeftDirection=\"200 -60\" RightDirection=\"200 -60\"/><PathPointType Anchor=\"250 -20\" LeftDirection=\"250 -20\" RightDirection=\"250 -20\"/><PathPointType Anchor=\"200 -20\" LeftDirection=\"200 -20\" RightDirection=\"200 -20\"/></PathPointArray></GeometryPathType></PathGeometry></Properties>",
             "",
         ),
-        // A rectangle rotated 30 degrees counter-clockwise about its centre (100, -100 + 100 = 0 on the spread).
+        // A rectangle rotated 30 degrees counter-clockwise about its center (100, -100 + 100 = 0 on the spread).
         item("Rectangle", "uRot", "FillColor=\"Color/u2\" StrokeColor=\"Swatch/None\" ItemTransform=\"0.8660254037844387 -0.49999999999999994 0.49999999999999994 0.8660254037844387 85.0 -10.0\"", &path(-50.0, -10.0, 50.0, 10.0), ""),
         // A group of two shapes, moved as a whole.
         format!(
@@ -250,7 +250,7 @@ pub(crate) fn sample_files() -> Vec<(&'static str, String)> {
         "uS1",
         &[
             psr("Heading%201", "<Content>Brain &amp; Stem</Content><Br/>"),
-            format!("<ParagraphStyleRange AppliedParagraphStyle=\"ParagraphStyle/Body\"><CharacterStyleRange AppliedCharacterStyle=\"CharacterStyle/$ID/[No character style]\"><Content>Plain, then </Content></CharacterStyleRange><CharacterStyleRange AppliedCharacterStyle=\"CharacterStyle/Emphasis\"><Content>emphasised</Content></CharacterStyleRange><CharacterStyleRange AppliedCharacterStyle=\"CharacterStyle/$ID/[No character style]\" FontStyle=\"Bold\" FillColor=\"Color/u1\"><Content> bold red</Content><Content>&#x2028;after a line break. </Content></CharacterStyleRange>{link}<CharacterStyleRange AppliedCharacterStyle=\"CharacterStyle/$ID/[No character style]\"><Content> and </Content></CharacterStyleRange>{link2}<CharacterStyleRange AppliedCharacterStyle=\"CharacterStyle/$ID/[No character style]\"><Br/></CharacterStyleRange></ParagraphStyleRange>"),
+            format!("<ParagraphStyleRange AppliedParagraphStyle=\"ParagraphStyle/Body\"><CharacterStyleRange AppliedCharacterStyle=\"CharacterStyle/$ID/[No character style]\"><Content>Plain, then </Content></CharacterStyleRange><CharacterStyleRange AppliedCharacterStyle=\"CharacterStyle/Emphasis\"><Content>emphasized</Content></CharacterStyleRange><CharacterStyleRange AppliedCharacterStyle=\"CharacterStyle/$ID/[No character style]\" FontStyle=\"Bold\" FillColor=\"Color/u1\"><Content> bold red</Content><Content>&#x2028;after a line break. </Content></CharacterStyleRange>{link}<CharacterStyleRange AppliedCharacterStyle=\"CharacterStyle/$ID/[No character style]\"><Content> and </Content></CharacterStyleRange>{link2}<CharacterStyleRange AppliedCharacterStyle=\"CharacterStyle/$ID/[No character style]\"><Br/></CharacterStyleRange></ParagraphStyleRange>"),
             psr("Bullet", "<Content>First point</Content><Br/><Content>Second point</Content><Br/>"),
         ]
         .concat(),
@@ -334,7 +334,7 @@ fn pages_sizes_and_titles() {
 fn shapes_get_frames_fills_strokes_and_effects() {
     let im = import_files(&sample_files());
     let p1 = &im.project.book.pages[0];
-    // 30..130 pt x, page-local y 40..100 pt; a 2 pt (2.667 px) centred stroke grows the frame by half of it.
+    // 30..130 pt x, page-local y 40..100 pt; a 2 pt (2.667 px) centered stroke grows the frame by half of it.
     let r = find(&p1.objects, |o| matches!(o.kind, Kind::Shape(_)) && o.appearance.fill == Some(colophon_core::Color::rgb(237, 28, 36)) && o.appearance.border.is_some());
     assert!(near(r.frame.x, 40.0 - 1.333) && near(r.frame.y, 53.333 - 1.333), "{:?}", r.frame);
     assert!(near(r.frame.w, 133.333 + 2.667) && near(r.frame.h, 80.0 + 2.667), "{:?}", r.frame);
@@ -350,13 +350,13 @@ fn shapes_get_frames_fills_strokes_and_effects() {
 }
 
 #[test]
-fn rotation_matrix_becomes_a_css_rotation_about_the_same_centre() {
+fn rotation_matrix_becomes_a_css_rotation_about_the_same_center() {
     let im = import_files(&sample_files());
     let p1 = &im.project.book.pages[0];
     let r = find(&p1.objects, |o| o.appearance.fill == Some(colophon_core::Color::rgb(0, 174, 239)) && o.rotation != 0.0);
     // InDesign +30 (counter-clockwise) is CSS -30.
     assert!((r.rotation + 30.0).abs() < 0.01, "{}", r.rotation);
-    // Unrotated size 100 x 20 pt; centre at page-local (85, 190) pt.
+    // Unrotated size 100 x 20 pt; center at page-local (85, 190) pt.
     assert!(near(r.frame.w, 133.333) && near(r.frame.h, 26.667), "{:?}", r.frame);
     let (cx, cy) = (r.frame.x + r.frame.w / 2.0, r.frame.y + r.frame.h / 2.0);
     assert!(near(cx, 85.0 * 4.0 / 3.0) && near(cy, 190.0 * 4.0 / 3.0), "{cx} {cy}");
@@ -375,7 +375,7 @@ fn text_keeps_its_styles_and_links() {
     // Body: justified, Minion Pro, 12 pt = 16 px, black.
     assert!(h.contains("text-align:justify") && h.contains("'Minion Pro',serif") && h.contains("font-size:16px") && h.contains("color:#000000"), "{h}");
     // Runs: italic from a character style, bold + red as local formatting, a forced line break.
-    assert!(h.contains("font-style:italic;\">emphasised</span>"), "{h}");
+    assert!(h.contains("font-style:italic;\">emphasized</span>"), "{h}");
     assert!(h.contains("font-weight:700;") && h.contains(" bold red"), "{h}");
     assert!(h.contains("<br/><span style=\"color:#ed1c24;font-weight:700;\">after a line break. </span>"), "{h}");
     // Hyperlinks: a web address and a link to page 3.

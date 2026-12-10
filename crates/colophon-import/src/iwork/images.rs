@@ -2,7 +2,7 @@
 //!
 //! Keynote keeps what was pasted or dropped in as is: PNG and JPEG (copied unchanged), **TIFF**
 //! (decoded here) and **PDF** (macOS pastes pictures as a one-page PDF that wraps a single Flate
-//! compressed bitmap plus a grey soft mask; that bitmap is extracted). Any other PDF (vector
+//! compressed bitmap plus a gray soft mask; that bitmap is extracted). Any other PDF (vector
 //! artwork, several pictures) cannot be drawn without a PDF renderer and is reported as unsupported.
 
 use flate2::read::ZlibDecoder;
@@ -24,7 +24,7 @@ pub fn encode_png(w: u32, h: u32, color: png::ColorType, data: &[u8]) -> Result<
     Ok(out)
 }
 
-/// TIFF -> PNG (8-bit grey, grey+alpha, RGB or RGBA; 16-bit samples are reduced to 8 bits).
+/// TIFF -> PNG (8-bit gray, gray+alpha, RGB or RGBA; 16-bit samples are reduced to 8 bits).
 pub fn tiff_to_png(bytes: &[u8]) -> Result<Vec<u8>, String> {
     use tiff::ColorType;
     use tiff::decoder::{Decoder, DecodingResult};
@@ -52,7 +52,7 @@ pub fn tiff_to_png(bytes: &[u8]) -> Result<Vec<u8>, String> {
             }
             (png::ColorType::Rgb, rgb)
         }
-        other => return Err(format!("unsupported TIFF colour type {other:?}")),
+        other => return Err(format!("unsupported TIFF color type {other:?}")),
     };
     encode_png(w, h, ct, &data)
 }
@@ -215,7 +215,7 @@ mod tests {
         e.finish().unwrap()
     }
 
-    /// A Quartz-style one-picture PDF: a 2x2 RGB image with a 2x2 grey soft mask.
+    /// A Quartz-style one-picture PDF: a 2x2 RGB image with a 2x2 gray soft mask.
     fn quartz_pdf(with_mask: bool) -> Vec<u8> {
         let rgb: Vec<u8> = vec![255, 0, 0, 0, 255, 0, 0, 0, 255, 255, 255, 255];
         let alpha: Vec<u8> = vec![255, 128, 64, 0];

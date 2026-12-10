@@ -274,8 +274,8 @@ impl Edition {
         }
     }
 
-    /// The name this edition gives a behaviour with the built-in name
-    /// `key`, where a sample shows it (`objects.md`, button behaviours).
+    /// The name this edition gives a behavior with the built-in name
+    /// `key`, where a sample shows it (`objects.md`, button behaviors).
     pub(super) fn behavior_name(self, key: &str) -> Option<&'static str> {
         let key = key.strip_prefix("$$$/Forms Action/")?;
         Some(match (self, key) {
@@ -374,8 +374,8 @@ pub fn write(doc: &Document, name: &str, out: impl std::io::Write) -> std::io::R
     for s in &doc.stories {
         files.insert(format!("Stories/Story_u{:x}.xml", s.uid), w.story(s));
     }
-    // Unnamed colours and gradients are written only where the other
-    // parts refer to them (objects.md, colours), so the graphic part is
+    // Unnamed colors and gradients are written only where the other
+    // parts refer to them (objects.md, colors), so the graphic part is
     // written last.
     let refs = swatch_refs(files.values().map(String::as_str));
     files.insert("Resources/Graphic.xml".into(), w.graphic(&refs));

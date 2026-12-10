@@ -218,7 +218,7 @@ pub(crate) fn render_vectors(ops: &[&ComplexRec], region: Rect, scale: f32) -> O
     png_bytes(&raw, w, h, ExtendedColorType::Rgba8).ok()
 }
 
-/// Components of a JPEG (1 gray, 3 colour, 4 CMYK) and its size, read from the first SOF marker.
+/// Components of a JPEG (1 gray, 3 color, 4 CMYK) and its size, read from the first SOF marker.
 fn jpeg_info(d: &[u8]) -> Option<(u8, u32, u32)> {
     if d.get(..2)? != [0xFF, 0xD8] {
         return None;
@@ -270,11 +270,11 @@ pub(crate) fn place_image(ctx: &ImageCtx<'_>, image: &Image<'_, '_>, t: Affine, 
     if !(fw.is_finite() && fh.is_finite()) || fw < 0.5 || fh < 0.5 {
         return Ok(None);
     }
-    let centre = t * Point::new(f64::from(w) / 2.0, f64::from(h) / 2.0);
+    let center = t * Point::new(f64::from(w) / 2.0, f64::from(h) / 2.0);
     let det = c[0] * c[3] - c[1] * c[2];
     let rotation = if c[1].abs() < 1e-9 && c[0] > 0.0 { 0.0 } else { c[1].atan2(c[0]).to_degrees() };
     let flip = det < 0.0;
-    let mut frame = KRect::new(centre.x - fw / 2.0, centre.y - fh / 2.0, centre.x + fw / 2.0, centre.y + fh / 2.0);
+    let mut frame = KRect::new(center.x - fw / 2.0, center.y - fh / 2.0, center.x + fw / 2.0, center.y + fh / 2.0);
 
     // A rectangular clip that cuts into an upright picture crops it.
     let mut crop: Option<(f64, f64, f64, f64)> = None;

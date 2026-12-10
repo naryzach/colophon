@@ -172,7 +172,7 @@ function bestSnap(values: number[], lines: number[], threshold: number) {
   return best;
 }
 
-/** Snap lines offered by the page edges/centre and every other object. */
+/** Snap lines offered by the page edges/center and every other object. */
 export function snapLines(page: Size, others: Rect[]) {
   const xs = [0, page.w / 2, page.w];
   const ys = [0, page.h / 2, page.h];
@@ -183,7 +183,7 @@ export function snapLines(page: Size, others: Rect[]) {
   return { xs, ys };
 }
 
-/** How far to shift a moving rectangle so its edges/centre line up with something nearby. */
+/** How far to shift a moving rectangle so its edges/center line up with something nearby. */
 export function snapMove(r: Rect, lines: { xs: number[]; ys: number[] }, threshold: number): SnapResult {
   const bx = bestSnap([r.x, r.x + r.w / 2, r.x + r.w], lines.xs, threshold);
   const by = bestSnap([r.y, r.y + r.h / 2, r.y + r.h], lines.ys, threshold);

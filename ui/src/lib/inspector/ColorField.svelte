@@ -1,5 +1,5 @@
 <script lang="ts">
-  // A colour with optional transparency. Values are "#rrggbb" or "#rrggbbaa" (or undefined for "none").
+  // A color with optional transparency. Values are "#rrggbb" or "#rrggbbaa" (or undefined for "none").
   let { label, value, onchange, alpha = true, clearable = true }: { label?: string; value: string | undefined; onchange: (v: string | undefined) => void; alpha?: boolean; clearable?: boolean } = $props();
 
   const hex = $derived(value ? value.slice(0, 7) : '#000000');

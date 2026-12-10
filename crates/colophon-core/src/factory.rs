@@ -35,7 +35,7 @@ fn label(path: &str) -> String {
     file.rsplit_once('.').map(|(s, _)| s).unwrap_or(file).replace(['-', '_'], " ")
 }
 
-/// Creates a new, centred object of the given kind with a fresh id.
+/// Creates a new, centered object of the given kind with a fresh id.
 /// `assets` supplies the image/video/audio files for the kinds that need them.
 pub fn new_object(book: &mut Book, kind: &str, assets: &[AssetRef]) -> Result<Object, String> {
     let need = |n: usize| -> Result<(), String> {

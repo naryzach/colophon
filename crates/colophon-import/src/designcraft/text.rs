@@ -5,7 +5,7 @@
 //! here and written as inline CSS, so the Colophon text box carries no dependency on DesignCraft's
 //! style sheet. A story threaded through several frames is cut into one HTML chunk per frame by an
 //! *estimate* of how much text each frame holds (the real line breaks come from DesignCraft's own
-//! composer, which a browser cannot reproduce); forced frame/page breaks are honoured exactly.
+//! composer, which a browser cannot reproduce); forced frame/page breaks are honored exactly.
 
 use super::Notes;
 use super::model::*;

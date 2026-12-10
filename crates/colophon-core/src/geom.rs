@@ -1,4 +1,4 @@
-//! Geometry and colour primitives shared by the whole book model.
+//! Geometry and color primitives shared by the whole book model.
 
 use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use std::fmt;
@@ -44,7 +44,7 @@ impl Default for Size {
     }
 }
 
-/// An sRGB colour with alpha. Serialised as `#rrggbb` or `#rrggbbaa`.
+/// An sRGB color with alpha. Serialized as `#rrggbb` or `#rrggbbaa`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Color {
     pub r: u8,
@@ -80,7 +80,7 @@ impl Color {
         }
     }
 
-    /// The colour as CSS (`#rrggbb` when opaque, otherwise `rgba(...)`).
+    /// The color as CSS (`#rrggbb` when opaque, otherwise `rgba(...)`).
     pub fn css(&self) -> String {
         if self.a == 255 {
             format!("#{:02x}{:02x}{:02x}", self.r, self.g, self.b)
@@ -110,7 +110,7 @@ impl Serialize for Color {
 impl<'de> Deserialize<'de> for Color {
     fn deserialize<D: Deserializer<'de>>(d: D) -> Result<Self, D::Error> {
         let s = String::deserialize(d)?;
-        Color::parse(&s).ok_or_else(|| serde::de::Error::custom(format!("invalid colour {s:?}")))
+        Color::parse(&s).ok_or_else(|| serde::de::Error::custom(format!("invalid color {s:?}")))
     }
 }
 

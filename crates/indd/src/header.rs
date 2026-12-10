@@ -18,7 +18,7 @@ const MINOR_OFFSET: usize = 0x21;
 /// not start with the signature (`docs/format/header.md`).
 const LEGACY_KIND_OFFSET: usize = 0x5C;
 
-/// Number of bytes [`Header::parse`] needs to recognise every layout.
+/// Number of bytes [`Header::parse`] needs to recognize every layout.
 pub const PROBE_LEN: usize = LEGACY_KIND_OFFSET + 8;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

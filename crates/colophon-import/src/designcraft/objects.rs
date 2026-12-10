@@ -229,7 +229,7 @@ impl<'d> Importer<'d> {
     }
 
     // -----------------------------------------------------------------------------------------
-    // Colour, stroke, shadow
+    // Color, stroke, shadow
     // -----------------------------------------------------------------------------------------
 
     fn fill_of(&mut self, f: &model::Fill) -> FillKind<'d> {
@@ -292,7 +292,7 @@ impl<'d> Importer<'d> {
         if !st.is_none() {
             if let Some(c) = self.paint.resolve(&st.swatch, st.tint) {
                 if self.paint.gradient(&st.swatch).is_some() {
-                    self.notes.unsupported("gradient strokes (the first colour was used)");
+                    self.notes.unsupported("gradient strokes (the first color was used)");
                 }
                 let style = match &st.kind {
                     StrokeType::Solid => BorderStyle::Solid,
@@ -623,8 +623,8 @@ impl<'d> Importer<'d> {
         self.push(it, Kind::Shape(ShapeBox::default()), frame, plc, inh, cx, look, name, false, out);
     }
 
-    /// How to place a graphic inside its frame: (fit, zoom, pan x, pan y). Colophon images centre
-    /// themselves in the frame (`cover`), then scale about the centre and shift, which can express any
+    /// How to place a graphic inside its frame: (fit, zoom, pan x, pan y). Colophon images center
+    /// themselves in the frame (`cover`), then scale about the center and shift, which can express any
     /// uniformly scaled, unrotated placement.
     fn image_fit(&mut self, g: &model::Graphic, inner: &Bounds, plc: &Placement, look: &Look, frame: &Rect) -> (Fit, f32, f32, f32) {
         let (gw, gh) = g.size;
@@ -688,7 +688,7 @@ impl<'d> Importer<'d> {
                 self.push(it, Kind::Shape(ShapeBox { geometry: ShapeGeometry::Ellipse, pattern: None }), frame, plc, inh, cx, look, name, false, out);
             }
             ShapeClass::Line(a, b) if !look.has_fill && matches!(it.stroke.kind, StrokeType::Solid) && !it.stroke.has_arrowheads() => {
-                // A plain rule is a thin rotated rectangle painted in the stroke colour.
+                // A plain rule is a thin rotated rectangle painted in the stroke color.
                 let (p0, p1) = (super::geometry::apply(full, a), super::geometry::apply(full, b));
                 let (dx, dy) = (p1[0] - p0[0], p1[1] - p0[1]);
                 let w = it.stroke.weight;
@@ -722,7 +722,7 @@ impl<'d> Importer<'d> {
         let st = &it.stroke;
         let stroke_on = !st.is_none() && self.paint.resolve(&st.swatch, st.tint).is_some();
         if stroke_on && st.align != "center" {
-            self.notes.unsupported("inside/outside stroke alignment on polygons and paths (centred)");
+            self.notes.unsupported("inside/outside stroke alignment on polygons and paths (centered)");
         }
         if st.has_arrowheads() {
             self.notes.unsupported("arrowheads (lines are drawn without them)");

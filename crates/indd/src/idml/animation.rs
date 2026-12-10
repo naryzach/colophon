@@ -92,7 +92,7 @@ impl Writer<'_> {
     }
 
     /// UIDs a `TimingTarget` can refer to: the page items, movies and
-    /// sounds written and the behaviours of the buttons among the items
+    /// sounds written and the behaviors of the buttons among the items
     /// (`form_behaviors`).
     fn timing_targets(&self) -> &std::collections::HashSet<u32> {
         self.timing_targets.get_or_init(|| {

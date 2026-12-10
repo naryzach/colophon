@@ -416,7 +416,7 @@ mod tests {
     }
 
     #[test]
-    fn rotation_keeps_the_centre() {
+    fn rotation_keeps_the_center() {
         let x = Xfrm { off: (0.0, 0.0), ext: (952500.0, 476250.0), rot: 90.0, ..Default::default() };
         let p = place(&px(1.0 / 9525.0), &x);
         assert_eq!((p.x + p.w / 2.0, p.y + p.h / 2.0), (50.0, 25.0));
@@ -439,8 +439,8 @@ mod tests {
         // A 10x10 child at the group's top-left corner ends up at the top-right after a clockwise quarter turn.
         let p = place(&m, &Xfrm { off: (0.0, 0.0), ext: (10.0, 10.0), ..Default::default() });
         assert!((p.w - 20.0).abs() < 1e-9 && (p.h - 20.0).abs() < 1e-9);
-        assert!((p.x + p.w / 2.0 - 290.0).abs() < 1e-9, "centre x {}", p.x + p.w / 2.0);
-        assert!((p.y + p.h / 2.0 - 110.0).abs() < 1e-9, "centre y {}", p.y + p.h / 2.0);
+        assert!((p.x + p.w / 2.0 - 290.0).abs() < 1e-9, "center x {}", p.x + p.w / 2.0);
+        assert!((p.y + p.h / 2.0 - 110.0).abs() < 1e-9, "center y {}", p.y + p.h / 2.0);
         assert_eq!(p.rot, 90.0);
     }
 
@@ -488,8 +488,8 @@ mod tests {
         let s = line_svg((100.0, 50.0), (false, false), &Stroke { color: Color::BLACK, width: 2.0, dash: None }, None, Some(&("triangle".into(), "med".into(), "med".into())), false, "o1", None);
         assert!(s.contains("marker-end=\"url(#o1-t)\"") && s.contains("<marker id=\"o1-t\""), "{s}");
         assert!(!s.contains("marker-start"));
-        let normalised = colophon_core::xhtml::normalize_fragment(&s);
-        assert!(normalised.contains("xmlns=\"http://www.w3.org/2000/svg\""), "{normalised}");
-        assert!(normalised.contains("viewBox="), "{normalised}");
+        let normalized = colophon_core::xhtml::normalize_fragment(&s);
+        assert!(normalized.contains("xmlns=\"http://www.w3.org/2000/svg\""), "{normalized}");
+        assert!(normalized.contains("viewBox="), "{normalized}");
     }
 }

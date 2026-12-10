@@ -64,7 +64,7 @@ are in `big-endian.md`.
 | 0x313 | u32: active layer (IDML `ActiveLayer`) |
 | 0x222 | Two UID lists: the stories, then the XML backing story; IDML `StoryList` is both (`xml.md`) |
 | 0x4C01 | UID list: sections |
-| 0xA443 | Document users: u32 count, then per user a flag byte, the name as an in-object string, u32 colour |
+| 0xA443 | Document users: u32 count, then per user a flag byte, the name as an in-object string, u32 color |
 | 0x1D8 | Save history: u32 count, then one record per session (below) |
 | 0x1630B | Label: u16 0x7B7B, u32 count *n*, then *n* pairs of key and value, each a flag byte and an in-object string |
 | 0x21B03 | UID list: articles, in order (below, articles) |
@@ -109,7 +109,7 @@ whose stored name is that edition's, and the stored name for every
 other user, also a flag 2 user named in another language (for example
 `Unknown User Name` in a document last saved by a Korean edition).
 Without a black name the converter writes `$ID/Unknown User Name` for
-every flag 2 user (the schema requires `UserName`). The colour UID names an interface colour, but the IDML
+every flag 2 user (the schema requires `UserName`). The color UID names an interface color, but the IDML
 `UserColor` does not follow from it (users stored with 0.6, 0.4, 0 are
 `BrickRed` in 4 files and `Gold` in 1), so it is left out of the
 conversion and of the measurement (`measurement.md`).
@@ -204,17 +204,17 @@ follow the saving edition (below). It writes no assignment `Name`:
 names that are not `$ID/UnassignedInCopy` occur with every code.
 
 **Saving edition (the XMP black name).** The XMP packet of the INDD
-lists the document's colours in `xmpTPg:Colorants`, each with
+lists the document's colors in `xmpTPg:Colorants`, each with
 `xmpG:swatchName`, `xmpG:mode`, `xmpG:type` and its values (`cyan` to
 `black` in percent, `red`, `green`, `blue` 0 to 255). Tints have an
-`xmpG:tint` and keep the stored name of their base colour. The black
+`xmpG:tint` and keep the stored name of their base color. The black
 swatch is listed with the name the InDesign that saved the document
 gives it: `Black`, `검정`, `黒`, `黑色`, `Schwarz`, `Noir`, `Nero`,
 `Zwart`, `Černá`, `Preto`, `Черный`. The converter takes as the black
 name the `swatchName` of the one colorant that is not a tint, is a
-process colour, has the mode and values of the document's black colour
+process color, has the mode and values of the document's black color
 (`Color/Black`, as IDML writes its values) and whose name no other
-colour of the document has. Over the 1,251 trustworthy pairs of the
+color of the document has. Over the 1,251 trustworthy pairs of the
 corpus after 2026-10 there is exactly one such colorant in each: 502
 `검정`, 431 `Black`, 126 `黒`, 93 `黑色`, 45 `Schwarz`, 44 `Noir`, 4
 `Nero`, 3 `Zwart` and one each of `Černá`, `Preto` and `Черный`.
@@ -390,7 +390,7 @@ another save) and are not used. For the 71:
   22 owned by the spread are in the spread's first page (71 of 71). All
   22 spread guides have `FitToPage="false"` and all 49 page guides
   `FitToPage="true"`.
-- The view threshold and colour have one value each in the INDD and in
+- The view threshold and color have one value each in the INDD and in
   IDML, so the fields are not proven. The converter writes
   `ViewThreshold="5"` only for 0.05 and `GuideColor` `Cyan` only for 6.
 
@@ -482,7 +482,7 @@ Chunk 0x304:
 | 4 | u16 | `Printable` |
 | 6 | u16 | `LockGuides` |
 | 8 | u16, 1 in every sample | |
-| 10 | u32 UID of an interface colour | `LayerColor` (below) |
+| 10 | u32 UID of an interface color | `LayerColor` (below) |
 | 14 | u16 | `UI` |
 | 16 | u16, 1 in every sample | |
 | 18 | u8 flag, in-object string | `Name` |
@@ -534,7 +534,7 @@ big-endian. The data is a sequence of fields:
 shading:
   f64 ×6                      coordinates
   u16 ×4                      (0 or 1)
-  u32 colour space            (2 in every sample)
+  u32 color space            (2 in every sample)
   u32 function count F
   function ×F
   u32                         (4 in every sample)
@@ -565,7 +565,7 @@ IDML writes none of them, so its layout is not needed. A shading with
 another value where the grammar names the value of every sample, or with
 bytes left over, is left out with a warning.
 
-**Which axial shades IDML writes.** The rule of unnamed colours (colours,
+**Which axial shades IDML writes.** The rule of unnamed colors (colors,
 below): a shade is written when a value in the package refers to it, or
 when the page item defaults name it (chunk 0x6E07 or entry 0 of chunk
 0x6E06, by class 0x5533). In the trustworthy pairs IDML writes 891 of
@@ -934,12 +934,12 @@ quotes. IDML writes them as `SingleQuotes` and `DoubleQuotes`: 34 of 34
 the chunk, the quotes come from observation (`idml-values.md`, language
 quotes).
 
-## Interface colours (0x1F11)
+## Interface colors (0x1F11)
 
-Layers, pages and XML tags name their colour by the UID of an object of
+Layers, pages and XML tags name their color by the UID of an object of
 class 0x1F11. Chunk 0x1F01 of that object: u32 5 (RGB), u16 3, three f64
-fractions. IDML writes the colour as one of its named colours, or, for
-other colours, as a list of three numbers (0 to 255):
+fractions. IDML writes the color as one of its named colors, or, for
+other colors, as a list of three numbers (0 to 255):
 
 | Red, green, blue | IDML | Red, green, blue | IDML |
 |---|---|---|---|
@@ -959,15 +959,15 @@ other colours, as a list of three numbers (0 to 255):
 | 0.48, 0.73, 0.85 | `GridBlue` | 1, 0.6, 0.6 | `Peach` |
 | 0.6, 0, 0.2 | `Burgundy` | | |
 
-Evidence: in the layers and pages of the trustworthy pairs every colour
+Evidence: in the layers and pages of the trustworthy pairs every color
 object with these components has this name (1,107 layers and pages; from
 491 `LightBlue` down to 1 `Teal`). The last four are from the guide,
-grid and pasteboard colours of the preferences (`preferences.md`), where
-every colour with these components has this name. Two other colours occur, 1, 0.4863,
+grid and pasteboard colors of the preferences (`preferences.md`), where
+every color with these components has this name. Two other colors occur, 1, 0.4863,
 0.651 (3 layers) and 0.9412 three times (1 layer); IDML writes them as
 the lists 255, 124, 166 and 240, 240, 240, the components times 255.
-The converter writes such a list for a colour whose components are whole
-multiples of 1/255 and that is not in the table, and leaves the colour
+The converter writes such a list for a color whose components are whole
+multiples of 1/255 and that is not in the table, and leaves the color
 out otherwise. XML tags use the table but no list, as before.
 
 ## Pages (0x50F)
@@ -989,7 +989,7 @@ chunks 0x151 and 0x154, and chunk 0x140F has no matrix
 | 0x1404 | u32 count; if not 0, a UID list of master page items and a UID list of their overrides | `OverrideList`: each item and its override (`n` for 0) | empty |
 | 0xCD04 | 6 bytes: u32 at 0, then u16 | `GridStartingPoint` (u32: 0 `TopOutside`, 4 `CenterVertical`; below), `UseMasterGrid` (u16, 1 = true) | |
 | 0x563 | u32, u32 code: 1 `Recenter`, 2 `ObjectBased`, 3 `Scale`, 4 `GuideBased`, 5 `UseMaster` | `LayoutRule` | `Off` |
-| 0x5FF | u32: 0 `Nothing`, 1 `UseMasterColor`, else an interface colour | `PageColor` | `UseMasterColor` |
+| 0x5FF | u32: 0 `Nothing`, 1 `UseMasterColor`, else an interface color | `PageColor` | `UseMasterColor` |
 
 Evidence over the 9,366 pages (document and master pages) of the
 trustworthy pairs that the converter writes: `OverrideList`,
@@ -998,7 +998,7 @@ of the 9,347 pages that have it. Of the 9,367 IDML pages, 1,352 have
 overrides and 2,445 `UseMasterGrid="false"`; 5,111 have no chunk 0x563
 and `Off`, 4,117 `UseMaster`, 92 `ObjectBased`, 24 `GuideBased`, 3
 `Recenter` and 1 `Scale`; 9,260 have no chunk 0x5FF, 44 code 1, 5 code 0
-and 58 an interface colour. `LayoutRule` is in IDML from DOM 8 on (no
+and 58 an interface color. `LayoutRule` is in IDML from DOM 8 on (no
 page of the DOM 7 files has it).
 
 **Layout grid starting point.** The u32 at 0 of chunk 0xCD04 is
@@ -1013,11 +1013,11 @@ shown; the converter leaves the attribute out for them.
 | 0x528 | Columns: u32 count *n*, *n* f64 column edges, f64 gutter, u16 own-columns flag, u16, u16 column direction (1 vertical, 0 horizontal) |
 | 0xCD02 | Layout grid (`GridDataInformation`, below) |
 
-**Master spread colour.** IDML gives each `MasterSpread` a `PageColor`
+**Master spread color.** IDML gives each `MasterSpread` a `PageColor`
 property equal to the `PageColor` of its pages, which is the same for all
 pages of a master in all 1,359 master spreads of the 654 pairs
-(`UseMasterColor` in 1,326, a named colour or `Nothing` in the others).
-The converter writes the pages' colour. Over all pairs this reproduces
+(`UseMasterColor` in 1,326, a named color or `Nothing` in the others).
+The converter writes the pages' color. Over all pairs this reproduces
 1,352 of 1,352 compared values.
 
 **Margins and columns.** IDML writes them as `MarginPreference`. The
@@ -1157,11 +1157,11 @@ value strings, written in stored order as stored. It is stored in:
 | Buttons (0x1450C) and multi-state objects (0x145D8) | 0x14582 | 0 |
 
 Without these bytes the item has no `Label`. In `Properties` the `Label`
-comes first. Evidence: all 278 labelled items of these kinds in the
+comes first. Evidence: all 278 labeled items of these kinds in the
 IDMLs of all pairs (258 in 27 trustworthy pairs: 108 rectangles, 44 text
 frames, 40 lines, 36 groups, 18 buttons, 9 multi-state objects, 3
 polygons) have the bytes and match key for key; no item has the bytes
-without a `Label` in IDML. Flag 1 appears on labelled frames whose IDML
+without a `Label` in IDML. Flag 1 appears on labeled frames whose IDML
 keys and values have no `$ID/` prefix.
 
 ## Page item settings
@@ -1286,13 +1286,13 @@ other values, in 200 of the pairs) and get none.
 flags of the fill (0x6E6A) and the stroke (0x6E67), u16 1 `true`, as in
 object styles (object style settings). IDML writes `OverprintFill` on a
 rectangle, oval, polygon, graphic line, text frame or EPS text when its
-fill puts ink on the page, by the object style rule: the fill colour
+fill puts ink on the page, by the object style rule: the fill color
 (the item's 0x6E68, else its object style's) is not `None`, `Paper` or a
-white process colour, and the tint is not 0. The value is the item's
+white process color, and the tint is not 0. The value is the item's
 flag; an item without the flag has `false`, which IDML writes only when
-the object style turns the fill category off (as for the fill colour,
+the object style turns the fill category off (as for the fill color,
 attributes.md, values an item does not store). `OverprintStroke`
-follows the same rule with the stroke colour (0x6E64), tint (0x6E66)
+follows the same rule with the stroke color (0x6E64), tint (0x6E66)
 and category. Trustworthy pairs: the rule reproduces all 3,315
 `Polygon`, 64 `Rectangle`, 33 `TextFrame`, 33 `EPSText` and 3 `Oval`
 `OverprintFill` values and all 68, 30, 20, 2 and 1 `OverprintStroke`
@@ -2008,10 +2008,10 @@ then 4 zero bytes:
 |---|---|---|
 | 0x64 | u32 | width in pixels |
 | 0x65 | u32 | height in pixels |
-| 0x67 | u32 | colour space: 1 grey, 2 RGB, 4 CMYK |
+| 0x67 | u32 | color space: 1 gray, 2 RGB, 4 CMYK |
 | 0x6C | u32, 16.16 fixed point | horizontal resolution (ppi) |
 | 0x6D | u32, 16.16 fixed point | vertical resolution |
-| 0x6F | colour table | present only for indexed colour |
+| 0x6F | color table | present only for indexed color |
 
 In all 3,607 images of the trustworthy pairs, `GraphicBounds` width and
 height equal pixels × 72 / resolution. All 29,055 image property chunks
@@ -2038,11 +2038,11 @@ is exactly 76.5 (IDML: 77).
 `$ID/None`. A profile name follows as an in-object string. 3,607 of
 3,607 images (751, 1,652 and 1,204).
 
-**Vector colour policies of PDF and EPS graphics (chunk 0x7C42).** 16
+**Vector color policies of PDF and EPS graphics (chunk 0x7C42).** 16
 bytes, four u32. Offset 4 is `RGBVectorPolicy`, offset 12
 `CMYKVectorPolicy`: 1 `IgnoreAll`, 3 `HonorAllProfiles`. Offset 0 is 1
 and offset 8 is 3 in all 334 graphics with the chunk. Without the chunk
-the policies follow the document's colour policies (chunk 0x7C44 of the
+the policies follow the document's color policies (chunk 0x7C44 of the
 preferences, `preferences.md`): `RGBVectorPolicy` is `IgnoreAll` when
 `RGBPolicy` is `ColorPolicyOff`, else `HonorAllProfiles`;
 `CMYKVectorPolicy` is `IgnoreAll` for `ColorPolicyOff` and
@@ -2240,7 +2240,7 @@ none of these: no IDML in the corpus has `IntrinsicBounds`,
 
 **References.** `MovieBehavior/@MovieItem` (6 in 5 pairs) and
 `SoundBehavior/@SoundItem` (2 in 1 pair) name a `Movie` or `Sound` of
-the same IDML (8 of 8); see button behaviours. `TimingTarget` elements
+the same IDML (8 of 8); see button behaviors. `TimingTarget` elements
 with `TargetRole` 132354 (3 movies) and 132356 (7 sounds), in 9 pairs,
 name a written `Movie` or `Sound` in 10 of 10; see timing lists.
 
@@ -2438,51 +2438,51 @@ than `[None]` have no `AnchoredObjectSetting`). A field has no
 
 Timing lists of buttons and animations: animation and timing, below.
 
-Behaviours of buttons: button behaviours, below.
+Behaviors of buttons: button behaviors, below.
 
-### Button behaviours
+### Button behaviors
 
-Evidence: 206 behaviour elements in 193 buttons of 26 pairs (all
-trustworthy, versions 8.0 to 18.0), and 547 behaviour objects in 78
+Evidence: 206 behavior elements in 193 buttons of 26 pairs (all
+trustworthy, versions 8.0 to 18.0), and 547 behavior objects in 78
 documents of the corpus (InDesign 3.0 to 18.2, both byte orders). The
-converter writes every behaviour type that has a paired sample, and
+converter writes every behavior type that has a paired sample, and
 `compare.py` finds all their values in its output.
 
-**Behaviour list (chunk 0x15601).** A form field lists its behaviours
+**Behavior list (chunk 0x15601).** A form field lists its behaviors
 by event:
 
 ```
 u32 groups
-  per group: u32 event code, u32 count k, k behaviour UIDs
+  per group: u32 event code, u32 count k, k behavior UIDs
 ```
 
 - The chunk parses to its end in 712 of 712 fields (all field classes;
   271 have 0 groups). Only buttons have groups (441 buttons).
-- Every behaviour object is listed in exactly one group of one field
+- Every behavior object is listed in exactly one group of one field
   (547 of 547). No group is empty.
-- IDML writes the behaviours as children of the button, in group order
+- IDML writes the behaviors as children of the button, in group order
   and, within a group, in stored order (193 of 193 buttons). In the five
   buttons with two groups the stored order is also ascending event
   code, so these two orders cannot be told apart.
 - They are the last children of the button, after every `State` (193 of
   193). The schema allows them in any order there.
 
-| Event code | `BehaviorEvent` | Paired behaviours |
+| Event code | `BehaviorEvent` | Paired behaviors |
 |---|---|---:|
 | 0x15602 | `MouseDown` | 32 |
 | 0x15603 | `MouseUp` | 145 |
 | 0x15604 | `MouseEnter` | 29 |
 
 Unpaired groups also have 0x15605 (31) and 0x15607 (1). Their events
-are not known: the behaviour is written without `BehaviorEvent`, with a
+are not known: the behavior is written without `BehaviorEvent`, with a
 warning.
 
-**Behaviour objects.** Each behaviour type is a class. IDML `Self` is
+**Behavior objects.** Each behavior type is a class. IDML `Self` is
 the object's UID (206 of 206); timing targets of role 132353 reference
 these UIDs (53 of 53 resolve in the converter's output). The object has
 one data chunk, and some also chunk 0x156E1, a label with the layout of
 the document label. Chunk 0x156E1 has count 0 in all 112 occurrences,
-and no IDML behaviour has `Properties/Label`; a label with pairs would be
+and no IDML behavior has `Properties/Label`; a label with pairs would be
 written there (no sample).
 
 | Class | IDML element | Data chunk | Type code | Objects (paired elements) |
@@ -2508,7 +2508,7 @@ written there (no sample).
 | 0x15660 | `GotoPreviousStateBehavior` | 0x15680 | 0x15620 | 8 (4) |
 | 0x156F9 | `PrintFormBehavior` | 0x15721 | 0x15621 | 2 (1) |
 
-The class and the element match in 206 of 206 paired behaviours. The
+The class and the element match in 206 of 206 paired behaviors. The
 type code is constant per class in 547 of 547 objects. The three
 classes without a pair are named by their built-in name keys
 (`$$$/Forms Action/GoTo Last Page`, `…/View Zoom`, `…/Animation`); the
@@ -2518,14 +2518,14 @@ converter leaves them out with a warning.
 
 | Field | Contents | Evidence |
 |---|---|---|
-| u32 | UID of the field that owns the behaviour | 206 of 206 equal to the IDML parent button |
+| u32 | UID of the field that owns the behavior | 206 of 206 equal to the IDML parent button |
 | u32 | type code (table above) | constant per class, 547 of 547 |
 | flag byte, in-object string | the name: flag 1 and a built-in key `$$$/Forms Action/…` | flag 1 in 547 of 547 |
 | u16 | `EnableBehavior` (1 `true`) | 1 in 547 of 547; all 206 paired are `true`. That 0 is `false` is assumed |
 
 The type's fields follow (all u32 unless stated otherwise); the chunk
 ends after them in 546 of 547 objects. The exception is a 3.0 movie
-behaviour that ends after the operation. Big-endian objects (2 files of
+behavior that ends after the operation. Big-endian objects (2 files of
 8.0, 3 files of 4.0) parse to their end with the flag and string tag
 swapped (`big-endian.md`).
 
@@ -2544,7 +2544,7 @@ swapped (`big-endian.md`).
 | sound | sound UID, operation (0 `Play`, 1 `Stop`), f64 (1.0 in 5, 0.0 in 2 of 7), u32 (0 in 7) | `Operation` | 2 of 2 |
 | view zoom (no pair) | u32 (0 in 5) | | |
 
-- Zoom codes: 0 `InheritZoom` (every page navigation behaviour and 8
+- Zoom codes: 0 `InheritZoom` (every page navigation behavior and 8
   anchors), 2 `FitWindow` (10 anchors). No other code occurs. Movie
   operation 3 (2 unpaired objects) and sound operation 2 (1) are not
   known. An unknown code leaves the attribute out, with a warning.
@@ -2575,14 +2575,14 @@ defaults:
 | `GotoStateBehavior` `GoBackOnRollOff` | `false` | 37 of 37 |
 | `GotoNextStateBehavior`, `GotoPreviousStateBehavior` `LoopsToNextOrPrevious` | `true` | 8 of 8 |
 
-The second u16 of a state behaviour is 1 in all paired samples, which is
+The second u16 of a state behavior is 1 in all paired samples, which is
 consistent with `LoopsToNextOrPrevious="true"` but does not prove it.
 
-**`Name`.** No behaviour has a name of its own: the name is a built-in
+**`Name`.** No behavior has a name of its own: the name is a built-in
 key with flag 1 in all 547 objects. IDML writes the key's name in the
 language of the exporting InDesign, which follows the saving edition
 (the XMP black name, saving edition): in all 26 pairs the edition
-matches the language of every behaviour name (1 English, 7 Korean and
+matches the language of every behavior name (1 English, 7 Korean and
 18 Chinese documents). The converter writes the names below and leaves
 `Name` out for a key or edition without a sample. A name with flag 0
 (no sample) would be written as stored.
@@ -2616,7 +2616,7 @@ Simplified Chinese saving edition.
 `Name`, `EnableBehavior` and `BehaviorEvent`. Example:
 `<GotoPageBehavior Self="u762" ZoomSetting="InheritZoom" PageNumber="1" Name="跳至頁面" EnableBehavior="true" BehaviorEvent="MouseUp" />`.
 
-**Not shown.** Behaviours of other field types (the schema allows most
+**Not shown.** Behaviors of other field types (the schema allows most
 types on check boxes, radio buttons, text boxes, combo boxes, list boxes
 and signature fields; the corpus has none, and the converter leaves them
 out with a warning); `AnchorItem` of a live anchor in the same document;
@@ -2675,13 +2675,13 @@ with count 0 have none.
 | `TargetAction` | u32 action, in decimal | 163 of 163 (all 132353) |
 | `Placement` | target index in its group (from 0) | 163 of 163 |
 
-Roles by target class: 132353 button behaviours (classes 0x1562C,
+Roles by target class: 132353 button behaviors (classes 0x1562C,
 0x1563F, 0x15643, 0x15660, 0x156F4; 53 targets), 132354 movies (3),
 132355 spline items, groups and multi-state objects (100), 132356
 sounds (7). The stored value is written as is.
 
 Every target of the samples names an element the converter writes:
-a page item, a button behaviour, or a movie or sound (7 sound and 3
+a page item, a button behavior, or a movie or sound (7 sound and 3
 movie targets of 163; movies and sounds). The converter leaves out a
 target whose element it does not write, with a warning, and numbers
 `Placement` over the targets kept. A group or list left empty is left out too: no sample has
@@ -2988,7 +2988,7 @@ both IDMLs have.
   have high bits set (for example 0x10000F74). The converter does not
   read these values.
 - IDML starts a `ParagraphStyleRange` at every paragraph-style record,
-  also between neighbouring records with the same style and the same
+  also between neighboring records with the same style and the same
   decoded attributes. There are 2,496 such boundaries in 459 stories:
   913 between two data objects of the strand and 1,583 within one. 153
   of them are between records whose bytes after the run length are
@@ -2996,13 +2996,13 @@ both IDMLs have.
   `xml.md`; tracked changes, below).
 - With one range per record, the text lengths of the non-empty
   paragraph ranges equal the reference in 37,133 of 37,156 stories,
-  including 455 of the 459 stories with equal neighbours. No story
-  has more ranges than the reference. Merging neighbours with equal
+  including 455 of the 459 stories with equal neighbors. No story
+  has more ranges than the reference. Merging neighbors with equal
   formatting matches 36,810 stories. Of the 23 other stories, 3 have
   different text and 20 have ranges that the reference splits inside
   one record (`unknowns.md`, resources and text).
 - Character-style records with the same style and decoded attributes
-  are neighbours only across a data-object boundary: 3,288 boundaries
+  are neighbors only across a data-object boundary: 3,288 boundaries
   in 533 stories, none within one data object. IDML splits there too.
   The converter writes a `CharacterStyleRange` per character-style
   record (and further cuts), and the character range lengths equal the
@@ -3253,7 +3253,7 @@ Its layout and attributes are in `index.md`.
 `AnchorPoint` from the u16 at 46 and at 50: (0, 2) `BottomRightAnchor`,
 (2, 2) `BottomLeftAnchor`, (2, 0) `TopLeftAnchor`, (0, 0)
 `TopRightAnchor`, (2, 1) `LeftCenterAnchor`. The field at 46 is 0 for a
-right and 2 for a left point, the one at 50 is 0 for top, 1 for centre
+right and 2 for a left point, the one at 50 is 0 for top, 1 for center
 and 2 for bottom, as the alignment codes; the converter writes only
 these five combinations.
 
@@ -3637,16 +3637,16 @@ platform 3). The converter writes the attribute on every style other
 than the root styles. IDML has `ExtendedKeyboardShortcut` from DOM 15 on;
 the converter writes it from version 15.
 
-**Preview colour.** Fourteen bytes before the name's flag byte is a
-u32: 0, or the UID of an interface colour (class 0x1F11). IDML writes it
+**Preview color.** Fourteen bytes before the name's flag byte is a
+u32: 0, or the UID of an interface color (class 0x1F11). IDML writes it
 as the style's `PreviewColor` property: `Nothing` for 0, otherwise the
-colour named as for layers. Over all pairs of the corpus after 2026-10
+color named as for layers. Over all pairs of the corpus after 2026-10
 (styles other than the root styles, matched by name): 8,457 of 8,457
 paragraph styles and 3,638 of 3,638 character styles. Two character
-styles of one document (two pairs) have a colour: UID 0x20, RGB 0.5 0.5
+styles of one document (two pairs) have a color: UID 0x20, RGB 0.5 0.5
 0.5, `Gray`, and UID 0x35, RGB 0.48 0.73 0.85, `GridBlue`. The root
 styles have no `PreviewColor` in IDML. The converter leaves the property
-to the observed values when the u32 is neither 0 nor an interface colour.
+to the observed values when the u32 is neither 0 nor an interface color.
 
 **Export settings (chunk 0x28F0).** A u32 count of export tag maps,
 the maps, then u16 values to the end of the chunk:
@@ -3809,14 +3809,14 @@ corners), and the converter writes each corner from its ID.
 
 **Overprint.** The attribute list holds the overprint flags of the
 fill (0x6E6A), the stroke (0x6E67) and the gap (0x6E8B), u16 1 `true`,
-0 `false`. IDML writes `OverprintFill` only when the fill colour (0x6E68)
+0 `false`. IDML writes `OverprintFill` only when the fill color (0x6E68)
 puts ink on the page: it is not the swatch `None` or `Paper`, its tint
-(0x6E69) is not 0, and it is not a white process colour (CMYK 0 0 0 0,
+(0x6E69) is not 0, and it is not a white process color (CMYK 0 0 0 0,
 or RGB 255 255 255). The same holds for `OverprintStroke` with 0x6E64
 and 0x6E66, and `OverprintGap` with 0x6E89 and 0x6E8A. The root `[None]`
 has none of the three. Documents saved by 21.4 or later (12 trustworthy
 pairs of 21.4 and 21.5) have all three on every object style, the root
-included, whatever the colours. Over the trustworthy pairs the converter
+included, whatever the colors. Over the trustworthy pairs the converter
 reproduces 235 of 235 `OverprintFill`, 1,512 of 1,512 `OverprintStroke`
 and 49 of 49 `OverprintGap` values with no extra value. The white RGB
 case rests on 2 styles of two pairs of one 13.1 document (89 other RGB
@@ -3910,7 +3910,7 @@ value (`idml-values.md`). Code 4 of `FirstBaselineOffset` is shown only
 in styles; the converter reads it in frames too.
 
 Footnote and column rule values: 305 of 305 styles whose chunk has them.
-The column rule colour maps one to one over 41 (file, UID) pairs. Only
+The column rule color maps one to one over 41 (file, UID) pairs. Only
 one style (3 copies) has unequal insets, and it shows only the top inset
 (offset 50), so the converter writes `InsetSpacing` only when all four
 are equal (334 of 337).
@@ -4231,7 +4231,7 @@ of 23,043 (one frame with 210.24; the 30-byte chunks of DOM 7 files have
 no such field and their IDML no such attribute), `IgnoreWrap` 643 of the
 817 frames that have it (74 true; frames without the chunk have `false`,
 which the converter writes: 1,871 of 1,871 values in the corpus after
-2026-10), column rule width and colour
+2026-10), column rule width and color
 7,277 and 7,323 of 7,277 and 7,323, footnote spacings 4,351 of 4,351
 each. Without chunk 0x22646 the IDML has width 1 and `Color/Black`
 (2,816 frames); without chunk 0x22608, 12 and 6 (1,430 frames). The
@@ -4358,27 +4358,27 @@ multi-column frame (24 bytes) holds the frame's baseline grid:
 | 2 | f64 | `StartingOffsetForBaselineFrameGrid` |
 | 10 | u16: 0 `TopOfPage`, 1 `TopOfMargin`, 2 `TopOfFrame`, 3 `TopOfInset` | `BaselineFrameGridRelativeOption` |
 | 12 | f64 | `BaselineFrameGridIncrement` |
-| 20 | u32 | UID of an interface colour (class 0x1F11), 0 for the document's colour: `BaselineFrameGridColor` |
+| 20 | u32 | UID of an interface color (class 0x1F11), 0 for the document's color: `BaselineFrameGridColor` |
 
 Without the chunk the values are `false`, 0, `TopOfInset`, 12 and the
-document's colour (187 of 187 frames before 2026-10). The text frame
+document's color (187 of 187 frames before 2026-10). The text frame
 settings of an object style (chunk 0x1B924) hold the same fields at
 offset 82 (u16 82, f64 84, u16 92, f64 94, u32 102).
 
 IDML writes the element by the category rule above with category
 0xADC8: when the category is off in the applied style, or the frame has
-no style object, it writes all four attributes and the colour; otherwise
-each attribute whose value differs from the style's, and the colour when
-the frame's colour UID differs from the style's. A frame with nothing to
-write has no element. The colour is the document's baseline frame grid
-colour (`preferences.md`) for UID 0, otherwise the interface colour named
-as for layers. The element has the colour as its only `Properties`
+no style object, it writes all four attributes and the color; otherwise
+each attribute whose value differs from the style's, and the color when
+the frame's color UID differs from the style's. A frame with nothing to
+write has no element. The color is the document's baseline frame grid
+color (`preferences.md`) for UID 0, otherwise the interface color named
+as for layers. The element has the color as its only `Properties`
 child and follows `TextFramePreference`.
 
 Evidence before 2026-10: all 23,940 text frames of the 606 trustworthy
 pairs (category off: 749 of 749 with every value; no style object: 4 of
 4; category on with values that differ: 269 of 269 with exactly those
-values; only the colour UID differs: 32 of 32; nothing differs: no
+values; only the color UID differs: 32 of 32; nothing differs: no
 element in 22,886 of 22,886). One frame with offset 118 places the
 starting offset at 2. Object styles: 1,412 of 1,412 match their
 `ObjectStyle/BaselineFrameGridOption`.
@@ -4387,8 +4387,8 @@ Over the 1,251 trustworthy pairs after 2026-10, the converter's elements
 by this rule are 1,961 of the 1,961 reference elements on the frames it
 writes (the other 372 are on frames it does not write), with no extra
 element. All attributes are reproduced (1,692 to 1,915 each); 1,685 of
-1,727 colours are, and the 42 others are on frames with UID 0 in
-documents whose document colour the converter gets wrong
+1,727 colors are, and the 42 others are on frames with UID 0 in
+documents whose document color the converter gets wrong
 (`preferences.md`). The object styles' four values are reproduced in
 5,556 of 5,556 styles; code 1 `TopOfMargin` occurs in 6 styles of 6
 documents, with `UseCustomBaselineFrameGrid="true"`.
@@ -4456,7 +4456,7 @@ vertically with the same print PDF:
   1 in any case.
 - Of the values in the IDML schema, only `EmboxHeight` remains. The
   Latin font has no em box data; the measured 0.825 em equals an em box
-  centred on half the cap height (0.325 + 0.5).
+  centered on half the cap height (0.325 + 0.5).
 
 The converter leaves out codes other than 0 to 3.
 
@@ -4470,7 +4470,7 @@ span and spacings. Without chunk 0x22646 the values are 1 and
 and every IDML has `false`, `false`, 12 and 6, so its offsets rest on the
 frame layout. IDML writes the column rule values from DOM 15 and the
 four `Footnotes…` values from 13.1 (save history, above). Over the
-trustworthy pairs after 2026-10: column rule width and colour 576 of
+trustworthy pairs after 2026-10: column rule width and color 576 of
 576 each; footnote values 860 of 876 each (the other 16 were exported by
 InDesign 13.1 from a document the INDD shows as saved by 13.0).
 
@@ -4554,58 +4554,58 @@ the converter maps differ from the schema order). A chunk whose length is not 22
 In the 66 pairs, the tables of classes 0x4206 and 0x4203 are listed
 together in UID order, after all kinsoku tables.
 
-## Colours (0x1F05)
+## Colors (0x1F05)
 
 | Chunk | Contents |
 |---|---|
 | 0x1F10 | u8 1 if the name is a built-in key; name; u32 flags: bit 0 removable, bit 1 visible, bit 2 editable |
 | 0x1F01 | u32 space (5 RGB, 6 CMYK, 7 LAB, 14 HSB, below), u16 count, f64 components: fractions for RGB, CMYK and HSB; for LAB the L, a and b values as IDML writes them |
 | 0x1F09 | u32 model: 0 Process, 1 Spot, 2 Registration (below) |
-| 0x1F24 | f64 tint value (−1 for a colour, see tints below), then u32 `ColorOverride`: 0 Normal, 1 Specialpaper, 2 Specialblack, 3 Specialregistration, 4 Hiddenreserved |
-| 0x1F0A | Alternate colour, as 0x1F01: space 3 none, 6 CMYK, 7 LAB |
+| 0x1F24 | f64 tint value (−1 for a color, see tints below), then u32 `ColorOverride`: 0 Normal, 1 Specialpaper, 2 Specialblack, 3 Specialregistration, 4 Hiddenreserved |
+| 0x1F0A | Alternate color, as 0x1F01: space 3 none, 6 CMYK, 7 LAB |
 
 After the flags, chunk 0x1F10 has two u32 and the `SwatchCreatorID`
-(7937 for colours made in the document, other numbers for colours from a
+(7937 for colors made in the document, other numbers for colors from a
 swatch library, such as 31527). `AlternateSpace` is `NoAlternateColor`
 with `AlternateColorValue=""` without chunk 0x1F0A or with space 3;
 otherwise the space and the values, CMYK as percentages. Evidence over
-the 12,197 colours of the trustworthy pairs whose IDML colour has the
+the 12,197 colors of the trustworthy pairs whose IDML color has the
 same name: `SwatchCreatorID` 12,197 of 12,197; alternate space and
 values 12,197 of 12,197 (7,527 without the chunk, 4,624 with space 3,
-33 LAB and 13 CMYK alternates, all library colours).
+33 LAB and 13 CMYK alternates, all library colors).
 
 Space 7 is `Space="LAB"`, with the three stored values as `ColorValue`
 (for example `79.2156862745098 38 53`). The corpus IDML files have 92
-LAB colours in 40 distinct files: 61 spot colours from swatch libraries
-(41 with a LAB alternate) and 31 process colours made in the document.
+LAB colors in 40 distinct files: 61 spot colors from swatch libraries
+(41 with a LAB alternate) and 31 process colors made in the document.
 Over all 803 pairs, `Space` is reproduced
-for 18,935 of 18,936 colours and `ColorValue` for 18,926.
+for 18,935 of 18,936 colors and `ColorValue` for 18,926.
 
 Space 14 holds hue, saturation and brightness as fractions. IDML writes
-such a colour as `RGB` with `ConvertToHsb="true"`; the 9 such colours in
+such a color as `RGB` with `ConvertToHsb="true"`; the 9 such colors in
 the pairs (all hue 0, saturation 1, brightness 1) are `255 0 0`. The
-converter converts with the usual hexagon formula. Every other colour
-has `ConvertToHsb="false"` (4,695 of 4,695 colours of the IDML files
+converter converts with the usual hexagon formula. Every other color
+has `ConvertToHsb="false"` (4,695 of 4,695 colors of the IDML files
 from DOM 16 on, where the attribute exists).
 
-**Colour groups.** From DOM 12 on, every swatch (colour, tint, gradient,
+**Color groups.** From DOM 12 on, every swatch (color, tint, gradient,
 `None`) has `SwatchColorGroupReference`: the `ColorGroupSwatch` of the
-colour group that lists it, or `n`. Over the trustworthy pairs from DOM
-12 on: colours 9,135 of 9,135, gradients 450 of 450, `None` 353 of 353,
+color group that lists it, or `n`. Over the trustworthy pairs from DOM
+12 on: colors 9,135 of 9,135, gradients 450 of 450, `None` 353 of 353,
 tints 24 of 24. DOM 11 files have the attribute on some swatches only
-(639 of 1,584 colours), and the converter writes it from DOM 12 on.
+(639 of 1,584 colors), and the converter writes it from DOM 12 on.
 
-Unnamed colours are referenced by UID (`Color/u93`). All 1,296 colours in
+Unnamed colors are referenced by UID (`Color/u93`). All 1,296 colors in
 the pairs match on `Model`, `Space`, `ColorValue`, `ColorOverride`,
 `Name` and the three flags.
 
-**Which unnamed colours IDML writes.** A colour without a name is in the
+**Which unnamed colors IDML writes.** A color without a name is in the
 IDML only if a value written in the package refers to it (an attribute
 or element text `Color/u…`; a tint counts), if a stop of any gradient
 refers to it, even of an unnamed gradient that IDML leaves out (below),
 or if an entry of class 0x1F05 in one of the two tables of the
 page item defaults (`preferences.md`) names it with either UID. Over the
-489 trustworthy pairs, of the unnamed colours the converter wrote:
+489 trustworthy pairs, of the unnamed colors the converter wrote:
 
 | | In the IDML | Not in the IDML |
 |---|---:|---:|
@@ -4613,10 +4613,10 @@ page item defaults (`preferences.md`) names it with either UID. Over the
 | Not referenced, named in a page item defaults table | 564 | 0 |
 | Neither | 10 | 8,684 |
 
-All colours, written or not, are in the swatch list of the preferences
-object (class 0x2202, chunk 0x1F02), and the colour objects of the two
+All colors, written or not, are in the swatch list of the preferences
+object (class 0x2202, chunk 0x1F02), and the color objects of the two
 groups have the same chunks and flags, so neither decides it. Named
-colours are always written. Unnamed gradients follow the same rule with
+colors are always written. Unnamed gradients follow the same rule with
 class 0x5503: 457 unnamed gradients are referenced nowhere and named in
 no table, and none is in the IDML; 526 of the 548 unnamed gradients
 IDML writes meet the rule. Their stops go with them.
@@ -4625,41 +4625,41 @@ The other 22 are named by chunk 0x6E06 of the page item defaults object
 (class 0x6E07). The chunk has 34 bytes in all 489 trustworthy documents
 before 2026-10: u32 5, u32 0, u32 0, u32 14, then three entries of u16 0
 and a u32 UID. Entry 0 names an object of class 0x5533, entry 1 a
-gradient and entry 2 a colour (489 of 489 each). IDML writes the
+gradient and entry 2 a color (489 of 489 each). IDML writes the
 gradient of entry 1 in every document: 480 are unnamed, and all 480 are
 in the IDML; none of the 162 unnamed gradients IDML leaves out (in the
-documents checked) is in the chunk. The colour of entry 2 is in the
+documents checked) is in the chunk. The color of entry 2 is in the
 IDML wherever the converter writes it (82 of 82). The converter treats
 the swatches of chunk 0x6E06 as named by the page item defaults. With
 it, every unnamed gradient of the trustworthy pairs of 2026-10 that IDML
 writes is written (783 of 783 `Gradient` elements).
 
 **Model codes.** The 250 distinct little-endian files hold 13,067
-colours with chunk 0x1F09: 12,814 with code 0, 250 with code 2 (one
-`Registration` colour per file) and 3 with code 1. Two of the three are
-copies of one colour in two pairs, and their IDML has `Model="Spot"`;
+colors with chunk 0x1F09: 12,814 with code 0, 250 with code 2 (one
+`Registration` color per file) and 3 with code 1. Two of the three are
+copies of one color in two pairs, and their IDML has `Model="Spot"`;
 the third is in a file without an IDML. The converter leaves `Model`
 out, with a warning, for any other code.
 
-**Code 3: mixed inks.** The corpus after 2026-10 has 47 colours with
+**Code 3: mixed inks.** The corpus after 2026-10 has 47 colors with
 code 3 in 27 files, 16 of them pairs (InDesign 12.1 to 17.0, typeset in
 Korean). Their IDML has no `Color` element for them; it lists `MixedInk`
-and `MixedInkGroup` elements in `Resources/Graphic.xml`. A colour object
+and `MixedInkGroup` elements in `Resources/Graphic.xml`. A color object
 with model code 3 is a mixed ink:
 
 | Chunk | Layout | IDML |
 |---|---|---|
 | 0x1F09 | u32 3, u32 *n*, *n* ink UIDs (class 0x1F07) | `InkList` (`Ink/` and each ink's `Self` name), `InkNameList` (the ink names, `$ID/` for built-in ones) |
-| 0x1F01 | u32 9 (colour space), u16 *n*, *n* f64 fractions | `InkPercentages`: each fraction × 100 in the shortest form that reads back (`30.000000000000004` where 0.3 × 100 gives it) |
-| 0x102D | u32 *m*, *m* colour UIDs (the spot colours) | `MixedInkSpotColorList` (`Color/` and the name), `MixedInkSpotColorNameList` (the names) |
-| 0x1F10 | as for colours | `Name`, `ColorEditable`, `ColorRemovable`, `Visible`, `SwatchCreatorID` |
+| 0x1F01 | u32 9 (color space), u16 *n*, *n* f64 fractions | `InkPercentages`: each fraction × 100 in the shortest form that reads back (`30.000000000000004` where 0.3 × 100 gives it) |
+| 0x102D | u32 *m*, *m* color UIDs (the spot colors) | `MixedInkSpotColorList` (`Color/` and the name), `MixedInkSpotColorNameList` (the names) |
+| 0x1F10 | as for colors | `Name`, `ColorEditable`, `ColorRemovable`, `Visible`, `SwatchCreatorID` |
 
 In these lists a space of a name is written `%20`. A **mixed ink
-group** is a code 3 colour that also has chunk 0x1F24 (f64 −1, u32 5);
+group** is a code 3 color that also has chunk 0x1F24 (f64 −1, u32 5);
 its percentages are 0. IDML writes it as `MixedInkGroup` with `Self`,
 `Model="Mixedinkmodel"`, the four lists, `Name`, the three flags,
 `SwatchCreatorID` and `SwatchColorGroupReference`. The **members** of a
-group are colour objects with colour space 9 in chunk 0x1F01, their own
+group are color objects with color space 9 in chunk 0x1F01, their own
 percentages and name, chunk 0x117 the group's UID, and no chunk 0x1F09 or
 0x102D: they take the ink and spot lists from the group and have
 `BaseColor="MixedInkGroup/<group name>"`. Other mixed inks have
@@ -4670,47 +4670,47 @@ percentages and name, chunk 0x117 the group's UID, and no chunk 0x1F09 or
 `MixedInkSpotColorNameList`, `MixedInkSpotColorList`, `Name`,
 `ColorEditable`, `ColorRemovable`, `Visible`, `SwatchCreatorID` and
 `SwatchColorGroupReference`, in this order. `Self` is `MixedInk/` or
-`MixedInkGroup/` and the name, escaped as colour names. In `Graphic.xml`
+`MixedInkGroup/` and the name, escaped as color names. In `Graphic.xml`
 the groups follow the inks, then the mixed inks sorted by `Name` in code
 point order (`… 1`, `… 10`, `… 11`, `… 2`; 16 of 16 files, UID order
-fails in 3). Fill colours and colour group swatches refer to them by
+fails in 3). Fill colors and color group swatches refer to them by
 `Self`.
 
 Evidence: the 16 trustworthy pairs (DOM 12.1 to 17.0): 30 mixed inks
 without a group, 48 group members and 3 groups; every attribute above
-matches 81 of 81. No tint has a mixed ink as its base colour.
+matches 81 of 81. No tint has a mixed ink as its base color.
 
 **Tints** are objects of the same class without chunks 0x1F10 and
-0x1F01. Chunk 0x117 is the UID of the base colour, and chunk 0x1F24 holds
-the tint value in percent (IDML `TintValue`) where a colour has −1,
-followed by the colour override as for colours. IDML names a tint after
-its base colour and value: `Name="Gold 80%"` and `Self="Tint/Gold 80%25"`
-for 80 % of a colour named `Gold`. The black swatch (override
+0x1F01. Chunk 0x117 is the UID of the base color, and chunk 0x1F24 holds
+the tint value in percent (IDML `TintValue`) where a color has −1,
+followed by the color override as for colors. IDML names a tint after
+its base color and value: `Name="Gold 80%"` and `Self="Tint/Gold 80%25"`
+for 80 % of a color named `Gold`. The black swatch (override
 Specialblack) is written in brackets: `[Black] 40%`.
 
-Evidence: all 2,107 colours with a name in the distinct little-endian
+Evidence: all 2,107 colors with a name in the distinct little-endian
 files have −1 at the start of chunk 0x1F24. The same files have 26 tints
-in 24 files, all with this layout and a named base colour. The pairs have
+in 24 files, all with this layout and a named base color. The pairs have
 3 IDML `Tint` elements (2 files, one of them on black), and all 3 match on
 `TintValue`, `BaseColor`, `Name` and `ColorOverride`. Their 19 references
 (`FillColor` of 15 page items, `StrokeColor` of 3, one gradient stop)
 match too.
 
 A tint's `AlternateSpace` and `AlternateColorValue` are those of its
-base colour (`NoAlternateColor` and an empty list where the colour has
+base color (`NoAlternateColor` and an empty list where the color has
 none): 260 of 260 IDML tints of the corpus of 2026-10 (204 in
 trustworthy pairs; 9 with `LAB`).
 
 Tints have no flags chunk, so `ColorEditable`, `ColorRemovable` and
 `Visible` (true in all 3 IDML tints) are not written. Brackets are known
-only for black; other reserved colours as a tint base do not occur in the
+only for black; other reserved colors as a tint base do not occur in the
 pairs.
 
 The `None` swatch is class 0x6E0B (name in chunk 0x1F30).
 
 **Gradients (0x5503).** Chunk 0x5503: u16 stop count *n*, *n* u32 stop
-colour UIDs, *n* f64 locations (0–1), *n* f64 midpoints, u32 type (1
-linear). Chunk 0x5505: flag byte, name, u32 flags as for colours. All 99
+color UIDs, *n* f64 locations (0–1), *n* f64 midpoints, u32 type (1
+linear). Chunk 0x5505: flag byte, name, u32 flags as for colors. All 99
 gradients and 198 stops in the pairs match.
 
 The midpoint stored with stop *i* is the position of the midpoint between
@@ -4762,7 +4762,7 @@ it is 1 for the 3 inks of the trustworthy pairs whose IDML has `true`
 2,062; no other byte separates them. `InkType="Normal"` and
 `PrintInk="true"` are in every IDML ink and are written from that
 observation (`idml-values.md`). The schema puts inks after the
-colours and before the tints.
+colors and before the tints.
 
 In 41 files without an IDML (InDesign 6.0, 13.x and 14.x, from two
 font projects), the neutral density of all four process inks, their
@@ -4771,7 +4771,7 @@ shows what InDesign writes for such an ink, so the converter leaves
 `NeutralDensity` out (with a warning) when the value is outside that
 range.
 
-## Colour groups (0x1F39)
+## Color groups (0x1F39)
 
 Chunk 0x13C is a flag byte and the group name, chunk 0x1F60 a UID list
 of the group's swatches. The preferences object (class 0x2202) lists the
@@ -4838,10 +4838,10 @@ with flag 0.
 Chunk 0xBF2F is a u32 length and the tag name as text segments (in files
 from InDesign 2.0 to 5.0, a flag byte and an in-object string;
 `big-endian.md`); chunk
-0x117 is the UID of the tag's colour, an object of class 0x1F11 whose
-chunk 0x1F01 holds u32 colour space 5 (RGB), u16 3 and three f64
+0x117 is the UID of the tag's color, an object of class 0x1F11 whose
+chunk 0x1F01 holds u32 color space 5 (RGB), u16 3 and three f64
 fractions, as for swatches. IDML writes each tag as an `XMLTag` in
-`XML/Tags.xml`, with `Self="XMLTag/<Name>"` and the colour as the
+`XML/Tags.xml`, with `Self="XMLTag/<Name>"` and the color as the
 `TagColor` property. In all 78 pairs the number of tag objects equals the
 number of `XMLTag` elements and the names match (87 tags). IDML lists
 them by name, ignoring case (the one pair with more than one tag, 10
@@ -4860,8 +4860,8 @@ tags).
 | 0, 0, 0 | `Black` | 1 |
 | 0.6, 0, 0 | `BrickRed` | 1 |
 
-Each colour other than light blue occurs once, all in one file. The
-converter leaves out `TagColor` for other colours.
+Each color other than light blue occurs once, all in one file. The
+converter leaves out `TagColor` for other colors.
 
 The XML structure (the backing story and the elements) is described in
 `xml.md`.

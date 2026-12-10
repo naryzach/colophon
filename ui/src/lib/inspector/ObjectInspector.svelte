@@ -71,10 +71,10 @@
     <div class="row"><label for="x">Align</label>
       <div class="seg grow">
         <button onclick={() => ed.align('left')} title="Align left">⇤</button>
-        <button onclick={() => ed.align('center')} title="Align centres horizontally">⇹</button>
+        <button onclick={() => ed.align('center')} title="Align centers horizontally">⇹</button>
         <button onclick={() => ed.align('right')} title="Align right">⇥</button>
         <button onclick={() => ed.align('top')} title="Align top">⤒</button>
-        <button onclick={() => ed.align('middle')} title="Align centres vertically">↕</button>
+        <button onclick={() => ed.align('middle')} title="Align centers vertically">↕</button>
         <button onclick={() => ed.align('bottom')} title="Align bottom">⤓</button>
       </div>
     </div>
@@ -113,10 +113,10 @@
     <div class="row" style="margin-top:8px">
       <div class="seg grow">
         <button onclick={() => ed.align('left')} title="Align left to page">⇤</button>
-        <button onclick={() => ed.align('center')} title="Centre horizontally on page">⇹</button>
+        <button onclick={() => ed.align('center')} title="Center horizontally on page">⇹</button>
         <button onclick={() => ed.align('right')} title="Align right to page">⇥</button>
         <button onclick={() => ed.align('top')} title="Align top to page">⤒</button>
-        <button onclick={() => ed.align('middle')} title="Centre vertically on page">↕</button>
+        <button onclick={() => ed.align('middle')} title="Center vertically on page">↕</button>
         <button onclick={() => ed.align('bottom')} title="Align bottom to page">⤓</button>
       </div>
     </div>
@@ -169,7 +169,7 @@
     <Section title="Typography & Layout">
       <div class="row"><label for="ha">Align</label>
         <div class="seg">
-          {#each [['left', 'Left'], ['center', 'Centre'], ['right', 'Right'], ['justify', 'Justify']] as [v, l]}
+          {#each [['left', 'Left'], ['center', 'Center'], ['right', 'Right'], ['justify', 'Justify']] as [v, l]}
             <button class:on={(k.text_align ?? 'left') === v} onclick={() => updKind('text', 'Text align', (t) => (t.text_align = v as any))}>{l}</button>
           {/each}
         </div>
@@ -205,7 +205,7 @@
       <div class="row" style="margin-top:8px"><label for="ff">Font</label>
         <input id="ff" class="grow" type="text" list="fonts" value={k.font_family ?? ''} placeholder="inherit" onchange={(e) => updKind('text', 'Font', (t) => (t.font_family = family(e.currentTarget.value)))} />
       </div>
-      <ColorField label="Text colour" value={k.color} alpha={false} onchange={(v) => updKind('text', 'Text colour', (t) => (t.color = v))} />
+      <ColorField label="Text color" value={k.color} alpha={false} onchange={(v) => updKind('text', 'Text color', (t) => (t.color = v))} />
       <label class="check" style="margin-top:8px"><input type="checkbox" checked={!!k.hyphens} onchange={(e) => updKind('text', 'Hyphenation', (t) => (t.hyphens = e.currentTarget.checked))} /> Auto-hyphenation (hyphens: auto)</label>
       <label class="check"><input type="checkbox" checked={!!k.scrollable} onchange={(e) => updKind('text', 'Scrolling', (t) => (t.scrollable = e.currentTarget.checked))} /> Scrolls when the text is longer than the box</label>
     </Section>
@@ -301,7 +301,7 @@
       <div class="row"><label for="bt">Label</label><input id="bt" class="grow" type="text" value={k.title} onchange={(e) => updKind('button', 'Button label', (b) => (b.title = e.currentTarget.value))} /></div>
       <div class="grid2">
         <NumField label="Size px" value={k.font_size} min={6} onchange={(v) => updKind('button', 'Font size', (b) => (b.font_size = v))} />
-        <ColorField label="Text colour" value={k.color} alpha={false} onchange={(v) => updKind('button', 'Text colour', (b) => (b.color = v))} />
+        <ColorField label="Text color" value={k.color} alpha={false} onchange={(v) => updKind('button', 'Text color', (b) => (b.color = v))} />
       </div>
       <p class="hint">Make it do something in <em>Behavior</em> below.</p>
     </Section>
@@ -340,7 +340,7 @@
     {#if o.appearance?.border}
       {@const b = o.appearance.border}
       <div class="grid2">
-        <ColorField value={b.color} alpha={false} clearable={false} onchange={(v) => upd('Border colour', (obj) => obj.appearance?.border && (obj.appearance.border.color = v ?? '#000000'))} />
+        <ColorField value={b.color} alpha={false} clearable={false} onchange={(v) => upd('Border color', (obj) => obj.appearance?.border && (obj.appearance.border.color = v ?? '#000000'))} />
         <NumField label="Width" value={b.width} min={0} step={0.5} onchange={(v) => upd('Border width', (obj) => obj.appearance?.border && (obj.appearance.border.width = v))} />
       </div>
       <div class="row" style="margin-top:6px"><div class="seg">
@@ -357,7 +357,7 @@
         <NumField label="Blur" value={s.blur} min={0} onchange={(v) => upd('Shadow', (obj) => obj.appearance?.shadow && (obj.appearance.shadow.blur = v))} />
         <NumField label="Spread" value={s.spread ?? 0} onchange={(v) => upd('Shadow', (obj) => obj.appearance?.shadow && (obj.appearance.shadow.spread = v))} />
       </div>
-      <ColorField value={s.color} clearable={false} onchange={(v) => upd('Shadow colour', (obj) => obj.appearance?.shadow && (obj.appearance.shadow.color = v ?? '#00000066'))} />
+      <ColorField value={s.color} clearable={false} onchange={(v) => upd('Shadow color', (obj) => obj.appearance?.shadow && (obj.appearance.shadow.color = v ?? '#00000066'))} />
     {/if}
   </Section>
 

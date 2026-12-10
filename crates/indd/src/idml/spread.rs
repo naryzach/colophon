@@ -99,8 +99,8 @@ const STYLE_COMPARED: &[&str] = &[
     "ArrowHeadAlignment",
 ];
 
-/// An overprint attribute with the IDs of its colour, the IDML name of
-/// the colour, the IDs of the tint and its name, and the ID of the flag.
+/// An overprint attribute with the IDs of its color, the IDML name of
+/// the color, the IDs of the tint and its name, and the ID of the flag.
 type Overprint = (&'static str, u32, &'static str, u32, &'static str, u32);
 
 /// The overprint attributes of page items (objects.md, page item
@@ -126,7 +126,7 @@ const OVERPRINT: [Overprint; 2] = [
 
 /// Whether an object style whose category list is `on` turns off the
 /// category of a fill, stroke or corner attribute: `EnableFill` (0x1B933)
-/// for the fill, `EnableStroke` (0x1B934) for the stroke colour,
+/// for the fill, `EnableStroke` (0x1B934) for the stroke color,
 /// `EnableStrokeAndCornerOptions` (0x1B935 and 0x1B936) for the other
 /// stroke and corner attributes, both for the stroke type, tint and gap
 /// (attributes.md, values an item does not store).
@@ -1374,8 +1374,8 @@ impl Writer<'_> {
         }
     }
 
-    /// The behaviours of a button, after its states, in stored order
-    /// (objects.md, button behaviours). Only buttons have behaviours in
+    /// The behaviors of a button, after its states, in stored order
+    /// (objects.md, button behaviors). Only buttons have behaviors in
     /// the samples; those of other fields are left out with a warning.
     fn form_behaviors(&self, x: &mut Xml, item: &PageItem, f: &Form) {
         if f.behaviors.is_empty() {
@@ -1383,7 +1383,7 @@ impl Writer<'_> {
         }
         if f.kind != FormKind::Button {
             self.warnings.borrow_mut().push(format!(
-                "item {}: behaviours of a {:?} left out",
+                "item {}: behaviors of a {:?} left out",
                 item.uid, f.kind
             ));
             return;
@@ -1396,7 +1396,7 @@ impl Writer<'_> {
     fn behavior(&self, x: &mut Xml, b: &Behavior) {
         let warn = |what: &str, code: u32| {
             self.warnings.borrow_mut().push(format!(
-                "behaviour {}: {what} code {code} is not known; left out",
+                "behavior {}: {what} code {code} is not known; left out",
                 b.uid
             ))
         };
@@ -1426,7 +1426,7 @@ impl Writer<'_> {
         let media = |uid: u32| self.written_media().contains(&uid).then(|| uref(Some(uid)));
         x.start(b.kind.element()).attr("Self", uref(Some(b.uid)));
         // Constants without a stored field (objects.md, button
-        // behaviours): `AnchorName`, `GoBackOnRollOff`,
+        // behaviors): `AnchorName`, `GoBackOnRollOff`,
         // `LoopsToNextOrPrevious`.
         let mut properties: Option<(&str, String)> = None;
         match &b.kind {
@@ -1518,7 +1518,7 @@ impl Writer<'_> {
     }
 
     /// Whether the fill or stroke of `overprint` (an `OVERPRINT` entry)
-    /// puts ink on the page: the colour (the item's, else its object
+    /// puts ink on the page: the color (the item's, else its object
     /// style's) carries ink and the tint is not 0 (objects.md, page item
     /// overprint).
     fn puts_ink(
@@ -1719,7 +1719,7 @@ impl Writer<'_> {
     }
 
     /// The settings of a page: its tab order, overridden master items,
-    /// layout grid use, layout rule and colour, and the values every IDML
+    /// layout grid use, layout rule and color, and the values every IDML
     /// of the version has. See `docs/format/objects.md`, page settings.
     pub(super) fn page_settings(&self, x: &mut Xml, p: &Page, section: Option<&(Section, u32)>) {
         let st = &p.settings;
@@ -1933,7 +1933,7 @@ impl Writer<'_> {
         {
             x.attr("PrimaryTextFrame", f);
         }
-        // A master spread has the colour its pages share (objects.md).
+        // A master spread has the color its pages share (objects.md).
         if master
             && let Some(first) = s.pages.first()
             && s.pages

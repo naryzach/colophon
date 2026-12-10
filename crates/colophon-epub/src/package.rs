@@ -21,7 +21,7 @@ pub const CONTAINER_XML: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
 </container>
 "#;
 
-/// Tells Apple Books to honour the layout, fonts and scripts of the book.
+/// Tells Apple Books to honor the layout, fonts and scripts of the book.
 pub const APPLE_DISPLAY_OPTIONS: &str = r#"<?xml version="1.0" encoding="UTF-8"?>
 <display_options>
   <platform name="*">

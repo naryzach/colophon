@@ -1,11 +1,11 @@
-//! Button behaviours: the behaviour list of a form field (chunk 0x15601)
-//! and one object per behaviour.
+//! Button behaviors: the behavior list of a form field (chunk 0x15601)
+//! and one object per behavior.
 //!
-//! Evidence: `docs/format/objects.md`, button behaviours.
+//! Evidence: `docs/format/objects.md`, button behaviors.
 
 use super::*;
 
-/// One behaviour of a form field.
+/// One behavior of a form field.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Behavior {
     pub uid: u32,
@@ -20,7 +20,7 @@ pub struct Behavior {
     pub kind: BehaviorKind,
 }
 
-/// The type of a behaviour, with its own fields. Zoom codes: 0 inherit
+/// The type of a behavior, with its own fields. Zoom codes: 0 inherit
 /// zoom, 2 fit window. Operation codes: 0 play, 1 stop.
 #[derive(Debug, Clone, PartialEq)]
 pub enum BehaviorKind {
@@ -54,7 +54,7 @@ pub enum BehaviorKind {
     PrintForm,
     /// Field UID and whether the field is shown (else hidden).
     ShowHide(Vec<(u32, bool)>),
-    /// `state` is the state ID of a go to state behaviour.
+    /// `state` is the state ID of a go to state behavior.
     State {
         mso: u32,
         state: i32,
@@ -102,7 +102,7 @@ impl BehaviorKind {
     }
 }
 
-/// The behaviour classes and their data chunks.
+/// The behavior classes and their data chunks.
 /// Go to last page (0x15614), view zoom (0x156E8) and animation
 /// (0x1562F) have no paired sample and are not read.
 const CLASSES: [(u32, u32); 17] = [
@@ -138,19 +138,19 @@ fn at_end(c: &Cursor) -> Result<(), Error> {
 }
 
 /// The groups of chunk 0x15601: u32 group count, then per group u32
-/// event code, u32 count and the behaviour UIDs. Returns (event, UID)
+/// event code, u32 count and the behavior UIDs. Returns (event, UID)
 /// in group order.
 fn parse_list(c: &mut Cursor) -> Result<Vec<(u32, u32)>, Error> {
     let groups = c.u32()? as usize;
     if groups > c.remaining() / 8 {
-        return Err(Error::Corrupt(format!("{groups} behaviour groups")));
+        return Err(Error::Corrupt(format!("{groups} behavior groups")));
     }
     let mut out = Vec::new();
     for _ in 0..groups {
         let event = c.u32()?;
         let n = c.u32()? as usize;
         if n > c.remaining() / 4 {
-            return Err(Error::Corrupt(format!("{n} behaviours in a group")));
+            return Err(Error::Corrupt(format!("{n} behaviors in a group")));
         }
         for _ in 0..n {
             out.push((event, c.u32()?));
@@ -174,7 +174,7 @@ fn url(c: &mut Cursor) -> Result<Option<String>, Error> {
     Ok((!name.builtin).then_some(name.name))
 }
 
-/// A behaviour's data chunk, of class `cls`: u32 owner, u32 type code, the
+/// A behavior's data chunk, of class `cls`: u32 owner, u32 type code, the
 /// name (flag byte, string), u16 enabled, then the type's fields.
 fn parse_data(c: &mut Cursor, cls: u32) -> Result<(Name, bool, BehaviorKind), Error> {
     c.u32()?;
@@ -265,15 +265,15 @@ fn parse_data(c: &mut Cursor, cls: u32) -> Result<(Name, bool, BehaviorKind), Er
             c.u32()?;
             BehaviorKind::Sound { item, operation }
         }
-        _ => return Err(Error::Corrupt(format!("class {cls:#x} is not a behaviour"))),
+        _ => return Err(Error::Corrupt(format!("class {cls:#x} is not a behavior"))),
     };
     at_end(c)?;
     Ok((name, enabled, kind))
 }
 
 impl Reader<'_> {
-    /// The behaviours of form field `uid` in the order of chunk 0x15601.
-    /// A behaviour that cannot be read is left out with a warning.
+    /// The behaviors of form field `uid` in the order of chunk 0x15601.
+    /// A behavior that cannot be read is left out with a warning.
     pub(super) fn behaviors(&self, uid: u32) -> Vec<Behavior> {
         let list = match self.chunk(uid, chunk::FORM_BEHAVIORS) {
             Ok(Some(d)) => parse_list(&mut self.cursor(&d)),
@@ -283,7 +283,7 @@ impl Reader<'_> {
         let list = match list {
             Ok(l) => l,
             Err(e) => {
-                self.warn(format!("form field {uid}: behaviours left out: {e}"));
+                self.warn(format!("form field {uid}: behaviors left out: {e}"));
                 return Vec::new();
             }
         };
@@ -292,20 +292,20 @@ impl Reader<'_> {
             match self.behavior(b, event) {
                 Ok(Some(b)) => out.push(b),
                 Ok(None) => {}
-                Err(e) => self.warn(format!("behaviour {b} left out: {e}")),
+                Err(e) => self.warn(format!("behavior {b} left out: {e}")),
             }
         }
         out
     }
 
-    /// Behaviour `uid`; `None`, with a warning, for a class that is not
+    /// Behavior `uid`; `None`, with a warning, for a class that is not
     /// read.
     fn behavior(&self, uid: u32, event: u32) -> Result<Option<Behavior>, Error> {
         let cls = self.class(uid);
         let Some(&(cls, data)) = CLASSES.iter().find(|(c, ..)| Some(*c) == cls) else {
             self.warn(match cls {
-                Some(c) => format!("behaviour {uid} left out: class {c:#x} is not read"),
-                None => format!("behaviour {uid} left out: no object"),
+                Some(c) => format!("behavior {uid} left out: class {c:#x} is not read"),
+                None => format!("behavior {uid} left out: no object"),
             });
             return Ok(None);
         };
@@ -345,7 +345,7 @@ mod tests {
         for n in 0..list.len() {
             assert!(parse_list(&mut le.cursor(&list[..n])).is_err());
         }
-        // A show/hide behaviour: hide 0x20, show 0x21.
+        // A show/hide behavior: hide 0x20, show 0x21.
         let mut d = Vec::new();
         for v in [0x400u32, 0x15607] {
             d.extend_from_slice(&v.to_le_bytes());

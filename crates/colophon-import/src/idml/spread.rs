@@ -28,7 +28,7 @@ pub(crate) struct SpreadGeom {
     pub show_master: bool,
 }
 
-/// Normalises an object reference: `MasterSpread/ub1` and `ub1` both become `ub1`.
+/// Normalizes an object reference: `MasterSpread/ub1` and `ub1` both become `ub1`.
 pub(crate) fn norm_ref(s: &str) -> Option<String> {
     let s = s.trim().rsplit('/').next().unwrap_or("").trim();
     (!s.is_empty() && s != "n").then(|| s.to_string())
@@ -59,7 +59,7 @@ pub(crate) fn geometry(sh: &Shared, node: Node) -> SpreadGeom {
 }
 
 impl SpreadGeom {
-    /// Index of the page a frame centred in `b` belongs to.
+    /// Index of the page a frame centered in `b` belongs to.
     pub fn page_for(&self, b: &Bounds) -> Option<usize> {
         let (cx, cy) = b.center();
         let hit = self.pages.iter().position(|p| cx >= p.rect.l && cx <= p.rect.r && cy >= p.rect.t && cy <= p.rect.b);
@@ -200,7 +200,7 @@ mod tests {
     use super::*;
 
     #[test]
-    fn refs_are_normalised() {
+    fn refs_are_normalized() {
         assert_eq!(norm_ref("MasterSpread/ub1").as_deref(), Some("ub1"));
         assert_eq!(norm_ref("ub1").as_deref(), Some("ub1"));
         assert_eq!(norm_ref("n"), None);

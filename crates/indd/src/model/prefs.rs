@@ -1,5 +1,5 @@
 //! Document preferences read from the preferences object (class 0x2202):
-//! colour settings, view, grid, guide and document setup values, the
+//! color settings, view, grid, guide and document setup values, the
 //! watermark and the text defaults. See `docs/format/preferences.md`.
 
 use super::{Attrs, Contour, Reader, chunk, class};
@@ -22,7 +22,7 @@ pub struct PrefValue {
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Prefs {
     pub values: Vec<PrefValue>,
-    /// Interface colours: element, `Properties` child, red, green, blue.
+    /// Interface colors: element, `Properties` child, red, green, blue.
     pub colors: Vec<(&'static str, &'static str, [f64; 3])>,
     /// The text defaults (chunk 0x23F, a text attribute list).
     pub text_defaults: Option<Attrs>,
@@ -61,7 +61,7 @@ pub struct Prefs {
     /// Layout and story grid defaults: element, grid settings and, for
     /// the story grid, `CharacterCountSize`.
     pub grids: Vec<(&'static str, super::GridData, Option<f64>)>,
-    /// The colour of baseline frame grids, for the preferences and every
+    /// The color of baseline frame grids, for the preferences and every
     /// object style.
     pub baseline_frame_grid_color: Option<FrameGridColor>,
     /// Column rule of the default text frame settings (chunk 0x22646, as
@@ -96,11 +96,11 @@ impl RulerOrigin {
     }
 }
 
-/// The colour of baseline frame grids (`preferences.md`, baseline frame
-/// grid colour).
+/// The color of baseline frame grids (`preferences.md`, baseline frame
+/// grid color).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum FrameGridColor {
-    /// An interface colour object.
+    /// An interface color object.
     Rgb([f64; 3]),
     Charcoal,
     LightBlue,
@@ -613,7 +613,7 @@ fn print_prefs(
     }
     flagged(&mut c)?;
 
-    // Block B: spreads, colour output, composite screening.
+    // Block B: spreads, color output, composite screening.
     let b = c.bytes(30)?;
     set_flag(&mut set, "PrintSpreads", b[4]);
     let output = match b[6] {
@@ -691,7 +691,7 @@ fn print_prefs(
         _ => None,
     };
 
-    // Block E: printer marks, bleed, slug, colour profile.
+    // Block E: printer marks, bleed, slug, color profile.
     let e = c.bytes(72)?;
     match e[0] {
         1 => enums.push(("MarkLineWeight", "P25pt")),
@@ -793,7 +793,7 @@ mod id {
     pub const COLOR_POLICIES: u32 = 0x7C44;
     pub const WATERMARK: u32 = 0x16344;
     pub const TEXT: u32 = 0x280;
-    /// Baseline frame grid settings: u32 at 20 an interface colour or 0.
+    /// Baseline frame grid settings: u32 at 20 an interface color or 0.
     pub const BASELINE_FRAME_GRID: u32 = 0x2834;
     pub const SMART_TEXT_REFLOW: u32 = 0x28BE;
     pub const MARGINS: u32 = 0x550;
@@ -814,9 +814,9 @@ mod id {
     /// The chunk of the page item defaults object (class 0x6E07).
     pub const ITEM_DEFAULTS: u32 = 0x6E07;
     /// Page item defaults: 16 bytes, then three entries of u16 and u32
-    /// UID (an object of class 0x5533, a gradient and a colour).
+    /// UID (an object of class 0x5533, a gradient and a color).
     pub const ITEM_DEFAULT_SWATCHES: u32 = 0x6E06;
-    /// Name of a colour profile object (class 0x7D03).
+    /// Name of a color profile object (class 0x7D03).
     pub const PROFILE_NAME: u32 = 0x13C;
     /// Index options.
     pub const INDEX_OPTIONS: u32 = 0x13010;
@@ -877,7 +877,7 @@ mod id {
     pub const ITEM_CONTOUR: u32 = 0x373F;
 }
 
-/// Interface colours that preferences without their chunk have
+/// Interface colors that preferences without their chunk have
 /// (`docs/format/preferences.md`).
 mod ui {
     pub const LIGHT_GRAY: [f64; 3] = [0.73, 0.73, 0.73];
@@ -1161,7 +1161,7 @@ fn unit(code: u32) -> Option<&'static str> {
     })
 }
 
-/// Colour management policy codes: four characters, stored reversed.
+/// Color management policy codes: four characters, stored reversed.
 fn policy(code: &[u8]) -> Option<&'static str> {
     Some(match code {
         b" ffo" => "ColorPolicyOff",
@@ -1266,7 +1266,7 @@ impl Reader<'_> {
             })
         };
 
-        // Colour settings.
+        // Color settings.
         if let Some(d) = get(id::COLOR_POLICIES)?.filter(|d| d.len() == 12) {
             if let Some(v) = policy(&d[4..8]) {
                 set("Document", "RGBPolicy", v.into());
@@ -1761,7 +1761,7 @@ impl Reader<'_> {
             );
             set("PasteboardPreference", "MinimumSpaceAboveAndBelow", num(v));
         }
-        // From DOM 9 the chunk has 34 bytes, byte 32 the theme colour flag.
+        // From DOM 9 the chunk has 34 bytes, byte 32 the theme color flag.
         match get(id::PASTEBOARD)? {
             Some(d) if d.len() == 34 => match d[32] {
                 0 => set(
@@ -1800,7 +1800,7 @@ impl Reader<'_> {
             }
         }
         // Default XML tags: name (u32 length, text segments) and u32 UID of
-        // an interface colour, for story, table, (untagged), cell, image.
+        // an interface color, for story, table, (untagged), cell, image.
         if let Some(d) = get(id::XML_TAGS)? {
             let mut c = self.cursor(&d);
             for (name, color) in [
@@ -2007,7 +2007,7 @@ impl Reader<'_> {
                 _ => {}
             },
         }
-        // Guides, grids, pasteboard: flags and interface colours.
+        // Guides, grids, pasteboard: flags and interface colors.
         let bool_at = |d: &[u8], o: usize| match d.get(o) {
             Some(0) => Some("false".to_string()),
             Some(1) => Some("true".to_string()),
@@ -2464,7 +2464,7 @@ impl Reader<'_> {
 
         // Watermark: u32 and u16 fields, then the font family and style
         // (u32 length, then text segments), the point size and the UID
-        // of an interface colour.
+        // of an interface color.
         if let Some(d) = get(id::WATERMARK)?.filter(|d| d.len() > 10) {
             let mut c = self.cursor(&d[10..]);
             let n = c.u32()? as usize;

@@ -87,7 +87,7 @@ fn clean_alt(s: &str) -> String {
 /// Everything about how a shape is drawn, resolved through placeholders and styles.
 struct Look {
     fill: Fill,
-    /// Colour that `phClr` stands for in the fill.
+    /// Color that `phClr` stands for in the fill.
     fill_ph: Option<Color>,
     line: LineSpec,
     line_ph: Option<Color>,
@@ -367,7 +367,7 @@ impl<R: Read + Seek> Conv<R> {
             }
         }
 
-        // Fill that cannot be a flat colour.
+        // Fill that cannot be a flat color.
         let gradient = match &look.fill {
             Fill::Grad(g) => Some(Self::gradient_style(g, cx.env, look.fill_ph)),
             _ => None,
@@ -377,7 +377,7 @@ impl<R: Read + Seek> Conv<R> {
             _ => None,
         };
         if matches!(look.fill, Fill::Patt(_)) {
-            self.warn(format!("{}: pattern fill drawn as a solid colour", name_or(&shape_name, "a shape")));
+            self.warn(format!("{}: pattern fill drawn as a solid color", name_or(&shape_name, "a shape")));
         }
 
         let visible = fill_color.is_some() || gradient.is_some() || picture_fill.is_some() || stroke.is_some();
@@ -479,7 +479,7 @@ impl<R: Read + Seek> Conv<R> {
                     appearance.shadow = Some(Shadow { color: c, dx: dx as f32, dy: dy as f32, blur: blur as f32, spread: 0.0 });
                 }
             }
-            // The border is drawn inside the frame by CSS, but centred on the edge by PowerPoint.
+            // The border is drawn inside the frame by CSS, but centered on the edge by PowerPoint.
             let grown = Rect::new((placed.x - lw / 2.0) as f32, (placed.y - lw / 2.0) as f32, (placed.w + lw) as f32, (placed.h + lw) as f32);
             let mut o = if let Some(t) = text_out {
                 let mut o = self.text_object(&shape_name, grown, placed, &t, &body_props, Some(appearance), None, lw, hidden);
@@ -617,7 +617,7 @@ impl<R: Read + Seek> Conv<R> {
             }
         }
         if path(pic, &["blipFill", "blip", "duotone"]).is_some() || path(pic, &["blipFill", "blip", "lum"]).is_some() || path(pic, &["blipFill", "blip", "clrChange"]).is_some() {
-            self.warn(format!("{}: picture recolour/brightness effects were not applied", name_or(&shape_name, "a picture")));
+            self.warn(format!("{}: picture recolor/brightness effects were not applied", name_or(&shape_name, "a picture")));
         }
         out.push(o);
     }
@@ -818,7 +818,7 @@ fn fmt(v: f64) -> String {
 /// Zoom and pan that show the cropped part of a picture exactly in a frame.
 ///
 /// The picture is drawn with `object-fit: contain` and then `translate(pan) scale(zoom)` about the
-/// frame centre. `crop` is left, top, right, bottom as fractions of the picture. The last value
+/// frame center. `crop` is left, top, right, bottom as fractions of the picture. The last value
 /// tells whether the crop keeps the picture's proportions (otherwise it is approximated).
 pub fn crop_view(frame_w: f64, frame_h: f64, img_w: f64, img_h: f64, crop: [f64; 4]) -> (f64, f64, f64, bool) {
     let [l, t, r, b] = crop;

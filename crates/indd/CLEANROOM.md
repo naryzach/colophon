@@ -6,15 +6,15 @@ documents.
 
 ## Rules
 
-- **No Adobe software.** Contributors who analyse the format have not
+- **No Adobe software.** Contributors who analyze the format have not
   installed InDesign or accepted Adobe's terms of use.
 - **Only files made by others, for other purposes.** Sample documents come
   from published templates, test suites and archives. We do not ask anyone
   to create documents for this project.
-- **No Adobe binaries, and no code under incompatible licences.** We do not
+- **No Adobe binaries, and no code under incompatible licenses.** We do not
   read, decompile or use InDesign binaries, the InDesign SDK, or code from
-  other INDD readers whose licence is incompatible with this project's.
-- **Published source under compatible licences may be used**, with
+  other INDD readers whose license is incompatible with this project's.
+- **Published source under compatible licenses may be used**, with
   attribution. The list is in "Permitted references" below.
 - **The IDML side follows Adobe's published IDML specification.**
 - **No sample files are committed.** The open-licensed test fixtures
@@ -72,7 +72,7 @@ was examined.
   page labels), and `docs/format/` marks each one.
 
 - **Adobe XMP Toolkit source was read.** The XMP Toolkit SDK is published
-  by Adobe under the BSD 3-Clause licence. Its INDD handler
+  by Adobe under the BSD 3-Clause license. Its INDD handler
   (`InDesign_Handler.cpp`) was used for the outer container: master
   pages, contiguous objects and the byte-order flag
   (`docs/format/container.md`). Every one of those facts was also
@@ -98,7 +98,7 @@ on it.
 
 ## Permitted references
 
-| Reference | Licence | Used for |
+| Reference | License | Used for |
 |---|---|---|
 | [Adobe XMP Toolkit SDK](https://github.com/adobe/XMP-Toolkit-SDK), `InDesign_Handler.cpp` | BSD 3-Clause (`third_party/xmp-toolkit-sdk/LICENSE`) | Master pages and contiguous objects (`docs/format/container.md`) |
 | Adobe IDML specification | Published specification | IDML output |

@@ -10,13 +10,13 @@ the members the manifest lists are extracted. Files that are already
 present and match are not downloaded again. Exits non-zero if any file
 cannot be downloaded or does not match.
 
-The manifest names each file's licence and source. The files are about
+The manifest names each file's license and source. The files are about
 5.5 GB; the downloads, archives included, somewhat more.
 
 Usage: python3 -I tools/fetch_corpus.py [--source SLUG ...] [--list]
                                         [--keep-archives]
   --source SLUG    fetch only the files of these sources (repeatable)
-  --list           list the sources with their licence and file count
+  --list           list the sources with their license and file count
   --keep-archives  keep the downloaded archives after extraction
 """
 
@@ -156,7 +156,7 @@ def main(argv: list[str]) -> int:
     sources = manifest["sources"]
     if "--list" in argv:
         for s in sources:
-            print(f"{s['slug']}\t{s['licence']}\t{s['files']}\t{s['homepage']}")
+            print(f"{s['slug']}\t{s['license']}\t{s['files']}\t{s['homepage']}")
         return 0
     wanted = {argv[i + 1] for i, a in enumerate(argv[:-1]) if a == "--source"}
     unknown = wanted - {s["slug"] for s in sources}

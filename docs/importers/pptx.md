@@ -23,13 +23,13 @@ The PowerPoint importer converts Microsoft PowerPoint presentation decks (`.pptx
 | PowerPoint feature | Colophon equivalent |
 |---|---|
 | Slide dimensions (`sldSz`) | Scaled from EMUs ($914,400\text{ EMU} = 96\text{ px} = 1\text{ in}$) to pixels. |
-| Text frames and runs | Resolved into inline-styled HTML text boxes. Preserves font family, font size, bold, italic, underline, text colour, text alignment (left, center, right, justify), line spacing, and bullet/numbered lists. |
+| Text frames and runs | Resolved into inline-styled HTML text boxes. Preserves font family, font size, bold, italic, underline, text color, text alignment (left, center, right, justify), line spacing, and bullet/numbered lists. |
 | Autoshapes | Rectangles, rounded rectangles, and ellipses become native Colophon shapes with fill and stroke. Other custom geometry is converted to inline SVG artwork. |
 | Pictures | Embedded images (PNG, JPEG, GIF, WebP) are extracted, copied to `assets/`, and mapped to `ImageBox` objects with crop and rotation preserved. |
 | Groups | Flattened in place; composite transformation matrices (translation, scale, rotation) are composed into final object positions and rotations. |
 | Layout and Master inheritance | Shape and text placeholders inherit positions, dimensions, formatting, and defaults from slide layouts and slide masters. |
 | Hyperlinks and Navigation | Slide jump actions (`ppaction://hlinksldjump`), next/prev jumps (`ppaction://hlinkshowjump?jump=nextslide|previousslide`), and web URLs (`http://`, `https://`) become interactive Tap bindings (`Action::GoToPage`, `Action::NextPage`, `Action::PrevPage`, `Action::OpenUrl`). |
-| Visibility & Backgrounds | Slide background fills (solid colours, scheme colours) are applied. |
+| Visibility & Backgrounds | Slide background fills (solid colors, scheme colors) are applied. |
 
 ## What is not converted
 

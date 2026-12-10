@@ -27,7 +27,7 @@ pub struct SvgShape<'a> {
     pub path: &'a PathData,
     /// Maps a point of the path to picture coordinates relative to the shape's box.
     pub map: &'a dyn Fn([f64; 2]) -> [f64; 2],
-    /// `none`, a colour, or `url(#id)`.
+    /// `none`, a color, or `url(#id)`.
     pub fill: String,
     pub fill_opacity: f32,
     pub stroke: Option<StrokeSpec>,

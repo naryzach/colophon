@@ -7,7 +7,7 @@
 //! data in plain attributes (gallery items, review questions with answer weights, pop-over text) and
 //! the body text marks each page break with an `<a class="pageShape">` anchor. The `.iba` index.xml
 //! (SF-XML with thousands of cross-referenced styles) holds the same content in a private
-//! serialisation that would have to be re-implemented style by style; see docs/DESIGN.md.
+//! serialization that would have to be re-implemented style by style; see docs/DESIGN.md.
 //!
 //! What is converted: pages (the landscape/paginated layout), text with its styles (the body text
 //! cut into one text box per page, wrapped around images), shapes, images, tables, galleries, review
@@ -119,7 +119,7 @@ fn bbox(points: &[(f32, f32)]) -> Option<Rect> {
 pub(crate) struct Doc<'a, 'i> {
     pub ids: HashMap<&'a str, Node<'a, 'i>>,
     pub sheet: Sheet,
-    /// Average colour of each SVG gradient (`url(#SVG_DEF_3)` fills).
+    /// Average color of each SVG gradient (`url(#SVG_DEF_3)` fills).
     pub paints: HashMap<String, Color>,
     pub clips: HashMap<String, Rect>,
 }
@@ -179,7 +179,7 @@ fn read_svg_defs(xml: &str) -> (HashMap<String, Color>, HashMap<String, Rect>) {
                 let mut sum = [0f32; 4];
                 let mut count = 0f32;
                 for stop in n.children().filter(|c| c.is_element() && c.tag_name().name() == "stop") {
-                    // Colour and opacity are attributes or a `style` string.
+                    // Color and opacity are attributes or a `style` string.
                     let style = attr(stop, "style");
                     let get = |name: &str| -> Option<String> {
                         stop.attribute(name).map(String::from).or_else(|| {
@@ -568,7 +568,7 @@ impl Importer {
             o.alt = alt;
             o.appearance = doc.appearance(&d, 0.0);
             // `fill` on an <image> class is meaningless for the picture itself, and thin default strokes
-            // (the grey 1 pt line every iBooks style carries) are not drawn around pictures.
+            // (the gray 1 pt line every iBooks style carries) are not drawn around pictures.
             o.appearance.fill = None;
             if o.appearance.border.as_ref().is_some_and(|b| b.width < 2.0) {
                 o.appearance.border = None;
@@ -599,7 +599,7 @@ impl Importer {
                 let (vw, vh) = viewbox(svg).unwrap_or((frame.w.max(1.0), frame.h.max(1.0)));
                 let line = b.w < 0.5 || b.h < 0.5;
                 if line {
-                    // A straight line becomes a thin filled rectangle in the stroke colour.
+                    // A straight line becomes a thin filled rectangle in the stroke color.
                     let w = app.border.as_ref().map_or(1.0, |b| b.width).max(1.0);
                     let color = app.border.as_ref().map(|b| b.color).or(app.fill)?;
                     app = Appearance { fill: Some(color), ..Default::default() };

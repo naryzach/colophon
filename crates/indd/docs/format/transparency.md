@@ -147,18 +147,18 @@ pairs before 2026-10 also 2
 `ColorBurn` (3), 14 `Color` (3) and 15 `Luminosity` (7), 42 of 42. The
 converter writes all sixteen positions.
 
-**Inner shadow colour.** The 10 items with the effect applied name the
+**Inner shadow color.** The 10 items with the effect applied name the
 swatch that IDML writes as `EffectColor`. Items without the effect store
-UID 0xB, where the IDML default is `n` (no colour). The converter writes
-the colour only when the effect is applied.
+UID 0xB, where the IDML default is `n` (no color). The converter writes
+the color only when the effect is applied.
 
-**Drop shadow colour.** Item attribute 0x10837 is the swatch of the
+**Drop shadow color.** Item attribute 0x10837 is the swatch of the
 drop shadow, IDML `EffectColor`. With the write rule above, the
 converter reproduces all 11 `EffectColor` values of the trustworthy
 pairs (8 polygons, 2 rectangles, 1 text frame; swatches such as
-`Color/Paper` and named colours), with no extra value. In 7 of these
+`Color/Paper` and named colors), with no extra value. In 7 of these
 items the object style chain stores 0 for the attribute, which names no
-swatch, so every item colour differs from it. The one other item whose
+swatch, so every item color differs from it. The one other item whose
 style stores 0 has the Black swatch, and its IDML has no
 `EffectColor`. One item cannot show whether IDML compares with Black or
 leaves the value out for another reason; the converter leaves out
@@ -247,7 +247,7 @@ layout; the converter writes no transparency for their styles.
 **Write rule.** IDML writes an attribute of a style when the style's
 value differs from the value of the root style `[None]`. Counted over
 the matched styles, per style, setting and attribute (the drop shadow
-colour aside, below):
+color aside, below):
 
 | Category flag (chunk 0x1B92E) | Value differs from the root | Cells | In IDML |
 |---|---|---:|---|
@@ -272,13 +272,13 @@ IDML writes the settings after `FrameFittingOption` and before
 `ObjectStyleObjectEffectsCategorySettings` in all 184 styles that have
 them. No style has `ContentTransparencySetting`.
 
-**Drop shadow colour.** The root stores 0 (no swatch) for the object
+**Drop shadow color.** The root stores 0 (no swatch) for the object
 drop shadow's `EffectColor` (0x10837). 14 styles store Black (0xB), 10
 of them with the drop shadow on and 4 off, and none has an `EffectColor`
 in IDML; 9 styles store another swatch, and IDML writes it in all 9.
 The converter leaves out Black where the root stores 0, as for page
 items. In the stroke and fill blocks the root stores Black, so the rule
-above already leaves it out. Other colours follow the rule: outer glow
+above already leaves it out. Other colors follow the rule: outer glow
 `Color/Black` where the root has Paper (2 values), satin `Color/Paper`
 where the root has Black (2).
 
@@ -305,7 +305,7 @@ below, each shown by a value: in every style where IDML writes the
 attribute, the ID holds the IDML value (0 mismatches), at the position
 the block layout gives it. Values are as for page items: f64 with all digits,
 percent stored as percent, u16 1 `true`, blend modes by the code table
-below, colours as swatch UIDs.
+below, colors as swatch UIDs.
 
 | Setting | Effect | Attribute: ID (values written) |
 |---|---|---|

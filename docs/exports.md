@@ -19,7 +19,7 @@ PubCoder packages (`.pubcoder`) are ZIP archives containing:
   ```
   `assetid` is a 32-character uppercase hex id. `path` is **relative to `Contents/Resources/`** (for example
   `images/logo.png`), never prefixed with `Resources/`: the file itself is the archive entry
-  `Contents/Resources/<path>`. Only files that exist are catalogued, and two project files with the same name
+  `Contents/Resources/<path>`. Only files that exist are cataloged, and two project files with the same name
   get distinct paths (`logo.png`, `logo-2.png`).
 - `Contents/Resources/*`: Media assets organized into subdirectories (`images`, `audio`, `video`, `fonts`, `other`).
   Every file the book points at is packaged, including pictures mentioned only inside rich text or the book CSS,
@@ -54,7 +54,7 @@ When opened:
    4. Only then is the new file moved into place with one rename.
 
 The settings that PubCoder's format has no place for (text alignment/indent/hyphenation, text threading,
-image zoom/pan, ellipse shapes, dashed borders, quiz feedback and explanations, gallery accent colours, groups) are
+image zoom/pan, ellipse shapes, dashed borders, quiz feedback and explanations, gallery accent colors, groups) are
 the ones that cause a refusal. Export the book as an EPUB (or keep it as a `.colophon` project) to keep those.
 
 Other formats opened in place follow the same safe-save steps but with weaker comparisons:
