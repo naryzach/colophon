@@ -647,7 +647,7 @@ checksum = "1c133bc6a41be0d194c306b5506d15e6feeea7b1d6604bd3f8310dfb2ca96486"
 
 [[package]]
 name = "colophon-app"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "colophon-editor",
  "serde_json",
@@ -659,7 +659,7 @@ dependencies = [
 
 [[package]]
 name = "colophon-cli"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "anyhow",
  "clap",
@@ -674,7 +674,7 @@ dependencies = [
 
 [[package]]
 name = "colophon-core"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "html5ever",
  "imagesize",
@@ -687,7 +687,7 @@ dependencies = [
 
 [[package]]
 name = "colophon-editor"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "colophon-core",
  "colophon-epub",
@@ -706,7 +706,7 @@ dependencies = [
 
 [[package]]
 name = "colophon-epub"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "colophon-core",
  "roxmltree",
@@ -718,7 +718,7 @@ dependencies = [
 
 [[package]]
 name = "colophon-export"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "colophon-core",
  "colophon-epub",
@@ -736,7 +736,7 @@ dependencies = [
 
 [[package]]
 name = "colophon-import"
-version = "0.1.4"
+version = "0.1.5"
 dependencies = [
  "colophon-core",
  "flate2",
@@ -2229,7 +2229,7 @@ checksum = "65b27460c2c92b037f3f94c538ed9a3342f3fdf923606781629ccb35f82d042a"
 
 [[package]]
 name = "indd"
-version = "0.1.4"
+version = "0.1.5"
 
 [[package]]
 name = "indexmap"
