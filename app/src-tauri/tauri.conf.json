@@ -50,6 +50,11 @@
     "linux": {
       "deb": { "files": { "/usr/share/mime/packages/colophon.xml": "mime/colophon.xml" } },
       "rpm": { "files": { "/usr/share/mime/packages/colophon.xml": "mime/colophon.xml" } }
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser"
+      }
     }
   }
 }
